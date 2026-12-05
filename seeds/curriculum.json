@@ -356,6 +356,193 @@
       ],
       "formula": "存货周转天数 = 365 / 存货周转率",
       "en": "inventory turnover"
+    },
+    {
+      "id": "c-scale",
+      "module": "m-strategy",
+      "title": "规模效应",
+      "plain": "固定成本被更大销量摊薄，单位成本随规模下降；但规模也带来管理与协调成本。",
+      "textbook": "OpenStax《Introduction to Business》竞争章节",
+      "url": "https://openstax.org/books/introduction-business/pages/3-why-it-matters",
+      "chapter": 6,
+      "en": "economies of scale",
+      "objectives": [
+        "判断一个生意是否越做越便宜",
+        "区分规模效应与网络效应"
+      ],
+      "terms": [
+        {
+          "term": "边际成本",
+          "plain": "每多生产一件新增的成本"
+        }
+      ],
+      "pitfalls": [
+        "把规模大当成成本低"
+      ],
+      "formula": "单位成本 = 总成本 / 产量"
+    },
+    {
+      "id": "c-learning",
+      "module": "m-strategy",
+      "title": "学习曲线",
+      "plain": "累计产量每翻一倍，单位成本按固定比例下降；来自熟练度、工艺与组织学习。",
+      "textbook": "OpenStax《Principles of Management》运营章节",
+      "chapter": 6,
+      "en": "learning curve",
+      "objectives": [
+        "区分学习曲线与规模效应",
+        "判断学习曲线是否构成壁垒"
+      ],
+      "terms": [
+        {
+          "term": "累计产量",
+          "plain": "从开始到现在总共生产了多少"
+        }
+      ],
+      "pitfalls": [
+        "把短期降本当学习曲线"
+      ]
+    },
+    {
+      "id": "c-network",
+      "module": "m-strategy",
+      "title": "网络效应",
+      "plain": "用户越多，产品对每个用户越有价值；难点是冷启动与多归属。",
+      "textbook": "OpenStax《Introduction to Business》竞争章节",
+      "chapter": 6,
+      "en": "network effects",
+      "objectives": [
+        "判断网络效应真假",
+        "理解临界规模"
+      ],
+      "terms": [
+        {
+          "term": "多归属",
+          "plain": "用户同时使用多个同类平台"
+        }
+      ],
+      "pitfalls": [
+        "把用户增长当网络效应"
+      ]
+    },
+    {
+      "id": "c-capex",
+      "module": "m-finance",
+      "title": "资本开支与折旧",
+      "plain": "资本开支是当期现金流出，折旧是未来逐年计入利润；两者错位会扭曲利润与现金流。",
+      "textbook": "OpenStax《Principles of Finance》现金流章节",
+      "chapter": 3,
+      "en": "capital expenditure depreciation",
+      "objectives": [
+        "从现金流表找资本开支",
+        "理解折旧对利润与税的影响"
+      ],
+      "terms": [
+        {
+          "term": "资本开支",
+          "plain": "买长期资产的支出"
+        },
+        {
+          "term": "折旧",
+          "plain": "长期资产成本按年分摊"
+        }
+      ],
+      "pitfalls": [
+        "把资本开支当费用",
+        "忽略折旧年限假设"
+      ],
+      "formula": "自由现金流 = 经营现金流 − 资本开支"
+    },
+    {
+      "id": "c-roic",
+      "module": "m-finance",
+      "title": "资本回报率",
+      "plain": "投入资本的回报率；高于资本成本才创造价值，增长只有在 ROIC > WACC 时才有意义。",
+      "textbook": "Damodaran 估值讲义：资本回报与增长",
+      "chapter": 4,
+      "en": "return on invested capital",
+      "objectives": [
+        "计算 ROIC",
+        "判断增长是否创造价值"
+      ],
+      "terms": [
+        {
+          "term": "投入资本",
+          "plain": "经营占用的债务与股权资本"
+        }
+      ],
+      "pitfalls": [
+        "用 ROE 代替 ROIC",
+        "忽略商誉"
+      ],
+      "formula": "ROIC = NOPAT / 投入资本"
+    },
+    {
+      "id": "c-capalloc",
+      "module": "m-finance",
+      "title": "资本配置",
+      "plain": "管理层把自由现金流用于再投资、并购、分红还是回购；长期回报差异主要来自这里。",
+      "textbook": "OpenStax《Principles of Finance》股利与回购章节",
+      "chapter": 3,
+      "en": "capital allocation",
+      "objectives": [
+        "判断资本配置纪律",
+        "识别价值毁坏的并购"
+      ],
+      "terms": [
+        {
+          "term": "回购",
+          "plain": "公司买回自己的股票"
+        }
+      ],
+      "pitfalls": [
+        "把回购一律当利好"
+      ]
+    },
+    {
+      "id": "c-risk",
+      "module": "m-finance",
+      "title": "风险与回撤",
+      "plain": "风险不是波动本身，而是永久损失的概率与承受能力；回撤决定你能否拿住。",
+      "textbook": "OpenStax《Principles of Finance》风险与回报章节",
+      "chapter": 8,
+      "en": "risk and return",
+      "objectives": [
+        "区分波动与永久损失",
+        "计算最大回撤"
+      ],
+      "terms": [
+        {
+          "term": "最大回撤",
+          "plain": "从高点跌到低点的最大幅度"
+        }
+      ],
+      "pitfalls": [
+        "用波动率代替风险"
+      ],
+      "formula": "最大回撤 = (峰值 − 谷值) / 峰值"
+    },
+    {
+      "id": "c-capcycle",
+      "module": "m-macro",
+      "title": "资本周期",
+      "plain": "高回报吸引资本进入，产能扩张压低回报，资本退出后回报修复；半导体、航运、能源都遵循。",
+      "textbook": "OpenStax《Principles of Economics 3e》投资章节",
+      "chapter": 5,
+      "en": "capital cycle",
+      "objectives": [
+        "识别行业资本开支周期",
+        "判断供给出清"
+      ],
+      "terms": [
+        {
+          "term": "产能利用率",
+          "plain": "实际产出占设计产能的比例"
+        }
+      ],
+      "pitfalls": [
+        "把当前高利润当永续"
+      ]
     }
   ],
   "cases": [

@@ -18,6 +18,14 @@ BOOK_MODULES = {
     'pdf-business-ethics': 'm-strategy',
     'pdf-entrepreneurship': 'm-strategy',
     'pdf-principles-marketing': 'm-marketing',
+    'pdf-damodaranvaluationpacket1': 'm-finance',
+    'pdf-damodaranvaluationpacket2': 'm-finance',
+    'pdf-moneyandbanking': 'm-macro',
+    'pdf-kaplanintroeconometrics': 'm-ops',
+    'pdf-usingpythonforeconometrics': 'm-ops',
+    'pdf-fama-ch1': 'm-finance', 'pdf-fama-ch2': 'm-finance', 'pdf-fama-ch3': 'm-finance',
+    'pdf-fama-ch4': 'm-finance', 'pdf-fama-ch5': 'm-finance', 'pdf-fama-ch6': 'm-finance',
+    'pdf-fama-ch7': 'm-finance', 'pdf-fama-ch8': 'm-finance',
     'pdf-introductory-statistics-2e': 'm-ops',
 }
 for book, module in BOOK_MODULES.items():

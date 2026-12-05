@@ -5,6 +5,19 @@ from pypdf import PdfReader
 
 DB = os.path.expanduser('~/Library/Application Support/WealthOS/data/wealthos.sqlite')
 BOOKS = {
+    'fama-ch1': ('金融 · Foundations of Finance（Fama）第 1 章', '作者授权'),
+    'fama-ch2': ('金融 · Foundations of Finance（Fama）第 2 章', '作者授权'),
+    'fama-ch3': ('金融 · Foundations of Finance（Fama）第 3 章', '作者授权'),
+    'fama-ch4': ('金融 · Foundations of Finance（Fama）第 4 章', '作者授权'),
+    'fama-ch5': ('金融 · Foundations of Finance（Fama）第 5 章', '作者授权'),
+    'fama-ch6': ('金融 · Foundations of Finance（Fama）第 6 章', '作者授权'),
+    'fama-ch7': ('金融 · Foundations of Finance（Fama）第 7 章', '作者授权'),
+    'fama-ch8': ('金融 · Foundations of Finance（Fama）第 8 章', '作者授权'),
+    'damodaranvaluationpacket1': ('估值 · Damodaran 估值讲义 I', '作者公开课程'),
+    'damodaranvaluationpacket2': ('估值 · Damodaran 估值讲义 II', '作者公开课程'),
+    'moneyandbanking': ('宏观 · Money and Banking', 'CC BY'),
+    'kaplanintroeconometrics': ('计量 · Introductory Econometrics', '作者公开'),
+    'usingpythonforeconometrics': ('计量 · Using Python for Econometrics', '作者公开'),
     'principles-financial-accounting': ('会计 · 财务会计（第 1 卷）', 'CC BY 4.0'),
     'principles-managerial-accounting': ('会计 · 管理会计（第 2 卷）', 'CC BY 4.0'),
     'principles-finance': ('金融 · 公司理财', 'CC BY 4.0'),
@@ -18,7 +31,12 @@ BOOKS = {
 }
 
 def key(path):
-    b = re.sub(r'[^a-z0-9]+', '', os.path.basename(path).lower())
+    name = os.path.basename(path).lower()
+    b = re.sub(r'[^a-z0-9]+', '', name)
+    m = re.match(r'chapter-(\d+)', name)
+    if m and 'fama' not in name:
+        k = f'fama-ch{m.group(1)}'
+        return k if k in BOOKS else None
     for k in BOOKS:
         if re.sub(r'[^a-z0-9]+', '', k) in b:
             return k
@@ -33,7 +51,8 @@ def norm(t):
 con = sqlite3.connect(DB, timeout=60)
 con.execute('PRAGMA journal_mode=WAL')
 con.execute('PRAGMA busy_timeout=60000')
-for path in sorted(glob.glob(os.path.expanduser('~/Downloads/*.pdf'))):
+files = sorted(glob.glob(os.path.expanduser('~/Downloads/*.pdf'))) + sorted(glob.glob(os.path.expanduser('~/Downloads/books/*.pdf')))
+for path in files:
     k = key(path)
     if not k:
         continue
