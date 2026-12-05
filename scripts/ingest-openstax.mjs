@@ -9,6 +9,7 @@ const BOOKS = [
   { slug: 'principles-finance', title: 'Principles of Finance', license: 'CC BY 4.0' },
   { slug: 'principles-financial-accounting', title: 'Principles of Accounting, Vol. 1', license: 'CC BY 4.0' },
   { slug: 'principles-economics-3e', title: 'Principles of Economics 3e', license: 'CC BY 4.0' },
+  { slug: 'introduction-business', title: 'Introduction to Business', license: 'CC BY 4.0' },
 ];
 const limit = Number(process.env.KB_LIMIT ?? 40);
 const dataDir = process.env.WEALTHOS_DATA_DIR || join(homedir(), 'Library', 'Application Support', 'WealthOS', 'data');

@@ -110,6 +110,19 @@ export const handlers: Record<string, Handler> = {
     }
   },
 
+  'kb.books': (db) => ({ items: db.prepare('SELECT book_id,title,license,source_url FROM kb_books ORDER BY title').all() }),
+
+  'kb.pages': (db, payload) => {
+    const q = need(payload, 'q');
+    const limit = typeof payload.limit === 'number' ? Math.min(Math.max(payload.limit, 1), 10) : 5;
+    const rows = db.prepare(
+      `SELECT f.book_id, f.page_no, snippet(kb_pages_fts, 2, '…', '…', '…', 16) AS snippet, b.title
+       FROM kb_pages_fts f JOIN kb_books b ON b.book_id = f.book_id
+       WHERE kb_pages_fts MATCH ? LIMIT ?`,
+    ).all(q, limit) as Array<Record<string, unknown>>;
+    return { items: rows };
+  },
+
   'paper.today': (db) => getPaper(db),
 
   'curriculum.tree': (db) => ({ modules: curriculumTree(db) }),

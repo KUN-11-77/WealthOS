@@ -71,6 +71,20 @@ function notify(title: string, body: string): void {
   execFile('osascript', ['-e', `display notification ${JSON.stringify(body)} with title "WealthOS · 学习" subtitle ${JSON.stringify(title)}`], () => {});
 }
 
+function findPassage(db: Db, q: string): { book: string; page: number; text: string } | null {
+  try {
+    const row = db.prepare(
+      `SELECT b.title AS book, f.page_no AS page, substr(p.text, 1, 900) AS text
+       FROM kb_pages_fts f JOIN kb_pages p ON p.book_id = f.book_id AND p.page_no = f.page_no
+       JOIN kb_books b ON b.book_id = f.book_id
+       WHERE kb_pages_fts MATCH ? LIMIT 1`,
+    ).get(q) as { book: string; page: number; text: string } | undefined;
+    return row ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function generateLesson(db: Db, input?: { conceptId?: string; caseId?: string }) {
   if (!isConfigured()) return { status: 'unconfigured', lessonId: null as string | null, message: '未配置 DeepSeek API Key' };
   const pair = input?.conceptId
@@ -99,9 +113,11 @@ export async function generateLesson(db: Db, input?: { conceptId?: string; caseI
   const gen = defaultGenerator(1800);
   if (!gen) return { status: 'unconfigured', lessonId: null, message: '未配置 DeepSeek API Key' };
 
+  const passage = findPassage(db, pair.concept.title);
   const user = JSON.stringify(
     {
       concept: { title: pair.concept.title, plain: pair.concept.plain, textbook: pair.concept.textbook },
+      textbookPassage: passage ? { book: passage.book, page: passage.page, text: passage.text } : null,
       case: { title: kase.title, year: kase.year, summary: kase.summary, facts },
       style: '商学院案例课，中文，给非金融专业读者',
     },
@@ -134,9 +150,10 @@ export async function generateLesson(db: Db, input?: { conceptId?: string; caseI
   if (problems.length) return { status: 'style_rejected', lessonId: null, message: problems.join('; ') };
 
   const id = newId('lesson');
+  const allSources = passage ? [...sources, { label: `${passage.book} 第 ${passage.page} 页`, url: '' }] : sources;
   db.prepare(
     'INSERT INTO lessons (lesson_id, concept_id, case_id, title, payload_json, sources_json, model, cost_usd) VALUES (?,?,?,?,?,?,?,?)',
-  ).run(id, pair.concept.concept_id, String(kase.case_id), payload.title, JSON.stringify(payload), JSON.stringify(sources), 'deepseek-chat', cost);
+  ).run(id, pair.concept.concept_id, String(kase.case_id), payload.title, JSON.stringify(payload), JSON.stringify(allSources), 'deepseek-chat', cost);
   log('info', 'lesson.generated', { lessonId: id, concept: pair.concept.concept_id, case: kase.case_id });
   notify(payload.title, payload.hook.slice(0, 80));
   return { status: 'ok', lessonId: id, title: payload.title };
