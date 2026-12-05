@@ -1,38 +1,591 @@
 {
   "modules": [
-    { "id": "m-accounting", "title": "会计与财报", "subtitle": "读懂数字，而不是记住数字", "sort": 1 },
-    { "id": "m-finance", "title": "公司金融与估值", "subtitle": "价格背后是对未来的预期", "sort": 2 },
-    { "id": "m-macro", "title": "宏观与利率", "subtitle": "所有公司都活在同一套货币环境里", "sort": 3 },
-    { "id": "m-strategy", "title": "战略与商业模式", "subtitle": "钱是怎么赚到的，又为什么能持续", "sort": 4 },
-    { "id": "m-marketing", "title": "定价与增长", "subtitle": "愿意付多少，为什么愿意", "sort": 5 },
-    { "id": "m-ops", "title": "运营与供应链", "subtitle": "效率、库存与现金的三角", "sort": 6 }
+    {
+      "id": "m-accounting",
+      "title": "会计与财报",
+      "subtitle": "读懂数字，而不是记住数字",
+      "sort": 1
+    },
+    {
+      "id": "m-finance",
+      "title": "公司金融与估值",
+      "subtitle": "价格背后是对未来的预期",
+      "sort": 2
+    },
+    {
+      "id": "m-macro",
+      "title": "宏观与利率",
+      "subtitle": "所有公司都活在同一套货币环境里",
+      "sort": 3
+    },
+    {
+      "id": "m-strategy",
+      "title": "战略与商业模式",
+      "subtitle": "钱是怎么赚到的，又为什么能持续",
+      "sort": 4
+    },
+    {
+      "id": "m-marketing",
+      "title": "定价与增长",
+      "subtitle": "愿意付多少，为什么愿意",
+      "sort": 5
+    },
+    {
+      "id": "m-ops",
+      "title": "运营与供应链",
+      "subtitle": "效率、库存与现金的三角",
+      "sort": 6
+    }
   ],
   "concepts": [
-    { "id": "c-revenue", "module": "m-accounting", "title": "收入确认", "plain": "收入不是在收到钱时记，而是在商品或服务的控制权转移给客户时记。", "textbook": "OpenStax《Principles of Accounting, Vol.1》第 9 章", "url": "https://openstax.org/books/principles-accounting-volume-1/pages/9-why-it-matters" },
-    { "id": "c-accrual", "module": "m-accounting", "title": "应计制", "plain": "把已经发生但还没收付现金的交易记进当期，所以利润不等于现金。", "textbook": "OpenStax《Principles of Accounting, Vol.1》第 3 章", "url": "https://openstax.org/books/principles-accounting-volume-1/pages/3-why-it-matters" },
-    { "id": "c-oplev", "module": "m-accounting", "title": "经营杠杆", "plain": "固定成本越高，收入每变动 1%，利润波动得越厉害。", "textbook": "OpenStax《Principles of Accounting, Vol.2》本量利分析", "url": "https://openstax.org/books/principles-accounting-volume-2/pages/3-why-it-matters" },
-    { "id": "c-fcf", "module": "m-finance", "title": "自由现金流", "plain": "公司维持和扩张业务之后，真正能自由支配的现金。", "textbook": "OpenStax《Principles of Finance》第 16 章", "url": "https://openstax.org/books/principles-finance/pages/16-why-it-matters" },
-    { "id": "c-tvm", "module": "m-finance", "title": "货币时间价值", "plain": "今天的 100 块比一年后的 100 块值钱，因为可以投资、也因为不确定。", "textbook": "OpenStax《Principles of Finance》第 8 章", "url": "https://openstax.org/books/principles-finance/pages/8-why-it-matters" },
-    { "id": "c-expect", "module": "m-finance", "title": "预期差", "plain": "股价反映的是“预期”，不是“好坏”。超预期才涨，不及预期就跌，哪怕绝对数字不错。", "textbook": "Damodaran《Valuation》公开讲义：价格与预期", "url": "https://pages.stern.nyu.edu/~adamodar/" },
-    { "id": "c-curve", "module": "m-macro", "title": "利率期限结构", "plain": "短期利率由政策决定，长期利率由增长与通胀预期决定，所以收益率曲线会倒挂。", "textbook": "OpenStax《Principles of Economics 3e》货币政策章节", "url": "https://openstax.org/books/principles-economics-3e/pages/28-why-it-matters" },
-    { "id": "c-credit", "module": "m-macro", "title": "信用周期", "plain": "信贷宽松时资产涨、杠杆升；收紧时抵押品贬值、被迫卖资产，形成自我强化的下行。", "textbook": "OpenStax《Principles of Economics 3e》金融体系章节", "url": "https://openstax.org/books/principles-economics-3e/pages/27-why-it-matters" },
-    { "id": "c-fiveforces", "module": "m-strategy", "title": "五力模型", "plain": "行业利润被五股力量挤压：现有竞争、新进入者、替代品、供应商、客户。", "textbook": "Porter（1979）五力框架；OpenStax《Principles of Management》战略章节", "url": "https://openstax.org/books/principles-management/pages/8-why-it-matters" },
-    { "id": "c-moat", "module": "m-strategy", "title": "转换成本", "plain": "客户换供应商要付出时间、金钱或风险，这就是护城河的一部分。", "textbook": "OpenStax《Introduction to Business》竞争章节", "url": "https://openstax.org/books/introduction-business/pages/3-why-it-matters" },
-    { "id": "c-unit", "module": "m-marketing", "title": "单位经济", "plain": "每多卖一单，收入减掉可变成本，是否真的赚钱；增长本身不等于好生意。", "textbook": "OpenStax《Introduction to Business》财务与定价章节", "url": "https://openstax.org/books/introduction-business/pages/14-why-it-matters" },
-    { "id": "c-elastic", "module": "m-marketing", "title": "价格弹性", "plain": "涨价 10% 会流失多少客户；弹性小的生意才有定价权。", "textbook": "OpenStax《Principles of Economics 3e》弹性章节", "url": "https://openstax.org/books/principles-economics-3e/pages/5-why-it-matters" },
-    { "id": "c-inventory", "module": "m-ops", "title": "库存周转", "plain": "库存压得越久，现金占用越多，过时和降价风险越大。", "textbook": "OpenStax《Principles of Accounting, Vol.2》存货章节", "url": "https://openstax.org/books/principles-accounting-volume-2/pages/9-why-it-matters" }
+    {
+      "id": "c-revenue",
+      "module": "m-accounting",
+      "title": "收入确认",
+      "plain": "收入不是在收到钱时记，而是在商品或服务的控制权转移给客户时记。",
+      "textbook": "OpenStax《Principles of Accounting, Vol.1》第 9 章",
+      "url": "https://openstax.org/books/principles-accounting-volume-1/pages/9-why-it-matters",
+      "chapter": 1,
+      "objectives": [
+        "分清收入、回款与合同负债",
+        "看懂收入确认时点对利润的影响"
+      ],
+      "terms": [
+        {
+          "term": "履约义务",
+          "plain": "你答应客户交付的具体东西或服务"
+        },
+        {
+          "term": "合同负债",
+          "plain": "客户先付钱、你还没交货，账上记的欠客户的义务"
+        }
+      ],
+      "pitfalls": [
+        "把“收到现金”当收入",
+        "忽略退货与折扣对收入的影响"
+      ],
+      "formula": "收入 = 单价 × 数量 − 折扣 − 退货"
+    },
+    {
+      "id": "c-accrual",
+      "module": "m-accounting",
+      "title": "应计制",
+      "plain": "把已经发生但还没收付现金的交易记进当期，所以利润不等于现金。",
+      "textbook": "OpenStax《Principles of Accounting, Vol.1》第 3 章",
+      "url": "https://openstax.org/books/principles-accounting-volume-1/pages/3-why-it-matters",
+      "chapter": 1,
+      "objectives": [
+        "理解利润与现金流的差异",
+        "识别应收账款和应付账款的操纵空间"
+      ],
+      "terms": [
+        {
+          "term": "应计",
+          "plain": "事情已经发生，但钱还没收或还没付"
+        }
+      ],
+      "pitfalls": [
+        "把利润等同于现金",
+        "忽视应收账款增速快于收入"
+      ],
+      "formula": "经营现金流 ≈ 净利润 + 折旧摊销 − 营运资本增加"
+    },
+    {
+      "id": "c-oplev",
+      "module": "m-accounting",
+      "title": "经营杠杆",
+      "plain": "固定成本越高，收入每变动 1%，利润波动得越厉害。",
+      "textbook": "OpenStax《Principles of Accounting, Vol.2》本量利分析",
+      "url": "https://openstax.org/books/principles-accounting-volume-2/pages/3-why-it-matters",
+      "chapter": 2,
+      "objectives": [
+        "用固定成本解释利润波动",
+        "计算盈亏平衡点"
+      ],
+      "terms": [
+        {
+          "term": "边际贡献",
+          "plain": "每多卖一件，扣掉可变成本后剩下的钱"
+        }
+      ],
+      "pitfalls": [
+        "忽略固定成本对下行周期的放大"
+      ],
+      "formula": "经营杠杆 = 边际贡献 / 营业利润"
+    },
+    {
+      "id": "c-fcf",
+      "module": "m-finance",
+      "title": "自由现金流",
+      "plain": "公司维持和扩张业务之后，真正能自由支配的现金。",
+      "textbook": "OpenStax《Principles of Finance》第 16 章",
+      "url": "https://openstax.org/books/principles-finance/pages/16-why-it-matters",
+      "chapter": 3,
+      "objectives": [
+        "从经营现金流推导自由现金流",
+        "判断增长是否烧钱"
+      ],
+      "terms": [
+        {
+          "term": "资本开支",
+          "plain": "买设备、建厂房这类长期投入"
+        }
+      ],
+      "pitfalls": [
+        "把会计利润当自由现金流",
+        "忽略营运资本占用"
+      ],
+      "formula": "FCF = 经营现金流 − 资本开支"
+    },
+    {
+      "id": "c-tvm",
+      "module": "m-finance",
+      "title": "货币时间价值",
+      "plain": "今天的 100 块比一年后的 100 块值钱，因为可以投资、也因为不确定。",
+      "textbook": "OpenStax《Principles of Finance》第 8 章",
+      "url": "https://openstax.org/books/principles-finance/pages/8-why-it-matters",
+      "chapter": 3,
+      "objectives": [
+        "用折现率把未来现金折回今天",
+        "理解利率与估值反向"
+      ],
+      "terms": [
+        {
+          "term": "折现",
+          "plain": "把未来的钱按一定利率换算成今天的价值"
+        }
+      ],
+      "pitfalls": [
+        "用同一个折现率比较不同风险资产"
+      ],
+      "formula": "PV = CF / (1+r)^n"
+    },
+    {
+      "id": "c-expect",
+      "module": "m-finance",
+      "title": "预期差",
+      "plain": "股价反映的是“预期”，不是“好坏”。超预期才涨，不及预期就跌，哪怕绝对数字不错。",
+      "textbook": "Damodaran《Valuation》公开讲义：价格与预期",
+      "url": "https://pages.stern.nyu.edu/~adamodar/",
+      "chapter": 4,
+      "objectives": [
+        "区分“好公司”和“好股票”",
+        "理解预期差如何驱动股价"
+      ],
+      "terms": [
+        {
+          "term": "一致预期",
+          "plain": "市场分析师对收入利润的平均预测"
+        }
+      ],
+      "pitfalls": [
+        "把事后解释当成事前预测"
+      ],
+      "formula": "股价变动 ≈ 实际 − 预期"
+    },
+    {
+      "id": "c-curve",
+      "module": "m-macro",
+      "title": "利率期限结构",
+      "plain": "短期利率由政策决定，长期利率由增长与通胀预期决定，所以收益率曲线会倒挂。",
+      "textbook": "OpenStax《Principles of Economics 3e》货币政策章节",
+      "url": "https://openstax.org/books/principles-economics-3e/pages/28-why-it-matters",
+      "chapter": 5,
+      "objectives": [
+        "读懂收益率曲线形态",
+        "理解倒挂的含义与局限"
+      ],
+      "terms": [
+        {
+          "term": "倒挂",
+          "plain": "短期利率高于长期利率，通常被视为衰退信号"
+        }
+      ],
+      "pitfalls": [
+        "把倒挂当精确择时工具"
+      ],
+      "formula": "长端利率 ≈ 预期短端利率 + 期限溢价"
+    },
+    {
+      "id": "c-credit",
+      "module": "m-macro",
+      "title": "信用周期",
+      "plain": "信贷宽松时资产涨、杠杆升；收紧时抵押品贬值、被迫卖资产，形成自我强化的下行。",
+      "textbook": "OpenStax《Principles of Economics 3e》金融体系章节",
+      "url": "https://openstax.org/books/principles-economics-3e/pages/27-why-it-matters",
+      "chapter": 5,
+      "objectives": [
+        "理解抵押品与杠杆的自我强化",
+        "识别信贷周期的拐点"
+      ],
+      "terms": [
+        {
+          "term": "追加保证金",
+          "plain": "抵押品跌价后，借方被要求补钱或卖资产"
+        }
+      ],
+      "pitfalls": [
+        "把流动性危机当成偿付能力危机"
+      ],
+      "formula": "杠杆 = 资产 / 权益"
+    },
+    {
+      "id": "c-fiveforces",
+      "module": "m-strategy",
+      "title": "五力模型",
+      "plain": "行业利润被五股力量挤压：现有竞争、新进入者、替代品、供应商、客户。",
+      "textbook": "Porter（1979）五力框架；OpenStax《Principles of Management》战略章节",
+      "url": "https://openstax.org/books/principles-management/pages/8-why-it-matters",
+      "chapter": 6,
+      "objectives": [
+        "用五力分析行业利润池",
+        "识别哪一股力量正在变化"
+      ],
+      "terms": [
+        {
+          "term": "议价能力",
+          "plain": "供应商或客户能不能逼你降价/提价"
+        }
+      ],
+      "pitfalls": [
+        "把五力当静态打分表",
+        "忽略技术变化对壁垒的侵蚀"
+      ]
+    },
+    {
+      "id": "c-moat",
+      "module": "m-strategy",
+      "title": "转换成本",
+      "plain": "客户换供应商要付出时间、金钱或风险，这就是护城河的一部分。",
+      "textbook": "OpenStax《Introduction to Business》竞争章节",
+      "url": "https://openstax.org/books/introduction-business/pages/3-why-it-matters",
+      "chapter": 6,
+      "objectives": [
+        "区分护城河与先发优势",
+        "评估转换成本的强度"
+      ],
+      "terms": [
+        {
+          "term": "转换成本",
+          "plain": "客户换供应商要付出的时间、金钱或风险"
+        }
+      ],
+      "pitfalls": [
+        "把高增长当护城河",
+        "忽略补贴消失后的留存"
+      ]
+    },
+    {
+      "id": "c-unit",
+      "module": "m-marketing",
+      "title": "单位经济",
+      "plain": "每多卖一单，收入减掉可变成本，是否真的赚钱；增长本身不等于好生意。",
+      "textbook": "OpenStax《Introduction to Business》财务与定价章节",
+      "url": "https://openstax.org/books/introduction-business/pages/14-why-it-matters",
+      "chapter": 7,
+      "objectives": [
+        "算清单笔订单是否赚钱",
+        "区分增长质量"
+      ],
+      "terms": [
+        {
+          "term": "获客成本",
+          "plain": "平均花多少钱带来一个付费客户"
+        }
+      ],
+      "pitfalls": [
+        "用总收入增长掩盖负毛利"
+      ],
+      "formula": "单位经济 = 单客收入 − 单客可变成本 − 获客成本"
+    },
+    {
+      "id": "c-elastic",
+      "module": "m-marketing",
+      "title": "价格弹性",
+      "plain": "涨价 10% 会流失多少客户；弹性小的生意才有定价权。",
+      "textbook": "OpenStax《Principles of Economics 3e》弹性章节",
+      "url": "https://openstax.org/books/principles-economics-3e/pages/5-why-it-matters",
+      "chapter": 7,
+      "objectives": [
+        "判断涨价对销量的影响",
+        "理解定价权的来源"
+      ],
+      "terms": [
+        {
+          "term": "需求弹性",
+          "plain": "价格变动 1% 时，需求量变动多少"
+        }
+      ],
+      "pitfalls": [
+        "假设涨价收入一定增加"
+      ],
+      "formula": "弹性 = 需求量变化% / 价格变化%"
+    },
+    {
+      "id": "c-inventory",
+      "module": "m-ops",
+      "title": "库存周转",
+      "plain": "库存压得越久，现金占用越多，过时和降价风险越大。",
+      "textbook": "OpenStax《Principles of Accounting, Vol.2》存货章节",
+      "url": "https://openstax.org/books/principles-accounting-volume-2/pages/9-why-it-matters",
+      "chapter": 8,
+      "objectives": [
+        "用周转天数判断经营效率",
+        "识别存货积压风险"
+      ],
+      "terms": [
+        {
+          "term": "周转天数",
+          "plain": "库存平均要多少天才能卖出去"
+        }
+      ],
+      "pitfalls": [
+        "只看周转率不看存货结构"
+      ],
+      "formula": "存货周转天数 = 365 / 存货周转率"
+    }
   ],
   "cases": [
-    { "id": "case-lehman", "title": "雷曼兄弟：杠杆如何在三天内吃掉一家 158 年的投行", "year": 2008, "era": "历史", "summary": "次贷损失引发回购市场挤兑，雷曼在 2008 年 9 月 15 日申请破产。", "facts": ["雷曼 2008 年破产时资产约 6,390 亿美元", "破产前杠杆约 30 倍", "9 月 15 日申请 Chapter 11"], "sources": [{ "label": "Federal Reserve History", "url": "https://www.federalreservehistory.org/essays/lehman-brothers-collapse" }], "concepts": ["c-credit"] },
-    { "id": "case-wti", "title": "原油价格怎么会变成负数", "year": 2020, "era": "历史", "summary": "2020 年 4 月 20 日，WTI 5 月合约结算价跌到每桶 -37.63 美元，因为库容和交割规则。", "facts": ["2020-04-20 WTI 5 月合约结算价 -37.63 美元/桶", "库欣库存接近容量上限", "期货到期必须交割，不能像股票一样一直持有"], "sources": [{ "label": "CME Group", "url": "https://www.cmegroup.com/" }], "concepts": ["c-expect", "c-credit"] },
-    { "id": "case-svb", "title": "硅谷银行：久期错配如何引发挤兑", "year": 2023, "era": "历史", "summary": "存款集中在科技企业，资产端持有长久期债券；加息后浮亏曝光，48 小时内被挤兑。", "facts": ["2023-03-10 被 FDIC 接管", "破产前存款约 1,750 亿美元", "2020-2021 年低利率时大量买入长久期证券"], "sources": [{ "label": "FDIC", "url": "https://www.fdic.gov/news/press-releases/2023/pr23016.html" }], "concepts": ["c-curve", "c-credit"] },
-    { "id": "case-ldi", "title": "英国养老金 LDI：一次减税如何触发追加保证金", "year": 2022, "era": "历史", "summary": "2022 年 9 月英国迷你预算推高长端国债收益率，LDI 策略收到追加保证金，被迫抛售资产。", "facts": ["2022-09-23 英国迷你预算公布", "30 年期英国国债收益率数日内急升", "英国央行临时购债稳定市场"], "sources": [{ "label": "Bank of England", "url": "https://www.bankofengland.co.uk/" }], "concepts": ["c-curve", "c-credit"] },
-    { "id": "case-dotcom", "title": "互联网泡沫：没有利润的公司如何撑起纳斯达克", "year": 2000, "era": "历史", "summary": "2000 年 3 月纳斯达克见顶 5,048 点，随后两年跌去约 78%，大量没有利润的公司消失。", "facts": ["纳斯达克 2000-03-10 峰值 5,048 点", "到 2002 年 10 月跌至约 1,114 点", "许多公司只有“点击量”没有利润"], "sources": [{ "label": "Nasdaq", "url": "https://www.nasdaq.com/" }], "concepts": ["c-expect", "c-tvm"] },
-    { "id": "case-coke", "title": "可口可乐改配方：79 天的品牌事故", "year": 1985, "era": "历史", "summary": "为对抗百事，可口可乐推出“新可乐”，消费者抗议后 79 天恢复原配方。", "facts": ["1985-04-23 新可乐上市", "1985-07-11 宣布恢复经典可乐", "耗时 79 天"], "sources": [{ "label": "Coca-Cola Company", "url": "https://www.coca-colacompany.com/" }], "concepts": ["c-moat", "c-elastic"] },
-    { "id": "case-netflix", "title": "Netflix 的 Qwikster：一次涨价如何赶走用户", "year": 2011, "era": "历史", "summary": "Netflix 把 DVD 与流媒体拆成两家公司并涨价，用户反弹，股价暴跌，三周后撤回。", "facts": ["2011 年涨价约 60%", "2011 Q3 流失约 80 万订阅用户", "2011-10-10 宣布放弃 Qwikster"], "sources": [{ "label": "Netflix IR", "url": "https://ir.netflix.net/" }], "concepts": ["c-elastic", "c-moat"] },
-    { "id": "case-vw", "title": "大众排放门：合规成本如何进入资产负债表", "year": 2015, "era": "历史", "summary": "柴油车排放作弊被曝光，罚款、召回与和解累计数百亿美元，品牌与现金流同时受损。", "facts": ["2015-09-18 美国 EPA 指控", "全球约 1,100 万辆柴油车涉及", "罚款与和解总额数百亿美元"], "sources": [{ "label": "US EPA", "url": "https://www.epa.gov/vw" }], "concepts": ["c-accrual", "c-moat"] },
-    { "id": "case-gme", "title": "GameStop：一次轧空如何暴露流动性", "year": 2021, "era": "历史", "summary": "散户在论坛集结买入，做空机构被迫平仓，股价在两周内上涨数十倍。", "facts": ["2021 年 1 月股价从约 20 美元升至 483 美元", "空头回补放大涨幅", "券商一度限制买入"], "sources": [{ "label": "SEC Report", "url": "https://www.sec.gov/files/staff-report-equity-options-market-struction-conditions-early-2021.pdf" }], "concepts": ["c-expect", "c-credit"] },
-    { "id": "case-apple97", "title": "苹果 1997：现金流比产品线更能决定生死", "year": 1997, "era": "历史", "summary": "苹果濒临破产，乔布斯回归后砍掉大量产品线、接受微软投资，聚焦少数产品。", "facts": ["1997 年苹果现金约 14 亿美元但持续亏损", "产品线被砍到四个象限", "1997 年接受微软 1.5 亿美元投资"], "sources": [{ "label": "Apple 10-K 1997", "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193" }], "concepts": ["c-fcf", "c-fiveforces"] },
-    { "id": "case-stagflation", "title": "1970 年代滞胀：为什么加息也救不了", "year": 1980, "era": "历史", "summary": "石油冲击与宽松政策叠加，通胀与失业同时上升；沃尔克把联邦基金利率提高到 20% 才压住。", "facts": ["1980 年美国 CPI 同比约 13.5%", "联邦基金利率 1981 年一度接近 20%", "失业率同时超过 10%"], "sources": [{ "label": "FRED", "url": "https://fred.stlouisfed.org/series/CPIAUCSL" }], "concepts": ["c-curve", "c-credit"] }
+    {
+      "id": "case-lehman",
+      "title": "雷曼兄弟：杠杆如何在三天内吃掉一家 158 年的投行",
+      "year": 2008,
+      "era": "历史",
+      "summary": "次贷损失引发回购市场挤兑，雷曼在 2008 年 9 月 15 日申请破产。",
+      "facts": [
+        "雷曼 2008 年破产时资产约 6,390 亿美元",
+        "破产前杠杆约 30 倍",
+        "9 月 15 日申请 Chapter 11"
+      ],
+      "sources": [
+        {
+          "label": "Federal Reserve History",
+          "url": "https://www.federalreservehistory.org/essays/lehman-brothers-collapse"
+        }
+      ],
+      "concepts": [
+        "c-credit"
+      ]
+    },
+    {
+      "id": "case-wti",
+      "title": "原油价格怎么会变成负数",
+      "year": 2020,
+      "era": "历史",
+      "summary": "2020 年 4 月 20 日，WTI 5 月合约结算价跌到每桶 -37.63 美元，因为库容和交割规则。",
+      "facts": [
+        "2020-04-20 WTI 5 月合约结算价 -37.63 美元/桶",
+        "库欣库存接近容量上限",
+        "期货到期必须交割，不能像股票一样一直持有"
+      ],
+      "sources": [
+        {
+          "label": "CME Group",
+          "url": "https://www.cmegroup.com/"
+        }
+      ],
+      "concepts": [
+        "c-expect",
+        "c-credit"
+      ]
+    },
+    {
+      "id": "case-svb",
+      "title": "硅谷银行：久期错配如何引发挤兑",
+      "year": 2023,
+      "era": "历史",
+      "summary": "存款集中在科技企业，资产端持有长久期债券；加息后浮亏曝光，48 小时内被挤兑。",
+      "facts": [
+        "2023-03-10 被 FDIC 接管",
+        "破产前存款约 1,750 亿美元",
+        "2020-2021 年低利率时大量买入长久期证券"
+      ],
+      "sources": [
+        {
+          "label": "FDIC",
+          "url": "https://www.fdic.gov/news/press-releases/2023/pr23016.html"
+        }
+      ],
+      "concepts": [
+        "c-curve",
+        "c-credit"
+      ]
+    },
+    {
+      "id": "case-ldi",
+      "title": "英国养老金 LDI：一次减税如何触发追加保证金",
+      "year": 2022,
+      "era": "历史",
+      "summary": "2022 年 9 月英国迷你预算推高长端国债收益率，LDI 策略收到追加保证金，被迫抛售资产。",
+      "facts": [
+        "2022-09-23 英国迷你预算公布",
+        "30 年期英国国债收益率数日内急升",
+        "英国央行临时购债稳定市场"
+      ],
+      "sources": [
+        {
+          "label": "Bank of England",
+          "url": "https://www.bankofengland.co.uk/"
+        }
+      ],
+      "concepts": [
+        "c-curve",
+        "c-credit"
+      ]
+    },
+    {
+      "id": "case-dotcom",
+      "title": "互联网泡沫：没有利润的公司如何撑起纳斯达克",
+      "year": 2000,
+      "era": "历史",
+      "summary": "2000 年 3 月纳斯达克见顶 5,048 点，随后两年跌去约 78%，大量没有利润的公司消失。",
+      "facts": [
+        "纳斯达克 2000-03-10 峰值 5,048 点",
+        "到 2002 年 10 月跌至约 1,114 点",
+        "许多公司只有“点击量”没有利润"
+      ],
+      "sources": [
+        {
+          "label": "Nasdaq",
+          "url": "https://www.nasdaq.com/"
+        }
+      ],
+      "concepts": [
+        "c-expect",
+        "c-tvm"
+      ]
+    },
+    {
+      "id": "case-coke",
+      "title": "可口可乐改配方：79 天的品牌事故",
+      "year": 1985,
+      "era": "历史",
+      "summary": "为对抗百事，可口可乐推出“新可乐”，消费者抗议后 79 天恢复原配方。",
+      "facts": [
+        "1985-04-23 新可乐上市",
+        "1985-07-11 宣布恢复经典可乐",
+        "耗时 79 天"
+      ],
+      "sources": [
+        {
+          "label": "Coca-Cola Company",
+          "url": "https://www.coca-colacompany.com/"
+        }
+      ],
+      "concepts": [
+        "c-moat",
+        "c-elastic"
+      ]
+    },
+    {
+      "id": "case-netflix",
+      "title": "Netflix 的 Qwikster：一次涨价如何赶走用户",
+      "year": 2011,
+      "era": "历史",
+      "summary": "Netflix 把 DVD 与流媒体拆成两家公司并涨价，用户反弹，股价暴跌，三周后撤回。",
+      "facts": [
+        "2011 年涨价约 60%",
+        "2011 Q3 流失约 80 万订阅用户",
+        "2011-10-10 宣布放弃 Qwikster"
+      ],
+      "sources": [
+        {
+          "label": "Netflix IR",
+          "url": "https://ir.netflix.net/"
+        }
+      ],
+      "concepts": [
+        "c-elastic",
+        "c-moat"
+      ]
+    },
+    {
+      "id": "case-vw",
+      "title": "大众排放门：合规成本如何进入资产负债表",
+      "year": 2015,
+      "era": "历史",
+      "summary": "柴油车排放作弊被曝光，罚款、召回与和解累计数百亿美元，品牌与现金流同时受损。",
+      "facts": [
+        "2015-09-18 美国 EPA 指控",
+        "全球约 1,100 万辆柴油车涉及",
+        "罚款与和解总额数百亿美元"
+      ],
+      "sources": [
+        {
+          "label": "US EPA",
+          "url": "https://www.epa.gov/vw"
+        }
+      ],
+      "concepts": [
+        "c-accrual",
+        "c-moat"
+      ]
+    },
+    {
+      "id": "case-gme",
+      "title": "GameStop：一次轧空如何暴露流动性",
+      "year": 2021,
+      "era": "历史",
+      "summary": "散户在论坛集结买入，做空机构被迫平仓，股价在两周内上涨数十倍。",
+      "facts": [
+        "2021 年 1 月股价从约 20 美元升至 483 美元",
+        "空头回补放大涨幅",
+        "券商一度限制买入"
+      ],
+      "sources": [
+        {
+          "label": "SEC Report",
+          "url": "https://www.sec.gov/files/staff-report-equity-options-market-struction-conditions-early-2021.pdf"
+        }
+      ],
+      "concepts": [
+        "c-expect",
+        "c-credit"
+      ]
+    },
+    {
+      "id": "case-apple97",
+      "title": "苹果 1997：现金流比产品线更能决定生死",
+      "year": 1997,
+      "era": "历史",
+      "summary": "苹果濒临破产，乔布斯回归后砍掉大量产品线、接受微软投资，聚焦少数产品。",
+      "facts": [
+        "1997 年苹果现金约 14 亿美元但持续亏损",
+        "产品线被砍到四个象限",
+        "1997 年接受微软 1.5 亿美元投资"
+      ],
+      "sources": [
+        {
+          "label": "Apple 10-K 1997",
+          "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193"
+        }
+      ],
+      "concepts": [
+        "c-fcf",
+        "c-fiveforces"
+      ]
+    },
+    {
+      "id": "case-stagflation",
+      "title": "1970 年代滞胀：为什么加息也救不了",
+      "year": 1980,
+      "era": "历史",
+      "summary": "石油冲击与宽松政策叠加，通胀与失业同时上升；沃尔克把联邦基金利率提高到 20% 才压住。",
+      "facts": [
+        "1980 年美国 CPI 同比约 13.5%",
+        "联邦基金利率 1981 年一度接近 20%",
+        "失业率同时超过 10%"
+      ],
+      "sources": [
+        {
+          "label": "FRED",
+          "url": "https://fred.stlouisfed.org/series/CPIAUCSL"
+        }
+      ],
+      "concepts": [
+        "c-curve",
+        "c-credit"
+      ]
+    }
   ]
 }

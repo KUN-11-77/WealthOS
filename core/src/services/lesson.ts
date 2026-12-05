@@ -170,12 +170,21 @@ export function curriculumTree(db: Db) {
     moduleId: String(m.module_id),
     title: String(m.title),
     subtitle: String(m.subtitle),
-    concepts: (db.prepare('SELECT concept_id,title,plain,textbook,textbook_url FROM curriculum_concepts WHERE module_id = ?').all(String(m.module_id)) as Array<Record<string, unknown>>).map((c) => ({
+    concepts: (db.prepare(
+      `SELECT c.*, (SELECT COUNT(*) FROM lessons l WHERE l.concept_id = c.concept_id) AS lesson_count
+       FROM curriculum_concepts c WHERE c.module_id = ? ORDER BY c.chapter, c.title`,
+    ).all(String(m.module_id)) as Array<Record<string, unknown>>).map((c) => ({
       conceptId: String(c.concept_id),
       title: String(c.title),
       plain: String(c.plain),
       textbook: String(c.textbook),
       textbookUrl: c.textbook_url ? String(c.textbook_url) : null,
+      chapter: Number(c.chapter ?? 1),
+      objectives: JSON.parse(String(c.objectives_json ?? '[]')) as string[],
+      terms: JSON.parse(String(c.terms_json ?? '[]')) as Array<{ term: string; plain: string }>,
+      pitfalls: JSON.parse(String(c.pitfalls_json ?? '[]')) as string[],
+      formula: c.formula ? String(c.formula) : null,
+      lessonCount: Number(c.lesson_count ?? 0),
     })),
   }));
 }

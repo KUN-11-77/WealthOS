@@ -599,3 +599,30 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .lesson-figure figcaption { font-size: 11px; color: var(--faint); margin-top: 5px; }
 .chip { font-size: 11px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
 .chip.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* ---------- Textbook TOC ---------- */
+.toc { display: flex; flex-direction: column; gap: 12px; }
+.toc-module-title { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); font-weight: 650; margin-bottom: 4px; }
+.toc-module-title span { display: block; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--faint); font-size: 10.5px; margin-top: 2px; }
+.toc-item { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 4px 6px; cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.toc-item:hover { background: var(--surface-2); }
+.toc-item.active { background: var(--surface); color: var(--ink); box-shadow: inset 2px 0 0 var(--accent); }
+.toc-chapter { font-family: var(--mono); font-size: 9.5px; color: var(--faint); width: 16px; }
+.toc-count { margin-left: auto; font-size: 9.5px; color: var(--faint); }
+.objectives { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.8; color: var(--ink-soft); }
+.terms { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.terms div { font-size: 12.5px; line-height: 1.6; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 8px; }
+.terms b { color: var(--ink); margin-right: 6px; }
+.formula { font-family: var(--mono); font-size: 12px; background: var(--surface-2); border-radius: 6px; padding: 8px; margin-top: 4px; color: var(--ink-soft); }
+
+/* ---------- Professional news analysis ---------- */
+.analysis { grid-column: 1 / -1; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 26px 34px 22px; max-width: 860px; }
+.analysis-kicker { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 650; margin-bottom: 8px; }
+.analysis-title { font-family: var(--serif); font-size: 30px; line-height: 1.28; font-weight: 500; margin: 0 0 10px; letter-spacing: -0.01em; }
+.analysis-dek { font-size: 15px; line-height: 1.7; color: var(--muted); margin: 0 0 18px; font-style: italic; }
+.analysis-body p { font-family: var(--serif); font-size: 16px; line-height: 1.95; margin: 0 0 14px; color: var(--ink-soft); }
+.analysis-body p:first-child::first-letter { font-size: 46px; float: left; line-height: 0.9; padding: 4px 8px 0 0; color: var(--accent); font-weight: 600; }
+.analysis-counter { border-left: 2px solid var(--accent); padding: 8px 0 8px 14px; margin: 18px 0; font-size: 13.5px; line-height: 1.75; color: var(--muted); }
+.analysis-counter b { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.analysis-watch { background: var(--surface-2); border-radius: 8px; padding: 10px 14px; margin: 16px 0; }
+.analysis-watch ul { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }

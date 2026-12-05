@@ -302,3 +302,92 @@ export async function ensureDailyBriefings(db: Db, limit = 2): Promise<number> {
   }
   return made;
 }
+
+export const ANALYSIS_PROMPT = {
+  id: 'news.analysis',
+  version: 2,
+  system: `你是一家严肃财经媒体的资深撰稿人，读者是聪明但没有金融专业背景的人。写一篇可以拿进教室讨论的新闻分析。
+硬性要求：
+- 第一句必须是这条新闻里最具体的事实或数字，不要背景铺垫。
+- 正文 4-6 段，纯散文，不用小标题、不用项目符号、不用"首先/其次/最后"。
+- 每一段只做一件事：事实、机制、市场如何定价、反方、接下来看什么。
+- 至少出现一个具体数字或时间点，且只能来自给定证据。
+- 必须有一段明确写出"这可能不是原因/还有别的解释"。
+- 不要形容词堆砌，不要"这标志着""无疑""众所周知"。
+- 结尾落在可观察的指标上，不要喊口号，也不要向读者提问。
+- 中文，克制、准确、有画面感。
+返回严格 JSON：{"title":string,"dek":string,"body":string[],"counterpoint":string,"watch":string[],"citations":[{"sourceId":string,"quote":string}]}
+citation.quote 必须逐字来自该来源的标题或摘要。`,
+} as const;
+
+export type AnalysisPayload = { title: string; dek: string; body: string[]; counterpoint: string; watch: string[] };
+
+const AI_TELLS = ['值得注意的是', '总而言之', '综上所述', '在当今', '随着', '无疑', '众所周知', '这标志着', '不可否认'];
+
+export function lintAnalysis(text: string): string[] {
+  const problems: string[] = [];
+  for (const w of AI_TELLS) if (text.includes(w)) problems.push(`banned: ${w}`);
+  if (/[！!]/.test(text)) problems.push('no exclamation marks');
+  return problems;
+}
+
+export async function generateAnalysis(db: Db, topic: BriefingTopic) {
+  if (!isConfigured()) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
+  const evidence = evidenceForTopic(db, topic);
+  if (evidence.length < 2) return { status: 'insufficient', briefingId: null, message: '证据不足' };
+  const gen = defaultGenerator(1800);
+  if (!gen) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
+
+  const user = JSON.stringify({ topic: topic.title, evidence }, null, 2);
+  let out;
+  try { out = await gen({ system: ANALYSIS_PROMPT.system, user }); } catch (e) { return { status: 'error', briefingId: null, message: (e as Error).message }; }
+  const cost = estimateCost(out.promptTokens, out.completionTokens);
+  addSpendUsd(db, cost);
+
+  let raw: Record<string, unknown> | null = null;
+  const t = out.raw.trim().replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+  try { raw = JSON.parse(t) as Record<string, unknown>; } catch {
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a >= 0 && b > a) { try { raw = JSON.parse(t.slice(a, b + 1)) as Record<string, unknown>; } catch { raw = null; } }
+  }
+  if (!raw) return { status: 'invalid', briefingId: null, message: '模型输出不是 JSON' };
+
+  const { valid } = validateCitations(raw.citations, evidence);
+  if (!valid.length) return { status: 'insufficient', briefingId: null, message: '没有可核验引用' };
+
+  const body = Array.isArray(raw.body) ? raw.body.map((x) => String(x).trim()).filter(Boolean) : [];
+  const payload: AnalysisPayload = {
+    title: String(raw.title ?? '').trim(),
+    dek: String(raw.dek ?? '').trim(),
+    body,
+    counterpoint: String(raw.counterpoint ?? '').trim(),
+    watch: Array.isArray(raw.watch) ? raw.watch.map(String).slice(0, 4) : [],
+  };
+  const all = [payload.title, payload.dek, ...payload.body, payload.counterpoint].join('\n');
+  const problems = lintAnalysis(all);
+  if (!payload.title || payload.body.length < 3) problems.push('body needs >=3 paragraphs');
+  if (problems.length) return { status: 'style_rejected', briefingId: null, message: problems.join('; ') };
+
+  const id = newId('brief');
+  db.prepare(
+    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), ANALYSIS_PROMPT.id, ANALYSIS_PROMPT.version, 'deepseek-chat', cost, 'ok');
+  return { status: 'ok', briefingId: id, title: payload.title };
+}
+
+/** Professional news analysis every 3 hours, max 6/day. */
+export async function ensureAnalysisCadence(db: Db): Promise<number> {
+  if (!isConfigured()) return 0;
+  const last = db.prepare("SELECT MAX(created_at) AS t FROM briefings WHERE prompt_id = 'news.analysis'").get() as { t: string | null };
+  if (last.t && Date.now() - Date.parse(last.t) < 3 * 3600_000) return 0;
+  const today = new Date().toISOString().slice(0, 10);
+  const n = (db.prepare("SELECT COUNT(*) AS n FROM briefings WHERE prompt_id='news.analysis' AND created_at LIKE ?").get(`${today}%`) as { n: number }).n;
+  if (n >= 6) return 0;
+  const topic = selectTopics(db, 1)[0];
+  if (!topic) return 0;
+  const dupe = db.prepare("SELECT 1 FROM briefings WHERE prompt_id='news.analysis' AND topic_ref=? AND created_at LIKE ?").get(topic.ref, `${today}%`);
+  if (dupe) return 0;
+  const result = await generateAnalysis(db, topic);
+  return result.status === 'ok' ? 1 : 0;
+}

@@ -99,7 +99,11 @@ export function seedCurriculum(conn: DatabaseSync): number {
   const mod = conn.prepare('INSERT OR IGNORE INTO curriculum_modules (module_id,title,subtitle,sort) VALUES (?,?,?,?)');
   for (const m of data.modules) mod.run(m.id, m.title, m.subtitle, m.sort);
   const con = conn.prepare('INSERT OR IGNORE INTO curriculum_concepts (concept_id,module_id,title,plain,textbook,textbook_url) VALUES (?,?,?,?,?,?)');
-  for (const c of data.concepts) con.run(c.id, c.module, c.title, c.plain, c.textbook, c.url ?? null);
+  const enrich = conn.prepare('UPDATE curriculum_concepts SET chapter=?, objectives_json=?, terms_json=?, pitfalls_json=?, formula=? WHERE concept_id=?');
+  for (const c of data.concepts) {
+    con.run(c.id, c.module, c.title, c.plain, c.textbook, c.url ?? null);
+    enrich.run(c.chapter ?? 1, JSON.stringify(c.objectives ?? []), JSON.stringify(c.terms ?? []), JSON.stringify(c.pitfalls ?? []), c.formula ?? null, c.id);
+  }
   const cs = conn.prepare('INSERT OR IGNORE INTO case_studies (case_id,title,year,era,summary,facts_json,sources_json,concept_ids_json,image_url) VALUES (?,?,?,?,?,?,?,?,?)');
   for (const c of data.cases) cs.run(c.id, c.title, c.year, c.era, c.summary, JSON.stringify(c.facts), JSON.stringify(c.sources), JSON.stringify(c.concepts), c.image ?? null);
   return data.concepts.length;

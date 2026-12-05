@@ -52,7 +52,7 @@ import {
 import { exportVault, getNote, listNotes, listTags, saveNote } from '../services/knowledge.ts';
 import { audit, listAudit } from '../infrastructure/audit.ts';
 import { curriculumTree, generateChartLesson, generateLesson, listLessons } from '../services/lesson.ts';
-import { generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
+import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
 
@@ -106,6 +106,14 @@ export const handlers: Record<string, Handler> = {
     });
     audit(db, 'lesson.generate', 'lesson', result.lessonId, { status: result.status });
     return result;
+  },
+
+  'analysis.generate': async (db, payload) => {
+    const limit = typeof payload.limit === 'number' ? Math.min(Math.max(payload.limit, 1), 2) : 1;
+    const results = [];
+    for (const topic of selectTopics(db, limit)) results.push({ topic: topic.title, ...(await generateAnalysis(db, topic)) });
+    audit(db, 'analysis.generate', 'briefing', null, { count: results.length });
+    return { results };
   },
 
   'briefing.today': (db) => ({ items: todayBriefings(db) }),

@@ -13,23 +13,36 @@ type Lesson = {
   sources: Array<{ label: string; url: string }>; createdAt: string;
   kind: string; chart: { symbol: string; annotations: Array<{ time: string; price: number; label: string }> } | null;
 };
+type Concept = {
+  conceptId: string; title: string; plain: string; textbook: string; textbookUrl: string | null;
+  chapter: number; objectives: string[]; terms: Array<{ term: string; plain: string }>;
+  pitfalls: string[]; formula: string | null; lessonCount: number;
+};
+type Module = { moduleId: string; title: string; subtitle: string; concepts: Concept[] };
 
-export function LearnPage({ initialId }: { initialId?: string }) {
+export function LearnPage({ initialId, initialMode }: { initialId?: string; initialMode?: string }) {
   const lessons = useCommand<{ items: Lesson[] }>('lesson.list');
+  const tree = useCommand<{ modules: Module[] }>('curriculum.tree');
+  const [mode, setMode] = useState<'lessons' | 'textbook'>(initialMode === 'textbook' ? 'textbook' : 'lessons');
   const [selected, setSelected] = useState<string | null>(initialId ?? null);
+  const [conceptId, setConceptId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'chart' | 'case'>('all');
 
   useEffect(() => { if (!selected && lessons.data?.items.length) setSelected(lessons.data.items[0].lessonId); }, [lessons.data, selected]);
+  useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
 
   const active = lessons.data?.items.find((l) => l.lessonId === selected) ?? lessons.data?.items[0];
+  const concept = tree.data?.modules.flatMap((m) => m.concepts).find((c) => c.conceptId === conceptId) ?? null;
 
-  const generate = async () => {
+  const generate = async (opts?: { conceptId?: string; chart?: boolean }) => {
     setBusy(true); setNote(null);
     try {
-      const r = await cmd<{ status: string; message?: string; lessonId: string | null }>('lesson.generate', {});
-      if (r.status === 'ok') { lessons.reload(); if (r.lessonId) setSelected(r.lessonId); }
+      const name = opts?.chart ? 'lesson.generateChart' : 'lesson.generate';
+      const payload = opts?.chart ? { symbol: 'NVDA' } : opts?.conceptId ? { conceptId: opts.conceptId } : {};
+      const r = await cmd<{ status: string; message?: string; lessonId: string | null }>(name, payload);
+      if (r.status === 'ok') { lessons.reload(); setMode('lessons'); if (r.lessonId) setSelected(r.lessonId); }
       else setNote(r.message ?? r.status);
     } catch { setNote('生成失败'); } finally { setBusy(false); }
   };
@@ -37,38 +50,102 @@ export function LearnPage({ initialId }: { initialId?: string }) {
   return (
     <div className="learn-layout">
       <aside className="learn-rail">
-        <div className="row" style={{ marginBottom: 8 }}>
-          <span className="kicker">教材 · 每 3 小时一节</span>
+        <div className="row" style={{ gap: 4, marginBottom: 8 }}>
+          <button className={`chip ${mode === 'lessons' ? 'active' : ''}`} onClick={() => setMode('lessons')}>每日课</button>
+          <button className={`chip ${mode === 'textbook' ? 'active' : ''}`} onClick={() => setMode('textbook')}>教材</button>
           <span className="spacer" />
-          <button className="btn sm" onClick={generate} disabled={busy}>{busy ? '备课中…' : '讲一节'}</button>
-          <button className="btn ghost sm" onClick={async () => { setBusy(true); try { const r = await cmd<{ status: string; lessonId: string | null; message?: string }>('lesson.generateChart', { symbol: 'NVDA' }); if (r.status === 'ok') { lessons.reload(); if (r.lessonId) setSelected(r.lessonId); } else setNote(r.message ?? r.status); } finally { setBusy(false); } }} disabled={busy}>K 线课</button>
-        </div>
-        <div className="row" style={{ gap: 4, marginBottom: 9 }}>
-          {([['all', '全部'], ['chart', '图表课'], ['case', '案例课']] as const).map(([k, label]) => (
-            <button key={k} className={`chip ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>{label}</button>
-          ))}
+          {mode === 'lessons' ? <button className="btn sm" onClick={() => generate()} disabled={busy}>{busy ? '备课中…' : '讲一节'}</button> : null}
         </div>
         {note ? <div className="tiny" style={{ color: 'var(--accent)', marginBottom: 6 }}>{note}</div> : null}
-        {lessons.loading && !lessons.data ? <Loading lines={6} /> : null}
-        {!lessons.loading && !lessons.data?.items.length ? <Empty title="还没有课程" hint="点「现在讲一节」，从课程库里选一个概念和一个真实案例。" /> : null}
-        <div className="lesson-list">
-          {lessons.data?.items.filter((l) => filter === 'all' || l.kind === filter).map((l) => (
-            <button key={l.lessonId} className={`lesson-item ${active?.lessonId === l.lessonId ? 'active' : ''}`} onClick={() => setSelected(l.lessonId)}>
-              <div className="row tiny faint" style={{ gap: 6 }}>
-                {l.concept ? <span>{l.concept.title}</span> : null}
-                {l.year ? <span>· {l.year}</span> : null}
-                <span>· {timeAgo(l.createdAt)}</span>
+
+        {mode === 'lessons' ? (
+          <>
+            <div className="row" style={{ gap: 4, marginBottom: 8 }}>
+              {([['all', '全部'], ['chart', '图表课'], ['case', '案例课']] as const).map(([k, label]) => (
+                <button key={k} className={`chip ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>{label}</button>
+              ))}
+              <span className="spacer" />
+              <button className="btn ghost sm" onClick={() => generate({ chart: true })} disabled={busy}>K 线课</button>
+            </div>
+            {lessons.loading && !lessons.data ? <Loading lines={6} /> : null}
+            {!lessons.loading && !lessons.data?.items.length ? <Empty title="还没有课程" hint="点「讲一节」。" /> : null}
+            <div className="lesson-list">
+              {lessons.data?.items.filter((l) => filter === 'all' || l.kind === filter).map((l) => (
+                <button key={l.lessonId} className={`lesson-item ${active?.lessonId === l.lessonId ? 'active' : ''}`} onClick={() => setSelected(l.lessonId)}>
+                  <div className="row tiny faint" style={{ gap: 6 }}>
+                    {l.concept ? <span>{l.concept.title}</span> : null}
+                    {l.year ? <span>· {l.year}</span> : null}
+                    <span>· {timeAgo(l.createdAt)}</span>
+                  </div>
+                  <div className="lesson-item-title">{l.payload.title || l.title}</div>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="toc">
+            {tree.loading && !tree.data ? <Loading lines={8} /> : null}
+            {tree.data?.modules.map((m) => (
+              <div key={m.moduleId} className="toc-module">
+                <div className="toc-module-title">{m.title}<span>{m.subtitle}</span></div>
+                {m.concepts.map((c, i) => (
+                  <button key={c.conceptId} className={`toc-item ${conceptId === c.conceptId ? 'active' : ''}`} onClick={() => setConceptId(c.conceptId)}>
+                    <span className="toc-chapter">{String(c.chapter).padStart(2, '0')}{i === 0 ? '' : ''}</span>
+                    <span className="toc-name">{c.title}</span>
+                    {c.lessonCount ? <span className="toc-count">{c.lessonCount}</span> : null}
+                  </button>
+                ))}
               </div>
-              <div className="lesson-item-title">{l.payload.title || l.title}</div>
-            </button>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </aside>
 
       <main className="learn-main">
-        {active ? <LessonView lesson={active} /> : <Card><CardHead title="学习" /><div className="card-pad"><Empty title="选一节课" hint="每节 5–8 分钟：一个概念，一个真实案例，一条反方。" /></div></Card>}
+        {mode === 'lessons' ? (
+          active ? <LessonView lesson={active} /> : <Card><CardHead title="学习" /><div className="card-pad"><Empty title="选一节课" hint="每节 5–8 分钟：一个概念，一个真实案例，一条反方。" /></div></Card>
+        ) : (
+          concept ? <ConceptView concept={concept} onTeach={() => generate({ conceptId: concept.conceptId })} busy={busy} /> : <Empty title="教材为空" />
+        )}
       </main>
     </div>
+  );
+}
+
+function ConceptView({ concept, onTeach, busy }: { concept: Concept; onTeach: () => void; busy: boolean }) {
+  return (
+    <article className="lesson">
+      <div className="row wrap tiny faint" style={{ gap: 8 }}>
+        <Badge tone="accent">第 {concept.chapter} 章</Badge>
+        <span>{concept.textbook}</span>
+      </div>
+      <h1 className="lesson-title">{concept.title}</h1>
+      <p className="lesson-hook">{concept.plain}</p>
+
+      <div className="row" style={{ gap: 8, marginBottom: 16 }}>
+        <button className="btn primary sm" onClick={onTeach} disabled={busy}>{busy ? '备课中…' : '用真实案例讲这一节'}</button>
+        {concept.textbookUrl ? <a className="btn ghost sm" href={concept.textbookUrl} target="_blank" rel="noreferrer">打开教材章节</a> : null}
+        <span className="tiny faint">已讲 {concept.lessonCount} 次</span>
+      </div>
+
+      <div className="lesson-grid">
+        <section>
+          <div className="kicker">学完你应该能</div>
+          <ul className="objectives">{concept.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>
+          <div className="kicker" style={{ marginTop: 18 }}>关键术语</div>
+          <div className="terms">
+            {concept.terms.map((t) => <div key={t.term}><b>{t.term}</b>{t.plain}</div>)}
+          </div>
+          <div className="kicker" style={{ marginTop: 18 }}>常见误区</div>
+          <ul className="objectives">{concept.pitfalls.map((o, i) => <li key={i}>{o}</li>)}</ul>
+        </section>
+        <aside className="lesson-side">
+          {concept.formula ? <><div className="kicker">公式</div><div className="formula">{concept.formula}</div></> : null}
+          <div className="kicker" style={{ marginTop: 14 }}>教材</div>
+          <p className="tiny muted" style={{ lineHeight: 1.6 }}>{concept.textbook}<br />{concept.textbookUrl ? <a href={concept.textbookUrl} target="_blank" rel="noreferrer">查看原章节 →</a> : null}</p>
+        </aside>
+      </div>
+    </article>
   );
 }
 
@@ -99,15 +176,11 @@ function LessonView({ lesson }: { lesson: Lesson }) {
         <aside className="lesson-side">
           <div className="kicker">机制</div>
           <ol className="mechanism">
-            {p.mechanism.map((m, i) => (
-              <li key={i}><span className="mech-num">{String(i + 1).padStart(2, '0')}</span>{m}</li>
-            ))}
+            {p.mechanism.map((m, i) => <li key={i}><span className="mech-num">{String(i + 1).padStart(2, '0')}</span>{m}</li>)}
           </ol>
           {lesson.facts.length ? (
-            <>
-              <div className="kicker" style={{ marginTop: 14 }}>关键数字</div>
-              <ul className="facts">{lesson.facts.slice(0, 4).map((f, i) => <li key={i}>{f}</li>)}</ul>
-            </>
+            <><div className="kicker" style={{ marginTop: 14 }}>关键数字</div>
+              <ul className="facts">{lesson.facts.slice(0, 4).map((f, i) => <li key={i}>{f}</li>)}</ul></>
           ) : null}
         </aside>
       </div>

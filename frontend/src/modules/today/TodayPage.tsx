@@ -14,9 +14,10 @@ type Briefing = {
   topicKind: string;
   topicRef: string | null;
   payload: {
-    title: string; whatHappened: string; whyItMatters: string;
-    mechanism: string[]; terms: Array<{ term: string; plain: string }>;
-    watch: string[]; uncertainties: string[];
+    title: string; whatHappened?: string; whyItMatters?: string;
+    mechanism?: string[]; terms?: Array<{ term: string; plain: string }>;
+    watch?: string[]; uncertainties?: string[];
+    dek?: string; body?: string[]; counterpoint?: string;
   };
   citations: Array<{ sourceId: string; quote: string; url: string; source: string }>;
   createdAt: string;
@@ -109,26 +110,42 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
         </div>
         {briefings.data?.items.length ? (
           <div className="brief-grid">
-            {briefings.data.items.map((b) => (
+            {briefings.data.items.map((b) => b.payload.body?.length ? (
+              <article key={b.briefingId} className="analysis">
+                <div className="analysis-kicker">新闻分析 · {b.topicKind === 'mover' ? b.topicRef : b.topicKind}</div>
+                <h2 className="analysis-title">{b.payload.title}</h2>
+                {b.payload.dek ? <p className="analysis-dek">{b.payload.dek}</p> : null}
+                <div className="analysis-body">
+                  {b.payload.body.map((para, i) => <p key={i}>{para}</p>)}
+                </div>
+                {b.payload.counterpoint ? <div className="analysis-counter"><b>反方</b>{b.payload.counterpoint}</div> : null}
+                {b.payload.watch?.length ? (
+                  <div className="analysis-watch"><div className="kicker">接下来看什么</div><ul>{b.payload.watch.map((w, i) => <li key={i}>{w}</li>)}</ul></div>
+                ) : null}
+                <div className="brief-sources tiny faint">
+                  来源：{[...new Map(b.citations.map((c) => [c.source + (c.url ?? ''), c])).values()].map((c, i) => c.url ? <a key={i} href={c.url} target="_blank" rel="noreferrer">{c.source}</a> : <span key={i}>{c.source}</span>)}
+                </div>
+              </article>
+            ) : (
               <article key={b.briefingId} className="brief-card">
                 <h3 className="brief-title">{b.payload.title || b.title}</h3>
                 <p className="brief-para"><b>发生了什么</b>{b.payload.whatHappened}</p>
                 <p className="brief-para"><b>为什么重要</b>{b.payload.whyItMatters}</p>
-                {b.payload.mechanism.length ? (
+                {(b.payload.mechanism ?? []).length ? (
                   <div className="brief-mech">
                     <span className="kicker">传导机制</span>
-                    <ol>{b.payload.mechanism.map((m, i) => <li key={i}>{m}</li>)}</ol>
+                    <ol>{(b.payload.mechanism ?? []).map((m, i) => <li key={i}>{m}</li>)}</ol>
                   </div>
                 ) : null}
-                {b.payload.terms.length ? (
+                {(b.payload.terms ?? []).length ? (
                   <div className="brief-terms">
-                    {b.payload.terms.map((t) => (
+                    {(b.payload.terms ?? []).map((t) => (
                       <span key={t.term} className="brief-term" title={t.plain}><b>{t.term}</b> {t.plain}</span>
                     ))}
                   </div>
                 ) : null}
-                {b.payload.watch.length ? <p className="tiny muted"><b>接下来看什么：</b>{b.payload.watch.join('；')}</p> : null}
-                {b.payload.uncertainties.length ? <p className="tiny faint"><b>不确定：</b>{b.payload.uncertainties.join('；')}</p> : null}
+                {(b.payload.watch ?? []).length ? <p className="tiny muted"><b>接下来看什么：</b>{(b.payload.watch ?? []).join('；')}</p> : null}
+                {(b.payload.uncertainties ?? []).length ? <p className="tiny faint"><b>不确定：</b>{(b.payload.uncertainties ?? []).join('；')}</p> : null}
                 <div className="brief-sources tiny faint">
                   来源：{[...new Map(b.citations.map((c) => [c.source + (c.url ?? ''), c])).values()].map((c, i) => c.url ? <a key={i} href={c.url} target="_blank" rel="noreferrer">{c.source}</a> : <span key={i}>{c.source}</span>)}
                 </div>

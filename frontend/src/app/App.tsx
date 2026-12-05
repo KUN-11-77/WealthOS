@@ -18,9 +18,6 @@ const NAV: Array<{ key: string; label: string; icon: IconName }> = [
   { key: 'news', label: '资讯', icon: 'news' },
   { key: 'learn', label: '学习', icon: 'bookmark' },
   { key: 'markets', label: '市场', icon: 'markets' },
-  { key: 'research', label: '研究', icon: 'research' },
-  { key: 'knowledge', label: '知识', icon: 'knowledge' },
-  { key: 'settings', label: '设置', icon: 'settings' },
 ];
 
 const TITLES: Record<string, string> = {
@@ -161,7 +158,7 @@ export function App() {
         {section === 'research' ? (
           <ResearchPage symbol={param ?? 'AAPL'} navigate={navigate} initialTab={query.get('tab') ?? undefined} />
         ) : null}
-        {section === 'learn' ? <LearnPage initialId={param} /> : null}
+        {section === 'learn' ? <LearnPage initialId={param} initialMode={query.get('mode') ?? undefined} /> : null}
         {section === 'knowledge' ? <KnowledgePage initialNote={query.get('note') ?? undefined} /> : null}
         {section === 'settings' ? <SettingsPage /> : null}
       </main>
