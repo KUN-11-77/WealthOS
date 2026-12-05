@@ -1,4 +1,4 @@
-import {esc, icon, shortTime, openSheet, toast, markdown, domain, sourceLine} from '../dom.js';
+import {esc, icon, shortTime, openSheet, toast, markdown, domain, sourceLine, sourceDetail} from '../dom.js';
 import {api} from '../api.js';
 
 export const title = '文库';
@@ -46,15 +46,20 @@ export async function render(root, ctx, route) {
 
 async function renderQuotes(body, ctx) {
   const quotes = await api.get('/api/curated/quotes');
-  const state = ctx.state.quoteLib ||= {q: '', tag: 'all'};
+  const state = ctx.state.quoteLib ||= {q: '', tag: 'all', type: 'all'};
+  const curatedCount = quotes.filter(q => q.provenance !== 'wikiquote').length;
   const tags = [...new Set(quotes.flatMap(q => q.tags || []))].sort();
   body.innerHTML = `
     <div class="quote-filters">
       <label class="search-field">${icon('search')}<input id="quoteQ" type="search" placeholder="搜索原文、译文、作者或出处…" value="${esc(state.q)}" autocomplete="off"></label>
-      <button class="chip ${state.tag === 'all' ? 'active' : ''}" data-qtag="all">全部 ${quotes.length}</button>
+      <button class="chip ${state.tag === 'all' ? 'active' : ''}" data-qtag="all">全部 ${quotes.length}（${curatedCount} 已核）</button>
+      <button class="chip ${state.type === 'all' ? 'active' : ''}" data-qtype="all">全部类型</button>
+      <button class="chip ${state.type === 'quote' ? 'active' : ''}" data-qtype="quote">名言</button>
+      <button class="chip ${state.type === 'excerpt' ? 'active' : ''}" data-qtype="excerpt">著作节选</button>
       ${tags.map(tag => `<button class="chip ${state.tag === tag ? 'active' : ''}" data-qtag="${esc(tag)}">${esc(tagLabel(tag))}</button>`).join('')}
     </div>
     <div id="quoteList"></div>
+    <p class="faint" style="font-size:10.5px;margin-top:14px;line-height:1.6">已核条目来自公开信件、书与演讲；标为 Wikiquote 的条目来自 Wikiquote（CC BY-SA）自动导入，未逐字核对原始出处，仅作研究索引。</p>
   `;
   const list = body.querySelector('#quoteList');
   const paint = () => {
@@ -62,13 +67,15 @@ async function renderQuotes(body, ctx) {
     const rows = quotes
       .map((item, index) => ({item, index}))
       .filter(({item}) => state.tag === 'all' || (item.tags || []).includes(state.tag))
+      .filter(({item}) => state.type === 'all' || (item.type || 'quote') === state.type)
       .filter(({item}) => !q || `${item.text_zh} ${item.text_en} ${item.author} ${item.source}`.toLowerCase().includes(q));
-    list.innerHTML = rows.length ? rows.map(({item, index}) => `
+    const shown = rows.slice(0, 300);
+    list.innerHTML = rows.length ? shown.map(({item, index}) => `
       <button class="quote-item" data-quote="${index}">
         <span class="qt">${esc(item.text_zh)}</span>
-        <span class="side">${item.verified === false ? '出处待核' : '已核'}</span>
-        <span class="qm"><b>${esc(item.author)}</b><span>${esc(sourceLine(item))}</span><span class="tagline">${(item.tags || []).map(t => `<span class="badge">${esc(tagLabel(t))}</span>`).join('')}</span></span>
-      </button>`).join('') : '<div class="empty">没有匹配的引言</div>';
+        <span class="side">${item.provenance === 'wikiquote' ? 'Wikiquote' : item.verified === false ? '出处待核' : '已核'}</span>
+        <span class="qm"><b>${esc(item.author)}</b>${item.work ? `<span>《${esc(item.work)}》</span>` : ''}<span>${esc(sourceDetail(item))}</span><span class="tagline">${item.type === 'excerpt' ? '<span class="badge accent">节选</span>' : ''}${(item.tags || []).map(t => `<span class="badge">${esc(tagLabel(t))}</span>`).join('')}</span></span>
+      </button>`).join('') + (rows.length > 300 ? `<div class="empty">显示前 300 / ${rows.length} 条，用搜索或标签进一步缩小范围</div>` : '') : '<div class="empty">没有匹配的引言</div>';
     list.querySelectorAll('[data-quote]').forEach(node => node.addEventListener('click', () => openQuote(quotes, Number(node.dataset.quote), ctx)));
   };
   paint();
@@ -78,6 +85,11 @@ async function renderQuotes(body, ctx) {
     body.querySelectorAll('[data-qtag]').forEach(b => b.classList.toggle('active', b === btn));
     paint();
   }));
+  body.querySelectorAll('[data-qtype]').forEach(btn => btn.addEventListener('click', () => {
+    state.type = btn.dataset.qtype;
+    body.querySelectorAll('[data-qtype]').forEach(b => b.classList.toggle('active', b === btn));
+    paint();
+  }));
 }
 
 function openQuote(quotes, index, ctx) {
@@ -85,7 +97,7 @@ function openQuote(quotes, index, ctx) {
   const node = openSheet({
     kicker: '引言库',
     title: item.author,
-    meta: `<span>${esc(sourceLine(item))}</span><span>·</span><span>${item.verified === false ? '出处待核（广为引用，未逐字核对原件）' : '出处可核'}</span>`,
+    meta: `<span>${esc(sourceDetail(item))}</span><span>·</span><span>${item.verified === false ? '出处待核（广为引用，未逐字核对原件）' : '出处可核'}</span>`,
     html: `
       <div class="prose"><blockquote>${esc(item.text_zh)}</blockquote><p class="faint" style="font-family:var(--font-ui);font-size:12px">${esc(item.text_en)}</p></div>
       <p style="font-size:12px;color:var(--text-secondary);line-height:1.7;margin-top:18px">${esc(item.note || '')}</p>

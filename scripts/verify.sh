@@ -35,7 +35,7 @@ check "macro observations ($MACRO)" "$([[ $MACRO -gt 0 ]] && echo 1 || echo 0)"
 check "SEC filings stored ($FILINGS)" "$([[ $FILINGS -gt 0 ]] && echo 1 || echo 0)"
 check "search endpoint" "$([[ $(code '/api/search?q=chip') == 200 ]] && echo 1 || echo 0)"
 check "settings endpoint" "$([[ $(code /api/settings) == 200 ]] && echo 1 || echo 0)"
-check "curated quotes 98" "$([[ $(json /api/curated/quotes | /usr/bin/python3 -c 'import json,sys;print(len(json.load(sys.stdin)))' 2>/dev/null || echo 0) -ge 20 ]] && echo 1 || echo 0)"
+check "quotes library 900+" "$([[ $(json /api/curated/quotes | /usr/bin/python3 -c 'import json,sys;print(len(json.load(sys.stdin)))' 2>/dev/null || echo 0) -ge 900 ]] && echo 1 || echo 0)"
 check "reading matrix 67" "$([[ $(json /api/reading-matrix | /usr/bin/python3 -c 'import json,sys;print(sum(len(v) for v in json.load(sys.stdin).values()))' 2>/dev/null || echo 0) -ge 60 ]] && echo 1 || echo 0)"
 
 echo

@@ -1,4 +1,4 @@
-import {esc, icon, price, pct, deltaClass, shortTime, relative, longDate, openSheet, markdown, toast, sourceLine} from '../dom.js';
+import {esc, icon, price, pct, deltaClass, shortTime, relative, longDate, openSheet, markdown, toast, sourceLine, sourceDetail} from '../dom.js';
 import {api} from '../api.js';
 
 export const title = '今日';
@@ -62,10 +62,10 @@ function renderBody(body, data, ctx) {
   body.innerHTML = `
     <div class="today-top">
       <section class="quote-card" aria-label="每日引言">
-        <div class="quote-label">每日引言</div>
+        <div class="quote-label">${current?.type === 'excerpt' ? '著作节选' : '每日引言'}</div>
         ${current ? `
           <blockquote class="${lang === 'zh' ? 'zh' : ''}">${esc(lang === 'zh' ? current.text_zh : current.text_en)}</blockquote>
-          <div class="attrib"><b>${esc(current.author)}</b><span class="sep">/</span><span>${esc(sourceLine(current))}</span>${current.verified === false ? '<span class="badge">出处待核</span>' : ''}</div>
+          <div class="attrib"><b>${esc(current.author)}</b><span class="sep">/</span><span>${current.work ? `《${esc(current.work)}》· ` : ''}${esc(sourceDetail(current))}</span>${current.provenance === 'wikiquote' ? '<span class="badge">Wikiquote</span>' : current.verified === false ? '<span class="badge">出处待核</span>' : ''}</div>
           <div class="quote-foot">
             <div class="quote-note">${esc(current.note || '')}</div>
             <div class="quote-nav">

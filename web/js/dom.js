@@ -78,10 +78,19 @@ export function longDate(date = new Date()) {
 }
 
 export function sourceLine(item) {
-  const source = item.source || '';
+  let source = item.source || '';
   const year = item.year ? String(item.year) : '';
-  if (!year || source.includes(year)) return source;
-  return `${source}, ${year}`;
+  if (year && !source.includes(year)) source = `${source}, ${year}`;
+  return source.length > 120 ? `${source.slice(0, 118).trim()}…` : source;
+}
+
+export function sourceDetail(item) {
+  const full = sourceLine(item);
+  const work = item.work || '';
+  if (work && full.toLowerCase().startsWith(work.toLowerCase())) {
+    return full.slice(work.length).replace(/^[\s,，·:：\-–—]+/, '');
+  }
+  return full;
 }
 
 export function domain(url) {
