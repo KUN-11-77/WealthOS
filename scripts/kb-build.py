@@ -74,18 +74,22 @@ for cid, module, alias, title in concepts:
     try:
         rows = con.execute('''SELECT f.book_id,f.page_no,f.text,b.module_id FROM kb_pages_fts f
                               JOIN kb_books b ON b.book_id=f.book_id
-                              WHERE kb_pages_fts MATCH ? LIMIT 40''', (q,)).fetchall()
+                              WHERE kb_pages_fts MATCH ? LIMIT 400''', (q,)).fetchall()
     except Exception:
         rows = []
     # prefer same module, then others; cap 3 per book, 12 per concept
     same = [r for r in rows if r[3] == module]
     other = [r for r in rows if r[3] != module]
     picked, per_book = [], {}
-    for book, page, text, _ in same + other:
-        if per_book.get(book, 0) >= 3: continue
-        per_book[book] = per_book.get(book, 0) + 1
-        picked.append((book, page, text))
-        if len(picked) >= 12: break
+    def take(seq, cap=3, max_total=12):
+        for book, page, text, _ in seq:
+            if len(picked) >= max_total: return
+            if per_book.get(book, 0) >= cap: continue
+            per_book[book] = per_book.get(book, 0) + 1
+            picked.append((book, page, text))
+    take(same, cap=2, max_total=6)
+    take(other, cap=2, max_total=12)
+    take(same, cap=3, max_total=12)
     for book, page, text in picked:
         # find a passage on that page containing the term
         row = con.execute('SELECT passage_id,text FROM kb_passages WHERE book_id=? AND page_no=? ORDER BY seq LIMIT 20', (book, page)).fetchall()
