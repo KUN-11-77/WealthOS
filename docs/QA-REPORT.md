@@ -77,3 +77,9 @@
 - 已修并复核通过：pipeline 长跑（`summary={total:26, ok:26, overdue:0, running:0, staleRunning:0}`；手动 news 同步 21s 完成）、同日申报触发复核、笔记↔案例关联、文档计数（58 测试 / 42 标的 / 423 篇 / 22 家 15,324 facts）。
 - 唯一 FAIL：`research.case.evidence` 传 `https://example.com/a` 返回 500。实现方在同一 8765 进程复测为 **HTTP 400 VALIDATION**（`placeholder evidence URL is not allowed`），推测 QA 命中了修复前的临时实例；测试案例已删除。
 - 结论：82/100，未达 L3（≥90）。剩余差距为安装包公证/分发、Windows 验证、人工评测集，不是功能性缺陷；可作为 Phase 1 本地切片放行，不能按 L3 正式交付对外宣称。
+
+### 七-补充：P2-1 复核 PASS（v1.13.4）
+
+- 环境：`127.0.0.1:8765`，PID 15299，tag v1.13.4，工作区干净。
+- `research.case.evidence` 传 `https://example.com/a` → **HTTP 400 VALIDATION**（`placeholder evidence URL is not allowed`）。
+- 结论：v1.13.4 无已知功能性阻断；未达 L3 的剩余项为安装包公证/分发、Windows 验证、人工评测集（工程治理与外部条件）。
