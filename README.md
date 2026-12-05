@@ -109,6 +109,10 @@ core/tests/      纯本地测试（临时 SQLite，不访问网络）
 
 完整决策、视觉规范、内容生产机制、工程架构、路线图与验收标准见 [docs/WEALTHOS-2.0.md](docs/WEALTHOS-2.0.md)。
 
+## 2.0 实施状态
+
+逐项核对见 [docs/V2-STATUS.md](docs/V2-STATUS.md)。
+
 ## 开源基线与架构
 
 - `docs/OSS-EVALUATION.md` — Fincept / OpenTerminal / OpenBB / TradingAgents / Lightweight Charts 的本机实地评估（构建、许可、数据依赖、可复用范围）。
