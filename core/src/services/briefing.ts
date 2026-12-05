@@ -2,6 +2,7 @@ import type { Db } from '../infrastructure/db.ts';
 import { newId, log } from '../infrastructure/log.ts';
 import { estimateCost, isConfigured, type Citation, type EvidenceItem, validateCitations, defaultGenerator, addSpendUsd } from '../infrastructure/intelligence.ts';
 import { getBars, getQuote, getWatchlist, getMacro } from './market.ts';
+import { evaluateAnalysis } from './quality.ts';
 import { getCompanyBySymbol } from './market.ts';
 import { listEvents } from './news.ts';
 
@@ -278,6 +279,8 @@ export function listBriefings(db: Db, limit = 20) {
     costUsd: Number(r.cost_usd),
     createdAt: String(r.created_at),
     status: String(r.status),
+    checks: r.checks_json ? (JSON.parse(String(r.checks_json)) as Array<{ key: string; label: string; passed: boolean; detail?: string }>) : [],
+    qualityScore: r.quality_score === null || r.quality_score === undefined ? null : Number(r.quality_score),
   }));
 }
 
@@ -368,11 +371,12 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (!payload.title || payload.body.length < 3) problems.push('body needs >=3 paragraphs');
   if (problems.length) return { status: 'style_rejected', briefingId: null, message: problems.join('; ') };
 
+  const quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
   const id = newId('brief');
   db.prepare(
-    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), ANALYSIS_PROMPT.id, ANALYSIS_PROMPT.version, 'deepseek-chat', cost, 'ok');
+    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status, checks_json, quality_score)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), ANALYSIS_PROMPT.id, ANALYSIS_PROMPT.version, 'deepseek-chat', cost, 'ok', JSON.stringify(quality.checks), quality.score);
   return { status: 'ok', briefingId: id, title: payload.title };
 }
 

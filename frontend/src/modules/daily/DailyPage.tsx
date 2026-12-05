@@ -9,6 +9,8 @@ type Paper = {
     title: string; topicKind: string; topicRef: string | null; createdAt: string;
     payload: { title: string; dek?: string; body?: string[]; counterpoint?: string; watch?: string[] };
     citations: Array<{ source: string; url: string }>;
+    qualityScore?: number | null;
+    checks?: Array<{ key: string; label: string; passed: boolean; detail?: string }>;
   };
   concept: null | { title: string; plain: string; terms: Array<{ term: string; plain: string }> };
   chartLesson: null | { payload: { title: string; hook: string }; chart: { symbol: string; annotations: Array<{ time: string; price: number; label: string }> } | null };
@@ -38,6 +40,12 @@ export function DailyPage() {
         <h1 className="daily-headline">{a.payload.title}</h1>
         {a.payload.dek ? <p className="daily-dek">{a.payload.dek}</p> : null}
         <div className="daily-byline">WEALTHOS RESEARCH DESK · {timeAgo(a.createdAt)}</div>
+        {a.checks?.length ? (
+          <div className="daily-checks">
+            事实核验 {a.qualityScore ?? 0}% · {a.checks.filter((c) => c.passed).length}/{a.checks.length} 项通过
+            {a.checks.filter((c) => !c.passed).length ? ` · 待核：${a.checks.filter((c) => !c.passed).map((c) => c.label).join('、')}` : ''}
+          </div>
+        ) : null}
         <div className="daily-body">
           {(a.payload.body ?? []).map((p, i) => (
             <Fragment key={i}>

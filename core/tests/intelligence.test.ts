@@ -207,3 +207,11 @@ test('lesson: style lint rejects AI tells and thin structure', async () => {
   assert.ok(lintLesson({ ...good, hook: '在当今快速变化的市场中，我们...' }).some((p) => p.includes('banned')));
   assert.ok(lintLesson({ ...good, mechanism: ['a'] }).some((p) => p.includes('mechanism')));
 });
+
+test('quality: numbers absent from evidence are flagged, years are not', async () => {
+  const { unsupportedNumbers } = await import('../src/services/quality.ts');
+  const evidence = [{ sourceId: 'a', title: 'AMD falls 8.12% to 450.63', summary: '60-day return -12.59%', url: '', source: 'x', publishedAt: null }];
+  assert.deepEqual(unsupportedNumbers('AMD 下跌 8.12% 至 450.63 美元，60 日 -12.59%。', evidence), []);
+  const bad = unsupportedNumbers('AMD 下跌 9.99%，市值 123 亿美元。', evidence);
+  assert.ok(bad.some((n) => n.includes('9.99')));
+});

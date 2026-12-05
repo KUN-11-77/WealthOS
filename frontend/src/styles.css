@@ -757,3 +757,5 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .syllabus-item:hover { color: var(--accent); }
 .syllabus-num { font-family: var(--mono); font-size: 9.5px; color: var(--faint); width: 18px; }
 .syllabus-review { margin-top: 8px; }
+
+.daily-checks { font-size: 10px; letter-spacing: .04em; color: var(--faint); margin: -6px 0 12px; }

@@ -185,6 +185,18 @@ export const handlers: Record<string, Handler> = {
     return { results };
   },
 
+  'quality.report': (db) => {
+    const rows = db.prepare("SELECT briefing_id,title,quality_score,checks_json,created_at FROM briefings WHERE prompt_id='news.analysis' ORDER BY created_at DESC LIMIT 20").all() as Array<Record<string, unknown>>;
+    const scores = rows.map((r) => Number(r.quality_score ?? 0)).filter((n) => n > 0);
+    const items = rows.map((r) => ({
+      briefingId: r.briefing_id, title: r.title,
+      score: r.quality_score === null ? null : Number(r.quality_score),
+      failed: r.checks_json ? (JSON.parse(String(r.checks_json)) as Array<{ key: string; label: string; passed: boolean }>).filter((c) => !c.passed) : [],
+      createdAt: r.created_at,
+    }));
+    return { items, avgScore: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null, count: rows.length };
+  },
+
   'briefing.today': (db) => ({ items: todayBriefings(db) }),
 
   'briefing.list': (db, payload) => ({ items: listBriefings(db, typeof payload.limit === 'number' ? payload.limit : 20) }),
