@@ -7,7 +7,7 @@ import { MarketsPage } from '../modules/markets/MarketsPage.tsx';
 import { ResearchPage } from '../modules/research/ResearchPage.tsx';
 import { KnowledgePage } from '../modules/knowledge/KnowledgePage.tsx';
 import { LearnPage } from '../modules/learn/LearnPage.tsx';
-import { PaperPage } from '../modules/paper/PaperPage.tsx';
+import { DailyPage } from '../modules/daily/DailyPage.tsx';
 import { SettingsPage } from '../modules/settings/SettingsPage.tsx';
 import { useCommand } from '../shared/api/useCommand.ts';
 import { Icon, type IconName } from '../shared/design-system/icons.tsx';
@@ -16,10 +16,10 @@ import type { SystemStatus } from '../shared/api/types.ts';
 
 const NAV: Array<{ key: string; label: string; icon: IconName }> = [
   { key: 'today', label: '今日', icon: 'today' },
-  { key: 'paper', label: '日报', icon: 'today' },
-  { key: 'news', label: '资讯', icon: 'news' },
-  { key: 'learn', label: '学习', icon: 'bookmark' },
-  { key: 'markets', label: '市场', icon: 'markets' },
+  { key: 'paper', label: '商业日报', icon: 'today' },
+  
+  { key: 'learn', label: '知识学院', icon: 'bookmark' },
+  
 ];
 
 const TITLES: Record<string, string> = {
@@ -146,7 +146,7 @@ export function App() {
           </div>
         </header>
 
-        {section === 'today' ? <TodayPage navigate={navigate} /> : null}
+        {section === 'today' ? <TodayPage /> : null}
         {section === 'news' ? (
           <NewsPage
             initialArticle={query.get('article') ?? undefined}
@@ -160,7 +160,7 @@ export function App() {
         {section === 'research' ? (
           <ResearchPage symbol={param ?? 'AAPL'} navigate={navigate} initialTab={query.get('tab') ?? undefined} />
         ) : null}
-        {section === 'paper' ? <PaperPage /> : null}
+        {section === 'paper' ? <DailyPage /> : null}
         {section === 'learn' ? <LearnPage initialId={param} initialMode={query.get('mode') ?? undefined} /> : null}
         {section === 'knowledge' ? <KnowledgePage initialNote={query.get('note') ?? undefined} /> : null}
         {section === 'settings' ? <SettingsPage /> : null}

@@ -678,3 +678,67 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .paper-stats b { display: block; font-family: var(--serif); font-size: 20px; color: var(--ink); }
 .paper-footer { border-top: 3px double var(--ink); margin-top: 26px; padding-top: 8px; font-size: 9.5px; color: var(--faint); text-align: center; }
 @media (max-width: 900px) { .paper-grid { grid-template-columns: 1fr; } .paper-name { font-size: 34px; } .paper-headline { font-size: 30px; } }
+
+/* ---------- Editorial front page (2.0) ---------- */
+.front { max-width: 1120px; margin: 0 auto; padding: 4px 6px 34px; }
+.front-masthead { border-bottom: 3px double var(--ink); padding-bottom: 10px; margin-bottom: 18px; }
+.front-eyebrow { text-align: center; font-size: 9px; letter-spacing: .22em; color: var(--faint); text-transform: uppercase; }
+.front-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 4px; }
+.front-name { font-family: var(--serif); font-size: 54px; line-height: 1; letter-spacing: -.03em; font-weight: 600; margin: 0; }
+.front-clock { transform: scale(.92); transform-origin: bottom right; }
+.front-dateline { display: flex; gap: 18px; justify-content: space-between; border-top: 1px solid var(--ink); margin-top: 8px; padding-top: 6px; font-size: 10px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.front-motto { text-align: center; font-family: var(--serif); font-style: italic; font-size: 13px; color: var(--faint); margin: 8px 0 0; }
+.front-lead { cursor: pointer; }
+.front-kicker { font-size: 10px; letter-spacing: .16em; color: var(--accent); font-weight: 650; text-transform: uppercase; }
+.front-headline { font-family: var(--serif); font-size: 44px; line-height: 1.12; letter-spacing: -.02em; font-weight: 600; margin: 6px 0 10px; max-width: 900px; }
+.front-dek { font-family: var(--serif); font-size: 18px; line-height: 1.55; color: var(--muted); font-style: italic; margin: 0 0 8px; max-width: 780px; }
+.front-lead-meta { font-size: 10px; letter-spacing: .06em; color: var(--faint); border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 12px; }
+.front-lead-body { columns: 2; column-gap: 28px; }
+.front-lead-body p { font-family: var(--serif); font-size: 15.5px; line-height: 1.85; margin: 0 0 10px; color: var(--ink-soft); break-inside: avoid; }
+.front-lead-body p:first-child::first-letter { float: left; font-size: 44px; line-height: .82; padding: 6px 8px 0 0; color: var(--accent); font-weight: 600; }
+.front-readmore { display: inline-block; margin-top: 6px; font-size: 11px; letter-spacing: .1em; color: var(--accent); border-bottom: 1px solid var(--accent); padding-bottom: 2px; }
+.front-rule { border-top: 1px solid var(--ink); margin: 22px 0 16px; }
+.front-columns { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 30px; }
+.front-section { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; border-bottom: 1px solid var(--ink); padding-bottom: 5px; margin: 0 0 10px; font-weight: 650; }
+.brief-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.brief-item h4 { font-family: var(--serif); font-size: 20px; line-height: 1.3; margin: 2px 0 3px; font-weight: 600; }
+.brief-index { font-size: 9.5px; letter-spacing: .1em; color: var(--accent); text-transform: uppercase; }
+.brief-meta { font-size: 10px; color: var(--faint); }
+.front-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.front-table td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.front-table .num { text-align: right; font-family: var(--mono); }
+.front-note { font-size: 9.5px; color: var(--faint); margin-top: 5px; }
+.front-rot { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px dotted var(--line); }
+.front-concept { font-family: var(--serif); font-size: 21px; margin: 2px 0 5px; }
+.front-small { font-size: 12.5px; line-height: 1.7; color: var(--muted); margin: 0; }
+.front-link { background: none; border: 0; padding: 0; margin-top: 8px; color: var(--accent); font-size: 11.5px; letter-spacing: .08em; cursor: pointer; border-bottom: 1px solid var(--accent); }
+.front-footer { border-top: 3px double var(--ink); margin-top: 26px; padding-top: 8px; font-size: 9.5px; color: var(--faint); text-align: center; }
+.front-empty { font-family: var(--serif); font-size: 20px; color: var(--muted); }
+
+/* ---------- Daily reader (2.0) ---------- */
+.daily { display: grid; grid-template-columns: 170px minmax(0, 1fr) 260px; gap: 32px; max-width: 1180px; margin: 0 auto; padding: 4px 6px 40px; }
+.daily-toc { position: sticky; top: 10px; align-self: start; font-size: 10.5px; }
+.daily-toc-label { font-size: 9px; letter-spacing: .18em; color: var(--faint); border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 8px; }
+.daily-toc-item { padding: 5px 0; color: var(--faint); }
+.daily-toc-item.active { color: var(--ink); border-left: 2px solid var(--accent); padding-left: 8px; }
+.daily-toc-date { margin-top: 14px; font-family: var(--serif); font-size: 13px; color: var(--muted); }
+.daily-kicker { font-size: 10px; letter-spacing: .16em; color: var(--accent); font-weight: 650; }
+.daily-headline { font-family: var(--serif); font-size: 42px; line-height: 1.12; letter-spacing: -.02em; margin: 8px 0 10px; font-weight: 600; }
+.daily-dek { font-family: var(--serif); font-size: 19px; line-height: 1.55; color: var(--muted); font-style: italic; margin: 0 0 10px; }
+.daily-byline { font-size: 10px; letter-spacing: .1em; color: var(--faint); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); padding: 6px 0; margin-bottom: 16px; }
+.daily-body p { font-family: var(--serif); font-size: 17px; line-height: 1.9; margin: 0 0 14px; color: var(--ink-soft); }
+.daily-body p:first-child::first-letter { float: left; font-size: 52px; line-height: .8; padding: 8px 10px 0 0; color: var(--accent); font-weight: 600; }
+.daily-quote { margin: 20px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 12px 0; font-family: var(--serif); font-size: 16px; line-height: 1.7; color: var(--muted); }
+.daily-quote b { display: block; font-family: var(--sans); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.daily-watch { background: var(--surface); border-left: 2px solid var(--accent); padding: 10px 14px; margin: 18px 0; font-size: 13px; line-height: 1.7; }
+.daily-watch b { display: block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.daily-watch ol { margin: 0; padding-left: 16px; }
+.daily-sources { font-size: 10px; color: var(--faint); border-top: 1px solid var(--line); padding-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+.daily-rail section { margin-bottom: 22px; }
+.daily-rail-label { font-size: 9px; letter-spacing: .18em; color: var(--faint); border-bottom: 1px solid var(--line); padding-bottom: 5px; margin-bottom: 8px; }
+.daily-rail h3 { font-family: var(--serif); font-size: 18px; margin: 0 0 6px; }
+.daily-rail p { font-size: 12px; line-height: 1.7; color: var(--muted); margin: 0; }
+.daily-term { margin-top: 8px; font-size: 11.5px; line-height: 1.6; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 8px; }
+.daily-term b { display: block; color: var(--ink); }
+.daily-empty { padding: 40px; font-family: var(--serif); color: var(--muted); }
+@media (max-width: 1000px) { .daily { grid-template-columns: 1fr; } .daily-toc, .daily-rail { display: none; } .front-columns { grid-template-columns: 1fr; } .front-headline { font-size: 32px; } .front-name { font-size: 40px; } }
