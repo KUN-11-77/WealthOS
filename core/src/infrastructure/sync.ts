@@ -148,11 +148,17 @@ export async function syncNews(db: Db): Promise<SyncResult> {
 
 /** Re-cluster recent articles into stable events (deterministic ids from the seed article). */
 export function rebuildEvents(db: Db): number {
+  // Events are a derived projection: rebuild them wholesale so an article can never keep
+  // membership in two events after a re-cluster (stale event_articles rows).
+  db.prepare("DELETE FROM article_entities WHERE entity_type = 'event'").run();
+  db.prepare('DELETE FROM event_articles').run();
+  db.prepare('DELETE FROM events').run();
+
   const rows = db
     .prepare(
       `SELECT a.article_id, a.title, a.published_at, s.name AS source FROM articles a JOIN sources s ON s.source_id = a.source_id
        WHERE a.published_at IS NOT NULL AND a.published_at >= datetime('now', '-10 days')
-       ORDER BY a.published_at DESC LIMIT 400`,
+       ORDER BY a.published_at DESC LIMIT 800`,
     )
     .all() as Array<{ article_id: string; title: string; published_at: string; source: string }>;
 
@@ -183,8 +189,6 @@ export function rebuildEvents(db: Db): number {
     }
     if (!exists) created += 1;
   }
-  // Events whose articles were re-clustered away (title/type changed) would otherwise linger.
-  db.prepare('DELETE FROM events WHERE event_id NOT IN (SELECT DISTINCT event_id FROM event_articles)').run();
   return created;
 }
 

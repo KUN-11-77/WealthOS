@@ -20,7 +20,8 @@ export function getQuote(db: Db, symbol: string): Quote | null {
   const ageHours = Number.isNaN(parsed) ? Infinity : (Date.now() - parsed) / 3_600_000;
   const declared = String(row.freshness) as Quote['freshness'];
   // A quote that is no longer being refreshed must not keep claiming "delayed".
-  const freshness: Quote['freshness'] = declared !== 'realtime' && ageHours > 72 ? 'stale' : declared;
+  // Even a quote declared real-time must degrade once it stops being refreshed.
+  const freshness: Quote['freshness'] = ageHours > 72 ? 'stale' : declared;
   return {
     symbol: String(row.symbol),
     price: Number(row.price),

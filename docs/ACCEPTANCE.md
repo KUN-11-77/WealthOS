@@ -15,7 +15,7 @@
 | 一家公司纵向切片：披露 → 新闻 → 行情 → 研究 → 笔记 | 已实现 | AAPL：120 条申报、数千条财务事实（全 6 家公司共 2,629 条）、日线、项目 `pr-aapl`、Memo 导出；相关报道仅在标题/摘要提到公司时关联（AAPL 近期无提及，界面显示 0 并说明） |
 | 统一实体服务：同一公司跨模块一致 | 已实现 | 所有模块按 `company_id` / `symbol` 解析，`research.dossier` 与 `markets` 共用 `getCompanyBySymbol` |
 | SEC 数据接入：原始披露可定位 | 已实现 | `filings.url` 直连 `sec.gov/Archives/...`；`financial_facts.accession` 可追溯 |
-| 行情接入：真实/延迟状态明确、无模拟数据 | 已实现 | 8 个标的报价 + 2080 根日线；`freshness=delayed`、`delay_minutes=15`、`marketStatus=closed`；无数据时显示“无报价” |
+| 行情接入：真实/延迟状态明确、无模拟数据 | 已实现 | 17 条报价（8 个标的 + 指数）与 2,340 根日线；`freshness=delayed`、`delay_minutes=15`、`marketStatus=closed`；无数据时显示“无报价” |
 | 研究与导出：保存项目、证据并导出 Markdown | 已实现 | `research.saveThesis`（版本化）、`research.memo`、`knowledge.export`（新目录，不覆盖） |
 
 ## 2. News / Today（Phase 2 核心）
@@ -27,11 +27,11 @@
 | 事件聚类，合并报道但保留各篇 | 已实现（规则式） | `clusterArticles` + `rebuildEvents`；测试 `cluster: near-duplicate…` |
 | Reader：阅读、收藏、原文跳转 | 已实现 | `news.get` / `news.setState`；界面“打开原文 ↗” |
 | Today 精选有来源、有理由、无模拟内容 | 已实现 | 来源 + `reason`（n 篇报道 · 重要性 · 类型）+ 空状态文案 |
-| Explore：来源/主题发现与订阅 | 已实现 | `news.explore` / `news.setSource`；9 个来源带 Tier、许可、抓取状态；主题按规则归类 |
+| Explore：来源/主题发现与订阅 | 已实现 | `news.explore` / `news.setSource`；11 个来源（6 个 news feed）带 Tier、许可、抓取状态；主题按规则归类 |
 | Event View：多来源对照与独立性 | 已实现 | `news.event` 返回 `sourceCount` 与 `independentReports`（标题相似度识别转载） |
 | Library：稍后读 / 历史 / 高亮 | 已实现 | `news.save` / `news.library` / `news.addHighlight`；测试 `library: saved, read history…` |
 | Reader：许可、作者、阅读时长、高亮、笔记 | 已实现 | 阅读面板显示许可与摘要；选中文本高亮；「记笔记」写入 note 并回链原文 |
-| 来源数量 20+ | 部分 | 当前 9 个来源（6 个新闻 feed）；新增需登记许可（ADR-003） |
+| 来源数量 20+ | 部分 | 当前 11 个来源（6 个新闻 feed）；新增需登记许可（ADR-003） |
 | 断网恢复 / 连续运行 | 部分 | 单源失败不影响其他源，状态写入 `sources.last_error`；未做长时间守护测试 |
 
 ## 3. Markets（Phase 3 核心）
@@ -72,7 +72,7 @@
 | --- | --- | --- |
 | 仅本机监听 + Host 校验 | 已实现 | `server.ts`（127.0.0.1 + Host 白名单） |
 | 日志脱敏 | 已实现 | `redact()`，测试 `log redaction: tokens never reach the log line` |
-| 自动化测试 | 已实现 | 37 项（含 HTTP 硬化与日志脱敏），`node --test core/tests/*.test.ts`，全部通过，无需网络 |
+| 自动化测试 | 已实现 | 39 项（含 HTTP 硬化与日志脱敏），`node --test core/tests/*.test.ts`，全部通过，无需网络 |
 | 操作审计 | 已实现 | `audit_events` + `system.audit`；笔记、提醒、订阅、高亮、导出均记录 |
 | 定时刷新（OS Worker 语义） | 已实现 | `scheduler.ts` 按来源 `refresh_secs` 到期运行，设置页可见下次到期时间 |
 | 全文检索 | 已实现 | FTS5（文章 + 笔记，触发器同步），命令面板返回片段 |
@@ -83,7 +83,7 @@
 
 ## 7. 已知风险与下一步
 
-1. 新闻源 9 个（6 个 feed），仍低于 Phase 2 的 20 个目标；扩展前必须完成许可登记。
+1. 新闻源 11 个（6 个 feed），仍低于 Phase 2 的 20 个目标；扩展前必须完成许可登记。
 2. 事件聚类为词面规则，跨语言/改写会漏；需要评测集后再考虑模型辅助。
 3. Nasdaq 公开接口无 SLA，可能限流或改结构；适配器已做多级兜底（Yahoo/Stooq）。
 4. 无桌面壳与更新机制，不适合直接分发给非技术用户。

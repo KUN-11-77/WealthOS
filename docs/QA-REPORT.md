@@ -13,7 +13,7 @@
 | Q-02 | P1 | 畸形 URL 使进程退出（`/%E0%A4%A` → curl 52） | `server.ts` 对 `decodeURIComponent` 加 try/catch，返回 400 | `http: malformed percent-encoding…` |
 | Q-03 | P1 | 日期时区移位：NY 时区下 K 线起点 11/20、申报 12/2 | 日期型时间戳按 UTC/字面量渲染（`fmtDay`、`fmtDate`） | `TZ=America/New_York` 截图复核 |
 | Q-04 | P1 | Memo「latest annual」混入 FY2025、重复 EPS | 仅最新 FY、按 concept 去重、附单位与 accession 链接 | `research.memo` 输出 |
-| Q-05 | P1 | 事件误合并（The Banker / The Asian Banker）并产生虚假独立计数 | 同源合并阈值提高到 0.99；独立报道数 ≤ 来源数 | `news.event` 输出 |
+| Q-05 | P1 | 事件误合并（The Banker / The Asian Banker）并产生虚假独立计数 | 同源合并阈值 0.99；独立报道数 ≤ 来源数；**复测发现旧成员关系残留，已改为整表重投影**（见 Q-12） | `news.event` + 事件归属唯一性测试 |
 | Q-06 | P2 | Fed 批准被标“人事”；无实体文章丢失事件回链 | 类型规则重排（并购/法律/监管优先），事件关联对全部文章写入 | 事件列表 + `news.get` |
 | Q-07 | P2 | 财务事实表无单位、无来源；相关报道为 0 却被写成“自动关联” | 表增加单位与 10-K 链接；文档改为“被提及时关联”，并补测试 | 界面 + `entity` 测试 |
 | Q-08 | P2 | 1024px 下导航无可读名称；命令面板无焦点陷阱 | 导航按钮加 aria-label；面板实现 Tab 循环与关闭后焦点返回 | AX 抽查 + 键盘操作 |
@@ -44,5 +44,15 @@
 | bars 夹取 | `limit:-5` → 2 条 |
 | 时区 | `TZ=America/New_York` 截图日期与申报日期一致 |
 | Memo | 单一 FY、无重复、含单位与 SEC 链接 |
+
+## 四、第二轮复核（QA 在 tag v1.0.0 上执行）
+
+结果：11 项中 8 项 PASS，Q-05/Q-10/Q-11 未通过，总分 75/100。
+
+| 新问题 | 处理 |
+| --- | --- |
+| Q-12 事件成员残留：同一文章同时属于两个事件 | `rebuildEvents` 改为整表重投影（先清空 `events` / `event_articles` / event 类型实体），并新增“一篇文章至多属于一个事件”的测试 |
+| Q-13 声明为 realtime 的过期报价不降级 | 移除 realtime 豁免：超过 72 小时一律 `stale`，并新增测试 |
+| Q-11 文档计数漂移 | README / ACCEPTANCE / SPEC-MATRIX 更新为实测值（11 个来源、6 个新闻 feed、17 条报价、2,340 根日线），测试数更新为 39 |
 
 > 本文件由实现方根据 QA 报告整理；最终“可发布”判断需 QA 在冻结版本上复核后给出。

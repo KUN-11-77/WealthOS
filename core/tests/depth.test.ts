@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../src/infrastructure/db.ts';
 import { insertArticle, rebuildEvents, saveQuote, saveBars } from '../src/infrastructure/sync.ts';
-import { searchAll, getOverview, getScreener, createAlert, listAlerts, deleteAlert } from '../src/services/market.ts';
+import { searchAll, getOverview, getScreener, getQuote, createAlert, listAlerts, deleteAlert } from '../src/services/market.ts';
 import { setArticleSaved, setArticleState, addHighlight, listHighlights, explore, library, independenceOf, setSourceEnabled } from '../src/services/news.ts';
 import { audit, listAudit } from '../src/infrastructure/audit.ts';
 import { computeDueKinds } from '../src/infrastructure/scheduler.ts';
@@ -210,9 +210,12 @@ test('events: rebuild is idempotent and prunes orphan events', () => {
   try {
     seedArticle(db, 'Nvidia announces $5 billion share buyback', 'https://x.test/bb');
     const first = rebuildEvents(db);
+    const idsBefore = (db.prepare('SELECT event_id FROM events ORDER BY event_id').all() as Array<{ event_id: string }>).map((r) => r.event_id);
     const second = rebuildEvents(db);
+    const idsAfter = (db.prepare('SELECT event_id FROM events ORDER BY event_id').all() as Array<{ event_id: string }>).map((r) => r.event_id);
     assert.ok(first >= 1);
-    assert.equal(second, 0, 'same cluster must not create a second event');
+    assert.deepEqual(idsAfter, idsBefore, 'rebuild must be idempotent (stable event ids)');
+    assert.equal(second, first, 'each rebuild recreates the same projection');
     const orphans = db.prepare('SELECT COUNT(*) AS n FROM events WHERE event_id NOT IN (SELECT event_id FROM event_articles)').get() as { n: number };
     assert.equal(orphans.n, 0);
   } finally {
@@ -271,6 +274,36 @@ test('red team: scores evidence coverage and lists missing pieces', () => {
     assert.ok(report!.checks.some((c) => c.key === 'thesis' && !c.passed));
     assert.ok(report!.nextActions.length > 0);
     assert.equal(redTeam(db, 'missing'), null);
+  } finally {
+    cleanup();
+  }
+});
+
+test('events: an article can never belong to two events after a rebuild', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    seedArticle(db, 'Nvidia announces $5 billion share buyback', 'https://x.test/bb1');
+    seedArticle(db, 'Nvidia announces $5 billion share buyback plan', 'https://x.test/bb2');
+    rebuildEvents(db);
+    rebuildEvents(db);
+    const dupes = db
+      .prepare('SELECT article_id, COUNT(*) AS n FROM event_articles GROUP BY article_id HAVING n > 1')
+      .all() as Array<{ article_id: string; n: number }>;
+    assert.deepEqual(dupes, [], 'no article may be linked to more than one event');
+  } finally {
+    cleanup();
+  }
+});
+
+test('quotes: a stale realtime quote degrades to stale instead of staying realtime', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    saveQuote(db, {
+      symbol: 'AAPL', price: 100, change: 1, changePct: 1, prevClose: 99, volume: 1,
+      asOf: '2026-01-02T15:00:00.000Z', marketStatus: 'open', delayMinutes: 0, freshness: 'realtime', source: 'test',
+    });
+    const quote = getQuote(db, 'AAPL');
+    assert.equal(quote?.freshness, 'stale');
   } finally {
     cleanup();
   }
