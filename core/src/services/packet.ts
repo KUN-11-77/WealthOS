@@ -11,7 +11,7 @@ export type ResearchPacket = {
   title: string;
   facts: Array<{ sourceId: string; statement: string; source: string; publishedAt: string | null }>;
   market: Array<{ label: string; value: string }>;
-  calculations: Array<{ name: string; formula: string; value: string }>;
+  calculations: Array<{ name: string; formula: string; value: string; inputs?: Record<string, string | number | null> }>;
   concepts: Array<{ conceptId: string; title: string; reason: string }>;
   evidence: EvidenceItem[];
   counter: string[];
@@ -48,7 +48,14 @@ export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
     if (q) market.push({ label: `${sym} 最新价`, value: `${q.price} (${q.changePct ?? 0}%)` });
     const r = returns(db, sym);
     market.push({ label: `${sym} 区间收益`, value: `1日 ${r.d1 ?? '—'}% · 5日 ${r.d5 ?? '—'}% · 20日 ${r.d20 ?? '—'}% · 60日 ${r.d60 ?? '—'}%` });
-    if (r.d20 !== null) calculations.push({ name: '20 日收益', formula: '(P_t / P_{t-20}) - 1', value: `${r.d20}%` });
+    const windows: Array<[string, number, number | null]> = [['1 日收益', 1, r.d1], ['5 日收益', 5, r.d5], ['20 日收益', 20, r.d20], ['60 日收益', 60, r.d60]];
+    const bars = getBars(db, sym, 65);
+    for (const [name, n, val] of windows) {
+      if (val === null || bars.length < n + 1) continue;
+      const end = bars[bars.length - 1];
+      const start = bars[Math.max(0, bars.length - 1 - n)];
+      calculations.push({ name, formula: '(P_t / P_{t-n}) - 1', value: `${val}%`, inputs: { P_t: end.close, date_t: end.ts.slice(0, 10), [`P_t-${n}`]: start.close, [`date_t-${n}`]: start.ts.slice(0, 10) } });
+    }
   }
 
   const concepts: Array<{ conceptId: string; title: string; reason: string }> = [];
@@ -73,6 +80,10 @@ export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
   const unknowns: string[] = [];
   if (evidence.length < 3) unknowns.push('证据数量偏少，可能存在未覆盖的关键信息。');
   if (!sym) unknowns.push('非公司标的，缺少市场反应数据。');
+  if (sym) {
+    unknowns.push('缺少成交量、盘前盘后与期权隐含波动率数据，无法判断资金流向。');
+    unknowns.push('新闻流只覆盖标题与摘要，未验证是否有未进入 XBRL 的负面信息。');
+  }
 
   return {
     packetId: newId('pkt'),

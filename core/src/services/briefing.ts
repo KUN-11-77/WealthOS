@@ -322,6 +322,10 @@ export const ANALYSIS_PROMPT = {
 - 不要形容词堆砌，不要"这标志着""无疑""众所周知"。
 - 结尾落在可观察的指标上，不要喊口号，也不要向读者提问。
 - 中文，克制、准确、有画面感。
+- 禁止自行计算比率（PE、利润率、ROIC 等）；只能引用给定数字，或写成“粗略估算”并同时给出分子、分母与各自期间。
+- 跨期比较（如用年度 EPS 对比当日股价）必须写明两个日期与口径，否则不要写。
+- 理论推断不能写成已观察事实；没有波动率数据时，不要判断某次日涨跌“正常/异常”。
+- 不要用“这意味着”“说明”把相关性直接升级为因果；改用“可能”“更合理的解释是”，并给出替代解释。
 返回严格 JSON：{"title":string,"dek":string,"body":string[],"counterpoint":string,"watch":string[],"citations":[{"sourceId":string,"quote":string}]}
 citation.quote 必须逐字来自该来源的标题或摘要。`,
 } as const;
@@ -335,6 +339,56 @@ export function lintAnalysis(text: string): string[] {
   for (const w of AI_TELLS) if (text.includes(w)) problems.push(`banned: ${w}`);
   if (/[！!]/.test(text)) problems.push('no exclamation marks');
   return problems;
+}
+
+
+type RedTeamGen = (input: { system: string; user: string }) => Promise<{ raw: string; promptTokens: number; completionTokens: number }>;
+
+function isBlocking(review: AiReview | null): boolean {
+  if (!review) return false;
+  return review.verdict === 'REJECT' || review.issues.some((i) => i.severity.toLowerCase() === 'high');
+}
+
+async function runRedTeam(gen: RedTeamGen, payload: AnalysisPayload, packet: ReturnType<typeof buildPacket>): Promise<AiReview | null> {
+  try {
+    const out = await gen({
+      system: '你是独立审稿人。只返回 JSON：{"verdict":"PASS|REVISE|REJECT","issues":[{"location":"","type":"","severity":"high|medium|low","suggestion":""}],"summary":""}。事实错误、虚假引用、无法复算的关键数字、无依据的因果判断一律 high。',
+      user: JSON.stringify({
+        article: { title: payload.title, dek: payload.dek, body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch },
+        packet: { facts: packet.facts, calculations: packet.calculations, counter: packet.counter, unknowns: packet.unknowns },
+      }, null, 2),
+    });
+    return parseAiReview(out.raw);
+  } catch {
+    return null;
+  }
+}
+
+async function reviseByIssues(gen: RedTeamGen, payload: AnalysisPayload, review: AiReview, evidence: EvidenceItem[]): Promise<AnalysisPayload | null> {
+  try {
+    const out = await gen({
+      system: `${ANALYSIS_PROMPT.system}
+
+现在按审稿意见修订上面这篇文章。规则：
+- 只修正问题，不新增事实、数字或来源；引用必须保持逐字可核验。
+- 删除所有自行计算的比率；无法用给定数据支持的判断改成“可能”或删除。
+- 不改变文章的基本结论与结构。
+返回与原文相同结构的严格 JSON（title/dek/body/counterpoint/watch）。`,
+      user: JSON.stringify({ article: payload, issues: review.issues, evidence }, null, 2),
+    });
+    const parsed = parseJson(out.raw);
+    if (!parsed) return null;
+    const body = Array.isArray(parsed.body) ? parsed.body.map((x) => String(x).trim()).filter(Boolean) : [];
+    return {
+      title: String(parsed.title ?? payload.title).trim(),
+      dek: String(parsed.dek ?? payload.dek).trim(),
+      body,
+      counterpoint: String(parsed.counterpoint ?? payload.counterpoint).trim(),
+      watch: Array.isArray(parsed.watch) ? parsed.watch.map(String).slice(0, 4) : payload.watch,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function generateAnalysis(db: Db, topic: BriefingTopic) {
@@ -360,11 +414,11 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   }
   if (!raw) return { status: 'invalid', briefingId: null, message: '模型输出不是 JSON' };
 
-  const { valid } = validateCitations(raw.citations, evidence);
+  let { valid } = validateCitations(raw.citations, evidence);
   if (!valid.length) return { status: 'insufficient', briefingId: null, message: '没有可核验引用' };
 
   const body = Array.isArray(raw.body) ? raw.body.map((x) => String(x).trim()).filter(Boolean) : [];
-  const payload: AnalysisPayload = {
+  let payload: AnalysisPayload = {
     title: String(raw.title ?? '').trim(),
     dek: String(raw.dek ?? '').trim(),
     body,
@@ -376,31 +430,34 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (!payload.title || payload.body.length < 3) problems.push('body needs >=3 paragraphs');
   if (problems.length) return { status: 'style_rejected', briefingId: null, message: problems.join('; ') };
 
-  const quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
+  let quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
   const verdict = reviewPacket(db, packet, quality.checks);
   if (verdict === 'REJECT') return { status: 'rejected', briefingId: null, message: '反方审查拒绝发布' };
 
-  // Independent model red-team pass (prompt registry v1/red-team.md).
+  // Independent model red-team pass; one revision attempt if it blocks.
   let aiReview: AiReview | null = null;
   const redPrompt = loadPrompt('v1/red-team.md');
-  const redGen = redTeamGenerator(1400);
-  if (redPrompt && redGen) {
-    try {
-      const reviewOut = await redGen({
-        system: `${redPrompt}
+  const redGen = redTeamGenerator(1400) as RedTeamGen | null;
+  if (redPrompt && redGen) aiReview = await runRedTeam(redGen, payload, packet);
 
-只返回 JSON：{"verdict":"PASS|REVISE|REJECT","issues":[{"location":"","type":"","severity":"high|medium|low","suggestion":""}],"summary":""}`,
-        user: JSON.stringify({ article: { title: payload.title, dek: payload.dek, body: payload.body, counterpoint: payload.counterpoint }, packet: { facts: packet.facts, calculations: packet.calculations, counter: packet.counter, unknowns: packet.unknowns } }, null, 2),
-      });
-      aiReview = parseAiReview(reviewOut.raw);
-    } catch { aiReview = null; }
-  }
-  if (aiReview) {
-    db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview }), packet.packetId);
-    const high = aiReview.issues.filter((i) => i.severity.toLowerCase() === 'high');
-    if (aiReview.verdict === 'REJECT' || high.length) {
-      return { status: 'rejected', briefingId: null, message: `AI 反方审查：${aiReview.verdict}（${high.length} 个高严重度问题）` };
+  if (redGen && isBlocking(aiReview)) {
+    const revised = await reviseByIssues(redGen, payload, aiReview!, evidence);
+    if (!revised) return { status: 'rejected', briefingId: null, message: 'AI 反方审查：需要修订但修订失败' };
+    const recheck = validateCitations((revised as unknown as { citations?: unknown }).citations, evidence);
+    // Citations are not returned by the revision prompt; keep original verified citations.
+    payload = revised;
+    const problems2 = lintAnalysis([payload.title, payload.dek, ...payload.body, payload.counterpoint].join('\n'));
+    if (!payload.title || payload.body.length < 3 || problems2.length) {
+      return { status: 'rejected', briefingId: null, message: '修订稿未通过结构/文风检查' };
     }
+    quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
+    aiReview = await runRedTeam(redGen, payload, packet);
+  }
+
+  if (isBlocking(aiReview)) {
+    const high = (aiReview?.issues ?? []).filter((i) => i.severity.toLowerCase() === 'high');
+    db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview }), packet.packetId);
+    return { status: 'rejected', briefingId: null, message: `AI 反方审查：${aiReview?.verdict}（${high.length} 个高严重度问题）` };
   }
   const id = newId('brief');
   db.prepare(
