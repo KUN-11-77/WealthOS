@@ -90,3 +90,10 @@
 - `scripts/eval.mjs`：7 条离线黄金集（有效/伪造引用/未知来源/缺段/非 JSON/截断/空引用）全部通过，可纳入 CI。
 - `dist/WealthOS-1.14.0.dmg`：hdiutil 校验 VALID；应用为 ad-hoc 签名（`TeamIdentifier=not set`），未公证。
 - 这两项缩小“人工评测集 / 安装包”差距，但 L3 仍缺 Apple 公证与 Windows 验证；82/100 的评分未由 QA 重新确认。
+
+
+## 九、v1.15.0 自包含打包（待 QA 复核）
+
+- `scripts/bundle-macos.sh` 重写：内置 Node（116MB）、`core/src`、`migrations`、`seeds`、`frontend/dist`；启动器在 `~/Library/Application Support/WealthOS/data` 建库并等待健康检查，再打开浏览器。
+- 实测：从 `dist/WealthOS-1.15.0.dmg` 挂载并复制到临时目录启动，`/api/health` ok，数据库与日志写入用户数据目录；`hdiutil verify` VALID；签名仍为 adhoc。
+- 版本一致性：Info.plist、DMG 文件名、tag 均为 1.15.0；DMG 重建于修复之后。

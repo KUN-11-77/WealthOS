@@ -95,9 +95,10 @@ core/tests/      纯本地测试（临时 SQLite，不访问网络）
 
 ## 安装（macOS，ad-hoc 签名）
 
-- `dist/WealthOS.app`：可直接运行的应用包（启动后打开 `http://127.0.0.1:8765`）
-- `dist/WealthOS-1.14.0.dmg`：拖入 Applications 的磁盘镜像（已校验）
-- 未做 Apple 公证：首次打开需右键 → 打开，或在“系统设置 → 隐私与安全性”中允许；对外分发需开发者账号完成 notarization。
+- `dist/WealthOS-1.15.0.dmg`：**自包含**安装镜像（43MB，内置 Node + core + 前端 + 迁移/种子），拖入 Applications 即可运行，无需仓库或系统 Node
+- `dist/WealthOS.app`：同一自包含包，可直接运行；启动内部服务于 `127.0.0.1:8765` 并打开浏览器
+- 已从 DMG 安装到临时目录实测：health ok、数据库写入 `~/Library/Application Support/WealthOS/data`
+- 未做 Apple 公证：首次打开需右键 → 打开，或在“系统设置 → 隐私与安全性”中允许；对外分发需开发者账号完成 notarization
 
 ## 开源基线与架构
 
