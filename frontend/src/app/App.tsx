@@ -4,8 +4,8 @@ import { CommandPalette } from '../shared/navigation/CommandPalette.tsx';
 import { TodayPage } from '../modules/today/TodayPage.tsx';
 import { NewsPage } from '../modules/news/NewsPage.tsx';
 import { MarketsPage } from '../modules/markets/MarketsPage.tsx';
-import { ResearchPage } from '../modules/research/ResearchPage.tsx';
-import { KnowledgePage } from '../modules/knowledge/KnowledgePage.tsx';
+import { DossierPage } from '../modules/research/DossierPage.tsx';
+import { LibraryPage } from '../modules/library/LibraryPage.tsx';
 import { LearnPage } from '../modules/learn/LearnPage.tsx';
 import { DailyPage } from '../modules/daily/DailyPage.tsx';
 import { SettingsPage } from '../modules/settings/SettingsPage.tsx';
@@ -23,7 +23,7 @@ const NAV: Array<{ key: string; label: string; icon: IconName }> = [
 ];
 
 const TITLES: Record<string, string> = {
-  today: '今日', paper: '日报', news: '资讯', learn: '学习', markets: '市场', research: '研究', knowledge: '知识', settings: '设置与数据源',
+  today: '今日', paper: '商业日报', news: '资讯', learn: '知识学院', markets: '市场', research: '研究档案', knowledge: '图书馆', settings: '设置与数据源',
 };
 
 export class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -158,11 +158,11 @@ export function App() {
           <MarketsPage navigate={navigate} initialSymbol={param} initialTab={query.get('tab') ?? undefined} />
         ) : null}
         {section === 'research' ? (
-          <ResearchPage symbol={param ?? 'AAPL'} navigate={navigate} initialTab={query.get('tab') ?? undefined} />
+          <DossierPage symbol={param ?? 'NVDA'} />
         ) : null}
         {section === 'paper' ? <DailyPage /> : null}
         {section === 'learn' ? <LearnPage initialId={param} initialMode={query.get('mode') ?? undefined} initialConcept={query.get('concept') ?? undefined} /> : null}
-        {section === 'knowledge' ? <KnowledgePage initialNote={query.get('note') ?? undefined} /> : null}
+        {section === 'knowledge' ? <LibraryPage /> : null}
         {section === 'settings' ? <SettingsPage /> : null}
       </main>
 

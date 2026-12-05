@@ -759,3 +759,35 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .syllabus-review { margin-top: 8px; }
 
 .daily-checks { font-size: 10px; letter-spacing: .04em; color: var(--faint); margin: -6px 0 12px; }
+
+/* ---------- Library ---------- */
+.library { max-width: 1120px; margin: 0 auto; padding: 4px 6px 34px; }
+.library-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 32px; }
+.shelf-group { margin-bottom: 14px; }
+.shelf-label { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.shelf-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-family: var(--serif); font-size: 14px; }
+.lib-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.lib-row .tiny { white-space: nowrap; }
+@media (max-width: 900px) { .library-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Research dossier ---------- */
+.dossier { max-width: 1080px; margin: 0 auto; padding: 4px 6px 34px; }
+.dossier-head { border-bottom: 3px double var(--ink); padding-bottom: 10px; }
+.dossier-title-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; }
+.dossier-title-row h1 { font-family: var(--serif); font-size: 44px; line-height: 1.05; margin: 4px 0 0; font-weight: 600; }
+.dossier-quote { display: flex; flex-direction: column; align-items: flex-end; font-family: var(--mono); }
+.dossier-price { font-size: 28px; }
+.dossier-meta { font-size: 10px; letter-spacing: .1em; color: var(--faint); margin-top: 6px; text-transform: uppercase; }
+.dossier-returns { display: flex; gap: 26px; border-bottom: 1px solid var(--ink); padding: 8px 0; font-size: 11px; color: var(--muted); }
+.dossier-returns b { font-family: var(--mono); margin-left: 6px; }
+.dossier-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 30px; margin-top: 16px; }
+.signal { border-bottom: 1px solid var(--line); padding: 10px 0; }
+.signal h4 { font-family: var(--serif); font-size: 20px; margin: 0 0 4px; }
+.signal p { font-size: 13.5px; line-height: 1.7; color: var(--ink-soft); margin: 0 0 5px; }
+.signal-evidence { display: flex; gap: 8px; flex-wrap: wrap; font-size: 10px; color: var(--faint); }
+.dossier-caveats { margin-top: 14px; border-left: 2px solid var(--accent); padding-left: 10px; font-size: 12px; line-height: 1.7; color: var(--muted); }
+.dossier-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.dossier-table td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.dossier-table .num { text-align: right; font-family: var(--mono); }
+.dossier aside section { margin-bottom: 18px; }
+@media (max-width: 900px) { .dossier-grid { grid-template-columns: 1fr; } }
