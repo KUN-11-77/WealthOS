@@ -3,6 +3,7 @@ import { newId, log } from '../infrastructure/log.ts';
 import { generateAnalysis, selectTopics } from './briefing.ts';
 import { generateLesson } from './lesson.ts';
 import { getSyllabus } from './syllabus.ts';
+import { getWeeklyReview } from './weekly.ts';
 
 export type Slot = 'morning' | 'closing' | 'weekly';
 
@@ -49,6 +50,11 @@ export async function ensureEditions(db: Db): Promise<number> {
   if (hour >= 16 && now.getDay() >= 1 && now.getDay() <= 5 && !hasEdition(db, date, 'closing')) {
     const r = await generateEdition(db, 'closing', date);
     if (r.status === 'published') made += 1;
+  }
+  if (now.getDay() === 0 && hour >= 18 && !hasEdition(db, date, 'weekly')) {
+    const review = getWeeklyReview(db, now);
+    record(db, date, 'weekly', 'published', null, null, `weekly review: ${review.stats.concepts} concepts, ${review.questions.length} questions`);
+    made += 1;
   }
   return made;
 }

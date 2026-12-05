@@ -56,6 +56,7 @@ import { getPaper } from '../services/paper.ts';
 import { getSyllabus } from '../services/syllabus.ts';
 import { generateEdition, listEditions, type Slot } from '../services/edition.ts';
 import { getProgress, listProgress, markProgress } from '../services/progress.ts';
+import { getWeeklyReview } from '../services/weekly.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -163,6 +164,8 @@ export const handlers: Record<string, Handler> = {
     if (!['morning', 'closing', 'weekly'].includes(slot)) throw new CommandFailure('VALIDATION', 'slot must be morning|closing|weekly');
     return generateEdition(db, slot);
   },
+
+  'weekly.review': (db) => getWeeklyReview(db),
 
   'progress.list': (db) => listProgress(db),
 

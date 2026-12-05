@@ -791,3 +791,10 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .dossier-table .num { text-align: right; font-family: var(--mono); }
 .dossier aside section { margin-bottom: 18px; }
 @media (max-width: 900px) { .dossier-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Weekly review ---------- */
+.weekly { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 10px 0 14px; margin-bottom: 20px; }
+.weekly-head { display: flex; justify-content: space-between; align-items: baseline; }
+.weekly-grid { display: grid; grid-template-columns: 1.1fr 1.4fr 0.8fr; gap: 26px; margin-top: 6px; }
+.weekly-questions { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.8; color: var(--muted); }
+@media (max-width: 900px) { .weekly-grid { grid-template-columns: 1fr; } }

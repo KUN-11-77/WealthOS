@@ -13,6 +13,7 @@ export function LibraryPage() {
   const lessons = useCommand<{ items: Lesson[] }>('lesson.list');
   const library = useCommand<{ saved: Article[]; read: Article[] }>('news.library');
   const views = useCommand<{ items: View[] }>('knowledge.viewpoints');
+  const weekly = useCommand<{ weekStart: string; weekEnd: string; concepts: Array<{ conceptId: string; title: string; status: string | null; lessonTitle: string | null }>; questions: string[]; stats: { concepts: number; mastered: number; studied: number; lessons: number }; nextWeek: string[] }>('weekly.review');
   const modules = useCommand<{ modules: Array<{ moduleId: string; title: string }> }>('curriculum.tree');
   const moduleName = new Map((modules.data?.modules ?? []).map((m) => [m.moduleId, m.title]));
 
@@ -33,6 +34,34 @@ export function LibraryPage() {
           <span>{lessons.data?.items.length ?? 0} 节课</span>
         </div>
       </header>
+
+      {weekly.data ? (
+        <section className="weekly">
+          <div className="weekly-head">
+            <h3 className="front-section">WEEKLY REVIEW · 本周复盘</h3>
+            <span className="tiny faint">{weekly.data.weekStart} — {weekly.data.weekEnd} · {weekly.data.stats.concepts} 个概念 · {weekly.data.stats.lessons} 节课</span>
+          </div>
+          <div className="weekly-grid">
+            <div>
+              <div className="kicker">本周概念</div>
+              {weekly.data.concepts.map((c) => (
+                <div key={c.conceptId} className="lib-row">
+                  <span>{c.title}{c.status === 'mastered' ? ' · 已掌握' : ''}</span>
+                  <span className="tiny faint">{c.lessonTitle?.slice(0, 18) ?? ''}</span>
+                </div>
+              ))}
+            </div>
+            <div>
+              <div className="kicker">留给你的问题</div>
+              <ol className="weekly-questions">{weekly.data.questions.slice(0, 8).map((q, i) => <li key={i}>{q}</li>)}</ol>
+            </div>
+            <div>
+              <div className="kicker">下周</div>
+              <div className="front-small">{weekly.data.nextWeek.join(' · ') || '按 syllabus 继续'}</div>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <div className="library-grid">
         <section>
