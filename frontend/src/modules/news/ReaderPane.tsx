@@ -118,6 +118,8 @@ export function ReaderPane({ articleId, onChanged }: ReaderContext) {
         <p className="small muted">该来源只提供标题与链接，按许可不展示正文。</p>
       )}
 
+      {data.eventId ? <EventLink eventId={data.eventId} /> : null}
+
       {data.entities.length ? (
         <div className="pill-row" style={{ marginTop: 14 }}>
           {data.entities.map((e) => (
@@ -222,4 +224,21 @@ export function StoryRow({ item, active, onClick }: { item: ArticleListItem; act
 
 export function EmptyFeed({ title, hint }: { title: string; hint?: string }) {
   return <Empty title={title} hint={hint} />;
+}
+
+
+function EventLink({ eventId }: { eventId: string }) {
+  const { data } = useCommand<{ title: string; articles: Array<{ articleId: string }>; sourceCount: number; independentReports: number }>(
+    'news.event',
+    { eventId },
+    [eventId],
+  );
+  if (!data) return null;
+  return (
+    <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
+      <span className="badge accent">同事件 {data.articles.length} 篇</span>
+      <span className="tiny faint">{data.sourceCount} 个来源 · 独立报道 {data.independentReports} 篇</span>
+      <button className="btn ghost sm" onClick={() => { window.location.hash = `#/news?tab=events&event=${eventId}`; }}>查看事件对照 →</button>
+    </div>
+  );
 }

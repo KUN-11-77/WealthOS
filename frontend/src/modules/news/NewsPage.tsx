@@ -29,7 +29,7 @@ const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'library', label: '文库' },
 ];
 
-export function NewsPage({ initialArticle, initialTab }: { initialArticle?: string; initialTab?: string }) {
+export function NewsPage({ initialArticle, initialTab, initialEvent }: { initialArticle?: string; initialTab?: string; initialEvent?: string }) {
   const [tab, setTab] = useState<Tab>(() => (TABS.some((t) => t.key === initialTab) ? (initialTab as Tab) : 'feed'));
   const [selected, setSelected] = useState<string | null>(initialArticle ?? null);
   const [reading, setReading] = useState(Boolean(initialArticle));
@@ -90,7 +90,7 @@ export function NewsPage({ initialArticle, initialTab }: { initialArticle?: stri
             </div>
           ) : null}
           {tab === 'explore' ? <ExploreView onOpenTopic={(t) => { setTopic(t); setTab('feed'); }} /> : null}
-          {tab === 'events' ? <EventsView onOpenArticle={openArticle} /> : null}
+          {tab === 'events' ? <EventsView onOpenArticle={openArticle} initialEventId={initialEvent} /> : null}
           {tab === 'library' ? <LibraryView onOpenArticle={openArticle} /> : null}
         </>
       )}
@@ -359,8 +359,8 @@ function ExploreView({ onOpenTopic }: { onOpenTopic: (topic: string) => void }) 
   );
 }
 
-function EventsView({ onOpenArticle }: { onOpenArticle: (id: string) => void }) {
-  const [selected, setSelected] = useState<string | null>(null);
+function EventsView({ onOpenArticle, initialEventId }: { onOpenArticle: (id: string) => void; initialEventId?: string }) {
+  const [selected, setSelected] = useState<string | null>(initialEventId ?? null);
   const list = useCommand<{ items: EventRow[] }>('news.events', { hours: 720 });
 
   return (

@@ -147,7 +147,11 @@ export function App() {
 
         {section === 'today' ? <TodayPage navigate={navigate} /> : null}
         {section === 'news' ? (
-          <NewsPage initialArticle={query.get('article') ?? undefined} initialTab={query.get('tab') ?? undefined} />
+          <NewsPage
+            initialArticle={query.get('article') ?? undefined}
+            initialTab={query.get('tab') ?? undefined}
+            initialEvent={query.get('event') ?? undefined}
+          />
         ) : null}
         {section === 'markets' ? (
           <MarketsPage navigate={navigate} initialSymbol={param} initialTab={query.get('tab') ?? undefined} />
