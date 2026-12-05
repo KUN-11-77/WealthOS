@@ -253,3 +253,88 @@ export function getCase(db: Db, caseId: string) {
     score: Math.round((checks.filter((c) => c.passed).length / checks.length) * 100),
   };
 }
+
+export type TriageItem = {
+  caseId: string;
+  question: string;
+  symbol: string | null;
+  status: string;
+  reasons: string[];
+  newFilings: number;
+  newArticles: number;
+  earningsEvents: number;
+  priceMovePct: number | null;
+  updatedAt: string;
+};
+
+/**
+ * Event-driven review triage: a concluded case becomes "due" when new filings,
+ * earnings events, related articles or a material price move appear after it was last
+ * touched. Reasons are explicit so the researcher can judge relevance.
+ */
+export function triageCases(db: Db): { items: TriageItem[] } {
+  const cases = db
+    .prepare("SELECT * FROM research_cases WHERE status IN ('concluded','testing') ORDER BY updated_at")
+    .all() as Array<Record<string, unknown>>;
+
+  const items: TriageItem[] = [];
+  for (const row of cases) {
+    const symbol = row.symbol ? String(row.symbol) : null;
+    const since = String(row.updated_at).replace('T', ' ').slice(0, 19);
+    const reasons: string[] = [];
+    let newFilings = 0;
+    let newArticles = 0;
+    let earningsEvents = 0;
+    let priceMovePct: number | null = null;
+
+    if (symbol) {
+      const company = resolveCompany(db, symbol);
+      if (company) {
+        newFilings = (db
+          .prepare('SELECT COUNT(*) AS n FROM filings WHERE company_id = ? AND filed_at > ?')
+          .get(company.companyId, since) as { n: number }).n;
+        if (newFilings) reasons.push(`${newFilings} 条新申报`);
+
+        newArticles = (db
+          .prepare(
+            `SELECT COUNT(*) AS n FROM article_entities ae JOIN articles a ON a.article_id = ae.article_id
+             WHERE ae.entity_type = 'company' AND ae.entity_id = ? AND a.published_at > ?`,
+          )
+          .get(company.companyId, String(row.updated_at)) as { n: number }).n;
+        if (newArticles) reasons.push(`${newArticles} 篇新报道`);
+
+        earningsEvents = (db
+          .prepare(
+            `SELECT COUNT(*) AS n FROM events e WHERE e.type = 'earnings' AND e.occurred_at > ? AND e.event_id IN (
+               SELECT ae.entity_id FROM article_entities ae WHERE ae.entity_type='event'
+                 AND ae.article_id IN (SELECT article_id FROM article_entities WHERE entity_type='company' AND entity_id = ?)
+             )`,
+          )
+          .get(String(row.updated_at), company.companyId) as { n: number }).n;
+        if (earningsEvents) reasons.push(`${earningsEvents} 个新财报事件`);
+
+        const bars = getBars(db, symbol, 30).filter((b) => Date.parse(b.ts) > Date.parse(String(row.updated_at)));
+        if (bars.length >= 2 && bars[0].close) {
+          priceMovePct = Number((((bars[bars.length - 1].close - bars[0].close) / bars[0].close) * 100).toFixed(2));
+          if (Math.abs(priceMovePct) >= 5) reasons.push(`结论后价格 ${priceMovePct > 0 ? '+' : ''}${priceMovePct}%`);
+        }
+      }
+    }
+
+    if (reasons.length) {
+      items.push({
+        caseId: String(row.case_id),
+        question: String(row.question),
+        symbol,
+        status: String(row.status),
+        reasons,
+        newFilings,
+        newArticles,
+        earningsEvents,
+        priceMovePct,
+        updatedAt: String(row.updated_at),
+      });
+    }
+  }
+  return { items };
+}

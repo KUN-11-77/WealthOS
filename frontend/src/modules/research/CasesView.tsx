@@ -20,6 +20,7 @@ const STATUS_LABEL: Record<string, string> = { open: '进行中', testing: '复�
 
 export function CasesView({ symbol }: { symbol: string }) {
   const list = useCommand<{ items: CaseRow[] }>('research.cases');
+  const triage = useCommand<{ items: Array<{ caseId: string; question: string; reasons: string[] }> }>('research.case.triage');
   const [selected, setSelected] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
   const [scope, setScope] = useState('company');
@@ -58,6 +59,17 @@ export function CasesView({ symbol }: { symbol: string }) {
               <button className="btn primary" onClick={create} disabled={busy || question.trim().length < 8}>新建研究</button>
             </div>
           </div>
+          {triage.data?.items.length ? (
+            <div className="triage">
+              <div className="triage-head">待复核 · {triage.data.items.length}</div>
+              {triage.data.items.map((t) => (
+                <button key={t.caseId} className="triage-row" onClick={() => setSelected(t.caseId)}>
+                  <span className="clamp-1">{t.question}</span>
+                  <span className="tiny faint">{t.reasons.join(' · ')}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
           {list.loading && !list.data ? <Loading lines={4} /> : null}
           {!list.loading && !list.data?.items.length ? <Empty title="还没有研究案例" hint="从一条新闻、一个异动或一个假设开始。" /> : null}
           <div className="story-list">

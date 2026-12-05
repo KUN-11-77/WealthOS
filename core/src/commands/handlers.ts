@@ -51,7 +51,7 @@ import {
 } from '../services/research.ts';
 import { exportVault, getNote, listNotes, listTags, saveNote } from '../services/knowledge.ts';
 import { audit, listAudit } from '../infrastructure/audit.ts';
-import { addCaseEvidence, addHypothesis, concludeCase, createCase, getCase, listCases, reviewCase, suggestEvidence } from '../services/cases.ts';
+import { addCaseEvidence, addHypothesis, concludeCase, createCase, getCase, listCases, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
 
 export class CommandFailure extends Error {
@@ -339,6 +339,8 @@ export const handlers: Record<string, Handler> = {
     if (!result) throw new CommandFailure('NOT_FOUND', 'Case not found');
     return result;
   },
+
+  'research.case.triage': (db) => triageCases(db),
 
   'research.case.suggest': (db, payload) => {
     const result = suggestEvidence(db, need(payload, 'caseId'));

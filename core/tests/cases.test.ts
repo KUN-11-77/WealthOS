@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../src/infrastructure/db.ts';
-import { addCaseEvidence, addHypothesis, concludeCase, createCase, getCase, listCases, reviewCase, suggestEvidence } from '../src/services/cases.ts';
+import { addCaseEvidence, addHypothesis, concludeCase, createCase, getCase, listCases, reviewCase, suggestEvidence, triageCases } from '../src/services/cases.ts';
 import { insertArticle } from '../src/infrastructure/sync.ts';
 
 function freshDb() {
@@ -87,6 +87,33 @@ test('case: evidence suggestions are deterministic, deduped and never auto-attac
 
     assert.equal(suggestEvidence(db, 'nope'), null);
     assert.equal(getCase(db, caseId)!.evidence.length, 1, 'suggestions do not attach automatically');
+  } finally {
+    cleanup();
+  }
+});
+
+test('triage: concluded cases surface new filings/articles/earnings after last touch', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    const { caseId } = createCase(db, { question: '这条新闻对 AAPL 的意义是什么？', symbol: 'AAPL' });
+    addCaseEvidence(db, caseId, { kind: 'fact', label: '收入增长', stance: 'support' });
+    concludeCase(db, caseId, { statement: '维持判断', confidence: 3 });
+
+    assert.equal(triageCases(db).items.length, 0, 'freshly concluded case is not due');
+
+    // A new article mentioning Apple appears after the case was touched.
+    insertArticle(db, {
+      sourceId: 's-cnbc', title: 'Apple faces new antitrust probe in Europe',
+      url: 'https://x.test/apple-antitrust', summary: 'Regulators opened a probe.', publishedAt: new Date().toISOString(),
+    });
+    db.prepare('UPDATE research_cases SET updated_at = ? WHERE case_id = ?').run(new Date(Date.now() - 60_000).toISOString(), caseId);
+
+    const due = triageCases(db).items;
+    assert.equal(due.length, 1);
+    assert.ok(due[0].reasons.some((r) => r.includes('新报道')), due[0].reasons.join(','));
+
+    reviewCase(db, caseId, { trigger: 'news', conclusion: 'hold', notes: '已复核' });
+    assert.equal(triageCases(db).items.length, 0, 'reviewing clears the reminder');
   } finally {
     cleanup();
   }
