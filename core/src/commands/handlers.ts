@@ -55,6 +55,7 @@ import { curriculumTree, generateChartLesson, generateLesson, listLessons } from
 import { getPaper } from '../services/paper.ts';
 import { getSyllabus } from '../services/syllabus.ts';
 import { generateEdition, listEditions, type Slot } from '../services/edition.ts';
+import { getProgress, listProgress, markProgress } from '../services/progress.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -161,6 +162,18 @@ export const handlers: Record<string, Handler> = {
     const slot = String(payload.slot ?? 'morning') as Slot;
     if (!['morning', 'closing', 'weekly'].includes(slot)) throw new CommandFailure('VALIDATION', 'slot must be morning|closing|weekly');
     return generateEdition(db, slot);
+  },
+
+  'progress.list': (db) => listProgress(db),
+
+  'progress.get': (db, payload) => getProgress(db, need(payload, 'conceptId')),
+
+  'progress.mark': (db, payload) => {
+    const status = String(payload.status ?? 'studied');
+    if (!['studied', 'mastered'].includes(status)) throw new CommandFailure('VALIDATION', 'status must be studied|mastered');
+    const result = markProgress(db, need(payload, 'conceptId'), status as 'studied' | 'mastered');
+    audit(db, 'progress.mark', 'concept', payload.conceptId, { status });
+    return result;
   },
 
   'syllabus.today': (db) => getSyllabus(db),

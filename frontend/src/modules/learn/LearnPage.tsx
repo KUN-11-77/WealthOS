@@ -114,6 +114,11 @@ export function LearnPage({ initialId, initialMode, initialConcept }: { initialI
 }
 
 function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept; moduleTitle: string; onTeach: () => void; busy: boolean }) {
+  const prog = useCommand<{ status: string; last_studied: string } | null>('progress.get', { conceptId: concept.conceptId }, [concept.conceptId]);
+  const mark = async (status: 'studied' | 'mastered') => {
+    await cmd('progress.mark', { conceptId: concept.conceptId, status });
+    prog.reload();
+  };
   return (
     <article className="academy-page">
       <header className="academy-header">
@@ -130,6 +135,11 @@ function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept
         <button className="btn primary sm" onClick={onTeach} disabled={busy}>{busy ? '备课中…' : '用真实案例讲这一节'}</button>
         {concept.textbookUrl ? <a className="btn ghost sm" href={concept.textbookUrl} target="_blank" rel="noreferrer">打开教材章节</a> : null}
         <span className="tiny faint">已讲 {concept.lessonCount} 次</span>
+        {prog.data ? <span className="badge accent">{prog.data.status === 'mastered' ? '已掌握' : '已学'}</span> : null}
+      </div>
+      <div className="row" style={{ gap: 6, marginBottom: 14 }}>
+        <button className="btn ghost sm" onClick={() => mark('studied')}>{prog.data ? '再学一次' : '标记已学'}</button>
+        <button className="btn ghost sm" onClick={() => mark('mastered')} disabled={prog.data?.status === 'mastered'}>标记已掌握</button>
       </div>
 
       <div className="lesson-grid">

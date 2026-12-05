@@ -3,6 +3,7 @@ import { newId, log } from '../infrastructure/log.ts';
 import { addSpendUsd, defaultGenerator, estimateCost, isConfigured, type EvidenceItem } from '../infrastructure/intelligence.ts';
 import { getBars } from './market.ts';
 import { getSyllabus } from './syllabus.ts';
+import { touchProgress } from './progress.ts';
 import { execFile } from 'node:child_process';
 
 export type LessonPayload = {
@@ -174,6 +175,7 @@ export async function generateLesson(db: Db, input?: { conceptId?: string; caseI
   db.prepare(
     'INSERT INTO lessons (lesson_id, concept_id, case_id, title, payload_json, sources_json, model, cost_usd) VALUES (?,?,?,?,?,?,?,?)',
   ).run(id, pair.concept.concept_id, String(kase.case_id), payload.title, JSON.stringify(payload), JSON.stringify(allSources), 'deepseek-chat', cost);
+  touchProgress(db, pair.concept.concept_id);
   log('info', 'lesson.generated', { lessonId: id, concept: pair.concept.concept_id, case: kase.case_id });
   notify(payload.title, payload.hook.slice(0, 80));
   return { status: 'ok', lessonId: id, title: payload.title };

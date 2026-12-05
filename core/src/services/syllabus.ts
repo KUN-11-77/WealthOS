@@ -1,4 +1,5 @@
 import type { Db } from '../infrastructure/db.ts';
+import { listProgress } from './progress.ts';
 
 type ConceptRow = { concept_id: string; title: string; module_id: string; chapter: number; alias: string | null };
 
@@ -30,6 +31,11 @@ export function getSyllabus(db: Db) {
   const last = new Map<string, string>();
   const rows = db.prepare("SELECT concept_id, MAX(created_at) AS t FROM lessons WHERE concept_id IS NOT NULL GROUP BY concept_id").all() as Array<{ concept_id: string; t: string }>;
   for (const r of rows) last.set(r.concept_id, r.t);
+  const progress = listProgress(db);
+  for (const p of progress.items) {
+    const existing = last.get(p.concept_id);
+    if (!existing || Date.parse(p.last_studied) > Date.parse(existing)) last.set(p.concept_id, p.last_studied);
+  }
 
   const taughtOrReady = (id: string) => {
     const ps = pre.get(id) ?? [];
@@ -63,6 +69,6 @@ export function getSyllabus(db: Db) {
     newConcepts: fresh,
     review: review.slice(0, 3),
     caseStudy: caseRow ?? null,
-    progress: { taught: last.size, total: concepts.length },
+    progress: { taught: last.size, total: concepts.length, mastered: progress.counts.mastered },
   };
 }
