@@ -72,7 +72,7 @@ async function renderQuotes(body, ctx) {
     const shown = rows.slice(0, 300);
     list.innerHTML = rows.length ? shown.map(({item, index}) => `
       <button class="quote-item" data-quote="${index}">
-        <span class="qt">${esc(item.text_zh)}</span>
+        <span class="qt">${esc(item.text_zh.length > 240 ? `${item.text_zh.slice(0, 238)}…` : item.text_zh)}</span>
         <span class="side">${item.provenance === 'wikiquote' ? 'Wikiquote' : item.verified === false ? '出处待核' : '已核'}</span>
         <span class="qm"><b>${esc(item.author)}</b>${item.work ? `<span>《${esc(item.work)}》</span>` : ''}<span>${esc(sourceDetail(item))}</span><span class="tagline">${item.type === 'excerpt' ? '<span class="badge accent">节选</span>' : ''}${(item.tags || []).map(t => `<span class="badge">${esc(tagLabel(t))}</span>`).join('')}</span></span>
       </button>`).join('') + (rows.length > 300 ? `<div class="empty">显示前 300 / ${rows.length} 条，用搜索或标签进一步缩小范围</div>` : '') : '<div class="empty">没有匹配的引言</div>';
@@ -99,12 +99,12 @@ function openQuote(quotes, index, ctx) {
     title: item.author,
     meta: `<span>${esc(sourceDetail(item))}</span><span>·</span><span>${item.verified === false ? '出处待核（广为引用，未逐字核对原件）' : '出处可核'}</span>`,
     html: `
-      <div class="prose"><blockquote>${esc(item.text_zh)}</blockquote><p class="faint" style="font-family:var(--font-ui);font-size:12px">${esc(item.text_en)}</p></div>
+      <div class="prose"><blockquote>${esc(item.text_zh)}</blockquote>${item.text_en ? `<p class="faint" style="font-family:var(--font-ui);font-size:12px">${esc(item.text_en)}</p>` : ''}</div>
       <p style="font-size:12px;color:var(--text-secondary);line-height:1.7;margin-top:18px">${esc(item.note || '')}</p>
       <div style="display:flex;gap:6px;margin-top:12px">${(item.tags || []).map(t => `<span class="badge">${esc(tagLabel(t))}</span>`).join('')}</div>`,
     actions: [
       {label: '在今日展示', primary: true, onClick: () => { ctx.state.quoteIndex = index; ctx.state.quoteLang = 'zh'; ctx.navigate('today'); }},
-      {label: '复制原文与译文', onClick: async () => { await navigator.clipboard.writeText(`${item.text_en}\n\n${item.text_zh}\n— ${item.author}, ${item.source}`); toast('已复制'); }},
+      {label: '复制原文与译文', onClick: async () => { await navigator.clipboard.writeText(`${item.text_en ? `${item.text_en}\n\n` : ''}${item.text_zh}\n— ${item.author}, ${item.source}`); toast('已复制'); }},
     ],
   });
   node.querySelector('[data-action="0"]').addEventListener('click', () => node.querySelector('[data-sheet-close]')?.click());

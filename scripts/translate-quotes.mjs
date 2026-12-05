@@ -8,9 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const RAW = path.join(ROOT, 'data', 'quotes-wikiquote-raw.json');
-const CACHE = path.join(ROOT, 'data', 'quotes-translations.json');
-const OUT = path.join(ROOT, 'content', 'quotes.imported.json');
+const RAW = process.env.WQ_IN ? path.resolve(process.env.WQ_IN) : path.join(ROOT, 'data', 'quotes-wikiquote-raw.json');
+const CACHE = process.env.WQ_CACHE ? path.resolve(process.env.WQ_CACHE) : path.join(ROOT, 'data', 'quotes-translations.json');
+const OUT = process.env.WQ_OUT ? path.resolve(process.env.WQ_OUT) : path.join(ROOT, 'content', 'quotes.imported.json');
 const CONCURRENCY = Number(process.argv[2] || 4);
 
 const secret = JSON.parse(fs.readFileSync(path.join(ROOT, '.secret.json'), 'utf8')).deepseek_api_key;
@@ -40,7 +40,7 @@ ${lines}`;
       model: 'deepseek-chat',
       messages: [{role: 'user', content: prompt}],
       temperature: 0.2,
-      max_tokens: 4096,
+      max_tokens: 8000,
     }),
     signal: AbortSignal.timeout(180000),
   });
@@ -85,7 +85,7 @@ let current = [];
 let chars = 0;
 for (const item of pending) {
   const size = item.text_en.length;
-  if (current.length >= 20 || chars + size > 6000) {
+  if (current.length >= 12 || chars + size > 4500) {
     groups.push(current);
     current = [];
     chars = 0;

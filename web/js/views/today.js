@@ -71,7 +71,7 @@ function renderBody(body, data, ctx) {
           <div class="quote-foot">
             <div class="quote-note">${esc(current.note || '')}</div>
             <div class="quote-nav">
-              <button class="btn small" id="quoteLang">${lang === 'zh' ? 'EN' : '中文'}</button>
+              ${current.text_en ? `<button class="btn small" id="quoteLang">${lang === 'zh' ? 'EN' : '中文'}</button>` : ''}
               <button id="quotePrev" aria-label="上一则">${icon('arrowLeft')}</button>
               <span class="quote-count num">${position >= 0 ? `${position + 1} / ${curatedIndexes.length}` : '外部语料'}</span>
               <button id="quoteNext" aria-label="下一则">${icon('arrowRight')}</button>
