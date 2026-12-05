@@ -29,6 +29,21 @@ export function TodayPage() {
   const today = new Date();
   const dateLine = today.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
   const a = paper.data?.analysis;
+  const ENTITIES = ['openai', 'nvidia', 'microsoft', 'google', 'alphabet', 'amazon', 'meta', 'tesla', 'apple', 'broadcom', 'amd', 'intel', 'tsmc', 'fed', 'federal reserve', 'ecb', 'boe', 'opec', 'bitcoin'];
+  const topicKey = (title: string) => {
+    const t = title.toLowerCase();
+    for (const e of ENTITIES) if (t.includes(e)) return e;
+    return title.toLowerCase().split(/\s+/).slice(0, 3).join(' ');
+  };
+  const seenTopics = new Set<string>();
+  const briefs: Digest['events'] = [];
+  for (const e of digest.data?.events ?? []) {
+    const k = topicKey(e.title);
+    if (seenTopics.has(k)) continue;
+    seenTopics.add(k);
+    briefs.push(e);
+    if (briefs.length >= 4) break;
+  }
 
   return (
     <div className="front">
@@ -66,7 +81,7 @@ export function TodayPage() {
       <div className="front-columns">
         <section className="front-col">
           <h3 className="front-section">THE DAILY BRIEF · 今日要闻</h3>
-          {(digest.data?.events ?? []).slice(0, 4).map((e) => (
+          {briefs.map((e) => (
             <article key={e.eventId} className="brief-item">
               <div className="brief-index">{String(e.importance).padStart(2, '0')} / {e.type}</div>
               <h4>{e.title}</h4>
@@ -130,7 +145,7 @@ export function TodayPage() {
 
           {paper.data?.concept ? (
             <section>
-              <h3 className="front-section">LEARN FROM THE NEWS · 从新闻学习</h3>
+              <h3 className="front-section">THE ECONOMIC IDEA · 今日概念</h3>
               <h4 className="front-concept">{paper.data.concept.title}</h4>
               <p className="front-small">{paper.data.concept.plain}</p>
               <button className="front-link" onClick={() => navigate('#/learn')}>进入知识学院 →</button>
