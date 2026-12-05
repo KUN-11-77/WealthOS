@@ -115,6 +115,7 @@ export function LearnPage({ initialId, initialMode, initialConcept }: { initialI
 
 function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept; moduleTitle: string; onTeach: () => void; busy: boolean }) {
   const prog = useCommand<{ status: string; last_studied: string } | null>('progress.get', { conceptId: concept.conceptId }, [concept.conceptId]);
+  const passage = useCommand<{ items: Array<{ book: string; page_no: number; text: string }> }>('kb.retrieve', { conceptId: concept.conceptId, limit: 1 }, [concept.conceptId]);
   const mark = async (status: 'studied' | 'mastered') => {
     await cmd('progress.mark', { conceptId: concept.conceptId, status });
     prog.reload();
@@ -127,6 +128,7 @@ function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept
       </header>
       <div className="row wrap tiny faint" style={{ gap: 8 }}>
         <span>{concept.textbook}</span>
+        {passage.data?.items?.[0] ? <span>· 教材原文：{passage.data.items[0].book} 第 {passage.data.items[0].page_no} 页</span> : null}
       </div>
       <h1 className="lesson-title">{concept.title}</h1>
       <p className="lesson-hook">{concept.plain}</p>

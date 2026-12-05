@@ -15,6 +15,13 @@ export function getPaper(db: Db) {
   const macro = getMacro(db).slice(0, 4);
   const modules = curriculumTree(db);
   const concept = modules.flatMap((m) => m.concepts).sort((a, b) => b.lessonCount - a.lessonCount)[0] ?? null;
+  const conceptSource = concept
+    ? (db.prepare(
+        `SELECT b.title AS book, s.page_no AS page
+         FROM kb_concept_sources s JOIN kb_books b ON b.book_id = s.book_id
+         WHERE s.concept_id = ? ORDER BY s.score DESC, s.page_no LIMIT 1`,
+      ).get(concept.conceptId) as { book: string; page: number } | undefined) ?? null
+    : null;
   const leadSymbol = analysis?.topicRef && /^[A-Z.]{1,6}$/.test(analysis.topicRef) ? analysis.topicRef : null;
   const leadQuote = leadSymbol ? getQuote(db, leadSymbol) : null;
 
@@ -28,7 +35,7 @@ export function getPaper(db: Db) {
     macro,
     chartLesson,
     caseLesson,
-    concept,
+    concept: concept ? { ...concept, source: conceptSource } : null,
     counts: {
       news: (db.prepare('SELECT COUNT(*) AS n FROM articles').get() as { n: number }).n,
       filings: (db.prepare('SELECT COUNT(*) AS n FROM filings').get() as { n: number }).n,

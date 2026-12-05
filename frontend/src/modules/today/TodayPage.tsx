@@ -19,7 +19,7 @@ type Paper = {
   };
   caseLesson?: null | { lessonId: string; payload: { title: string; hook: string } };
   rotation: { rows: Array<{ symbol: string; name: string; relative: number | null }> };
-  concept: null | { title: string; plain: string; terms: Array<{ term: string; plain: string }> };
+  concept: null | { title: string; plain: string; terms: Array<{ term: string; plain: string }>; source: { book: string; page: number } | null };
   counts: { news: number; filings: number; facts: number; concepts: number };
 };
 type Digest = {
