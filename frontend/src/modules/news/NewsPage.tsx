@@ -5,6 +5,8 @@ import type { ArticleListItem } from '../../shared/api/types.ts';
 import { Badge, Card, CardHead, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
 import { timeAgo } from '../../shared/format.ts';
 import { ReaderPane, StoryRow } from './ReaderPane.tsx';
+import { AiPanel } from '../../shared/ai/AiPanel.tsx';
+import type { AiResult } from '../../shared/ai/types.ts';
 
 type Tab = 'feed' | 'explore' | 'events' | 'library';
 type ListResponse = { items: ArticleListItem[]; total: number };
@@ -269,6 +271,17 @@ function EventsView({ onOpenArticle }: { onOpenArticle: (id: string) => void }) 
 }
 
 function EventDetail({ eventId, onOpenArticle }: { eventId: string; onOpenArticle: (id: string) => void }) {
+  const ai = useCommand<{ configured: boolean }>('intelligence.status');
+  const [aiResult, setAiResult] = useState<AiResult | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const runAi = async () => {
+    setAiBusy(true);
+    try {
+      setAiResult(await cmd<AiResult>('intelligence.compare', { eventId }));
+    } finally {
+      setAiBusy(false);
+    }
+  };
   const { data, error, loading } = useCommand<{
     eventId: string; type: string; title: string; occurredAt: string; importance: number;
     sourceCount: number; independentReports: number;
@@ -292,6 +305,13 @@ function EventDetail({ eventId, onOpenArticle }: { eventId: string; onOpenArticl
       <p className="tiny faint" style={{ marginBottom: 10 }}>
         独立报道数按标题相似度聚类：同一通讯社稿件被多家转载时只计一篇。
       </p>
+      <div className="row" style={{ marginBottom: 6 }}>
+        <button className="btn sm" onClick={runAi} disabled={aiBusy || !ai.data?.configured} title={ai.data?.configured ? '比较多篇报道，引用需通过原文校验' : '未配置模型密钥'}>
+          {aiBusy ? '生成中…' : 'AI 对比报道'}
+        </button>
+        {!ai.data?.configured ? <span className="tiny faint">未配置密钥，保持关闭</span> : null}
+      </div>
+      {aiResult ? <AiPanel result={aiResult} onClose={() => setAiResult(null)} /> : null}
       <div className="story-list">
         {data.articles.map((a) => (
           <StoryRow key={a.articleId} item={a} active={false} onClick={() => onOpenArticle(a.articleId)} />

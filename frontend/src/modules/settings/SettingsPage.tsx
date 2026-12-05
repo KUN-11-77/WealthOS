@@ -17,6 +17,9 @@ export function SettingsPage() {
   const { data, error, loading, reload } = useCommand<SystemStatus>('system.status');
   const [busy, setBusy] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
+  const ai = useCommand<{ configured: boolean; model: string; spendUsd: number; prompts: Array<{ id: string; version: number }>; policy: string }>(
+    'intelligence.status',
+  );
   const audit = useCommand<{ items: Array<{ id: number; ts: string; action: string; objectType: string | null; objectId: string | null }> }>('system.audit', { limit: 20 });
 
   const runSync = async (kinds: string[]) => {
@@ -129,6 +132,15 @@ export function SettingsPage() {
                   <span>来源共 {data.sources.length} 个，其中已订阅 {data.sources.filter((s) => s.enabled).length} 个。</span>
                   <span>服务只监听 127.0.0.1；端口由 WEALTHOS_PORT 控制。</span>
                   <span>凭据不写入数据库；AI Key 通过环境变量或系统钥匙串提供。</span>
+                </div>
+              </Card>
+
+              <Card>
+                <CardHead title="智能层" meta={ai.data?.configured ? '已配置' : '未配置'} />
+                <div className="card-pad tiny muted stack" style={{ gap: 5 }}>
+                  <span>模型：{ai.data?.model ?? 'deepseek-chat'} · 累计估算费用 ${ai.data?.spendUsd?.toFixed(4) ?? '0.0000'}</span>
+                  <span>提示词：{ai.data?.prompts.map((p) => `${p.id}@v${p.version}`).join(' · ') ?? '—'}</span>
+                  <span>{ai.data?.policy ?? '仅基于本地证据；引用原文校验；证据不足时拒答。'}</span>
                 </div>
               </Card>
 

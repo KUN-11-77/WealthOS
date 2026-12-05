@@ -45,6 +45,7 @@ import {
 } from '../services/research.ts';
 import { exportVault, getNote, listNotes, listTags, saveNote } from '../services/knowledge.ts';
 import { audit, listAudit } from '../infrastructure/audit.ts';
+import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
 
 export class CommandFailure extends Error {
   code: string;
@@ -333,6 +334,20 @@ export const handlers: Record<string, Handler> = {
   'knowledge.export': (db, payload) => exportVault(db, { targetDir: typeof payload.targetDir === 'string' ? payload.targetDir : undefined }),
 
   'search.query': (db, payload) => searchAll(db, need(payload, 'q')),
+
+  'intelligence.status': (db) => intelligenceStatus(db),
+
+  'intelligence.summarize': async (db, payload) => {
+    const result = await summarizeArticle(db, need(payload, 'articleId'));
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Article not found');
+    return result;
+  },
+
+  'intelligence.compare': async (db, payload) => {
+    const result = await compareEvent(db, need(payload, 'eventId'));
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Event not found');
+    return result;
+  },
 
   'system.audit': (db, payload) => ({
     items: listAudit(db, typeof payload.limit === 'number' ? Math.min(payload.limit, 200) : 50),

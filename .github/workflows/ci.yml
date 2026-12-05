@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core-and-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Core tests
+        run: node --test core/tests/*.test.ts
+      - name: Install frontend deps
+        working-directory: frontend
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile || pnpm install
+      - name: Typecheck frontend
+        working-directory: frontend
+        run: pnpm exec tsc --noEmit
+      - name: Build frontend
+        run: node scripts/build-frontend.mjs
+      - name: CLI smoke
+        run: node core/src/cli/sync.ts --help || true
+
+  desktop-shell:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cargo check (Tauri shell)
+        run: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml

@@ -5,6 +5,8 @@ import type { Article, ArticleListItem } from '../../shared/api/types.ts';
 import { Badge, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
 import { fmtDate, timeAgo } from '../../shared/format.ts';
 import { LeadVisual, StoryVisual } from '../../shared/design-system/visuals.tsx';
+import { AiPanel } from '../../shared/ai/AiPanel.tsx';
+import type { AiResult } from '../../shared/ai/types.ts';
 
 export type ReaderContext = { articleId: string; onChanged: () => void };
 
@@ -23,6 +25,19 @@ export function ReaderPane({ articleId, onChanged }: ReaderContext) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteBody, setNoteBody] = useState('');
   const [status, setStatus] = useState<string | null>(null);
+  const ai = useCommand<{ configured: boolean; spendUsd: number }>('intelligence.status');
+  const [aiResult, setAiResult] = useState<AiResult | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+
+  const runAi = async () => {
+    setAiBusy(true);
+    try {
+      const result = await cmd<AiResult>('intelligence.summarize', { articleId });
+      setAiResult(result);
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   if (error) return <div className="card-pad"><ErrorNote message={error.message} /></div>;
   if (loading && !data) return <div className="card-pad"><Loading lines={6} /></div>;
@@ -105,7 +120,17 @@ export function ReaderPane({ articleId, onChanged }: ReaderContext) {
         <button className="btn" onClick={() => toggleState({ starred: !data.starred })}>{data.starred ? '取消收藏' : '收藏'}</button>
         <button className="btn" onClick={addHighlight}>高亮所选</button>
         <button className="btn" onClick={() => setNoteOpen((v) => !v)}>记笔记</button>
+        <button
+          className="btn"
+          onClick={runAi}
+          disabled={aiBusy || !ai.data?.configured}
+          title={ai.data?.configured ? '仅基于本文摘要生成，引用需通过原文校验' : '未配置模型密钥，不生成内容'}
+        >
+          {aiBusy ? '生成中…' : 'AI 摘要'}
+        </button>
       </div>
+      {!ai.data?.configured ? <p className="tiny faint" style={{ marginTop: 6 }}>未配置 DEEPSEEK_API_KEY，AI 功能保持关闭。</p> : null}
+      {aiResult ? <AiPanel result={aiResult} onClose={() => setAiResult(null)} /> : null}
       {status ? <p className="tiny" style={{ color: 'var(--positive)', marginTop: 6 }}>{status}</p> : null}
 
       {noteOpen ? (

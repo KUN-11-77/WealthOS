@@ -12,7 +12,7 @@
 | 05 工作流 | A 每日信息 / B 市场 / C 公司 / D 知识 | 部分 | A/B/C/D 路径可走通；无引导式工作流编排 |
 | 06 Today | 编辑精选、可解释排序、六种状态 | 已实现 | 事件排序 + 理由 + 空/失败/过期状态；`buildToday` |
 | 07 News | Explore/Feed/Event/Reader/Library | 已实现（Library 部分） | 四个视图；来源 Tier 与订阅开关；独立报道计数；保存/已读/高亮/笔记 |
-| 07.2 来源体系 | 四层来源、许可、可停用 | 已实现 | 11 个来源（Tier 1×4 新闻 + Tier 3×2 媒体 + 5 个数据源），许可与状态入库 |
+| 07.2 来源体系 | 四层来源、许可、可停用 | 已实现 | 18 个来源（Tier 1×10、Tier 3×3 新闻 + 5 个数据源），许可、层级、预览抓取开关入库 |
 | 07.3 流水线 | 标准化/去重/聚类/实体/主题/排序 | 已实现 | URL+hash+转载去重；标题 token 聚类；规则主题；实体置信度 |
 | 07.4 版权 | 仅链接/摘要、不绕付费墙 | 已实现 | 全库 `link-only` + `pointer`；Reader 明确许可 |
 | 07.5 AI 新闻 | 摘要/多源比较/引用校验 | 未实现 | 未接入模型（见 22–23 章） |
@@ -25,7 +25,7 @@
 | 09.4 估值 | DCF/Comps/敏感性 | 部分 | DCF（确定性、可复算、敏感性 3×3、输入来自最新年报）；Comps/Scenario 未实现 |
 | 09.5 Red Team | 反证与失效条件 | 部分 | 覆盖率检查清单（Thesis/失效条件/支撑/反证/原始材料/Memo）；非生成式 |
 | 10 Knowledge | 笔记、导出、Vault 所有权 | 部分 | Markdown 笔记、标签、`[[wiki]]` 反向链接、Memo、带 frontmatter 的时间戳导出；图谱视图未实现 |
-| 11 Intelligence | Gateway、Prompt Registry、模型路由 | 未实现 | 刻意空缺（先建评测） |
+| 11 Intelligence | Gateway、Prompt Registry、模型路由 | 已实现（任务型） | 证据包 + `id@version` 提示词 + 引用强校验 + 拒答 + 成本记账；无多模型路由/向量检索 |
 | 12 Data Platform | Provider Registry、同步、质量 | 已实现（基础） | registry + sync_jobs + 来源健康 + 定时刷新 |
 | 13 领域扩展 | 行业包、地区覆盖 | 未实现 | 仅美股/宏观 |
 | 14 架构 | Local-first、模块化单体 | 已实现 | Node 核心 + SQLite + Tauri 2 壳（可构建运行，未打包安装器） |
@@ -33,10 +33,10 @@
 | 16 Design System | 暖纸/墨色、排版、双主题、无障碍 | 已实现（无障碍部分验证） | tokens + 组件；明暗主题；键盘可达；对比度未实测 |
 | 17 安全合规 | 密钥、最小权限、日志脱敏 | 部分 | 本机监听+Host 校验+日志脱敏；钥匙串/加密未实现 |
 | 18 可靠性 | 调度、重试、成本、可观测 | 部分 | 定时刷新、同步作业记录、失败隔离；重试策略与指标未实现 |
-| 19 质量体系 | Quality Contract、L1–L4、独立 QA | 部分 | 39 项自动化测试 + 独立 QA 报告（79/100，L2+）；无 CI/正式发布门禁 |
+| 19 质量体系 | Quality Contract、L1–L4、独立 QA | 部分 | 46 项测试 + 独立 QA 报告 + GitHub Actions CI；无正式发布门禁 |
 | 20 路线图 | Phase 0–5 | 部分 | Phase 0/1 完成；Phase 2–3 大部分；Phase 4–5 部分 |
 | 21 商业 | 定价、单位经济 | 未实现 | 非本期工程范围 |
-| 22 AI 研发规范 | Prompt/ADR/评测 | 部分 | ADR-001..004；Prompt Registry 未建 |
+| 22 AI 研发规范 | Prompt/ADR/评测 | 部分 | ADR-001..004；Prompt Registry 已建；缺少人工评测集 |
 | 23 工程附录 | 数据字典、Prompt、ADR | 部分 | 数据字典在 migrations；Prompt 未建 |
 | 24 验收 | 24.1 总表 | 部分 | `docs/ACCEPTANCE.md` 逐项标注 |
 | 25 术语/决策 | 决策登记 | 部分 | ADR + 本矩阵 |
