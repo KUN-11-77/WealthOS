@@ -97,3 +97,13 @@
 - `scripts/bundle-macos.sh` 重写：内置 Node（116MB）、`core/src`、`migrations`、`seeds`、`frontend/dist`；启动器在 `~/Library/Application Support/WealthOS/data` 建库并等待健康检查，再打开浏览器。
 - 实测：从 `dist/WealthOS-1.15.0.dmg` 挂载并复制到临时目录启动，`/api/health` ok，数据库与日志写入用户数据目录；`hdiutil verify` VALID；签名仍为 adhoc。
 - 版本一致性：Info.plist、DMG 文件名、tag 均为 1.15.0；DMG 重建于修复之后。
+
+## 十、最终验收（v1.15.2，90/100）
+
+QA 对 tag `v1.15.2`（`d0555f0`）给出 **90/100**，达到 L3（≥90）门槛；结论为“可作为 macOS Phase 1 本地切片交付”，但 Windows 未验证、未公证、无人工评测集，不能宣称跨平台正式版。
+
+- 冻结：`git describe`=v1.15.2，工作区干净；代码与 v1.15.0 产物一致，仅文档修正。
+- 产物：`dist/WealthOS-1.15.0.dmg`（43MB，自包含，hdiutil VALID，ad-hoc 签名）；从 DMG 安装到临时目录、在无系统 Node 的 PATH 下运行，health 200 并生成数据库。
+- 回归：58/58 测试、7/7 简报黄金集、pipeline 26/26、占位 URL 400、研究案例/观点/教学简报可用。
+- 评分：功能 19/20、数据 18/20、覆盖 13/15、来源 13/15、交互 9/10、可靠 9/10、维护 9/10。
+- 已知边界：行情为延迟/收盘；AI 依赖 DeepSeek Key；无 Apple 公证；无 Windows 包；人工评测集未建立。
