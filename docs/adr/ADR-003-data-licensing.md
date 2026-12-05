@@ -10,7 +10,8 @@
 2. **行情分级标注**：每条报价写入 `freshness`（realtime/delayed/eod/stale）与 `market_status`（pre/open/post/closed/unknown）。Nasdaq 公开接口返回 `isRealTime=false` 时写 `delayed` 且 `delay_minutes=15`；时间戳只有日期时只存 `YYYY-MM-DD`，不编造时钟时间。
 3. **不做模拟数据**：空状态、同步失败、授权过期都显示真实原因，不以占位内容填充。AI 未接入前，界面不出现“AI 分析”按钮。
 4. **Provider 注册表先行**：新增来源必须登记 `license_note`、刷新间隔与最近状态，测试与界面都能读到；未登记来源不进入同步循环。
-5. **凭据不落库**：AI Key / Provider Key 通过环境变量或系统钥匙串提供，日志经过正则脱敏（`sk-*`、`Bearer *`、`api_key=*`）。
+5. **预览图只取声明字段**：仅对显式开启 `preview_fetch` 的媒体源（CNBC、MarketWatch）读取文章页的 `og:image` 元数据，保存 URL 而不复制图片；官方文件源（SEC/Fed/ECB/BIS）不抓取页面。页面请求失败或图片被防盗链时，界面回退到按主题生成的图形标记，不伪造新闻照片。
+6. **凭据不落库**：AI Key / Provider Key 通过环境变量或系统钥匙串提供，日志经过正则脱敏（`sk-*`、`Bearer *`、`api_key=*`）。
 
 ## 理由
 

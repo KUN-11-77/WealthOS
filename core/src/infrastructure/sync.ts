@@ -10,6 +10,7 @@ import { parseFeed } from './providers/rss.ts';
 import { fetchFilings, fetchCoreFacts } from './providers/sec.ts';
 import { fetchNasdaqQuote, fetchNasdaqHistory, fetchYahooChart, fetchStooqDaily, type MarketBar, type MarketQuote } from './providers/market.ts';
 import { fetchFredSeries } from './providers/fred.ts';
+import { fetchPreviewImage } from './providers/preview.ts';
 import { canonicalizeUrl, classifyEvent, classifyTopic, clusterArticles, contentHash, isMaterial, jaccard, titleTokens } from '../domain/cluster.ts';
 import { matchEntities } from '../domain/entity.ts';
 import { evaluateAlerts } from './alerts.ts';
@@ -103,6 +104,29 @@ export function insertArticle(
   return { inserted: true, articleId };
 }
 
+/**
+ * Fill missing preview images for one source, limited per run. Only og:image metadata is
+ * read; the page body is never stored. Sources without preview_fetch stay link-only.
+ */
+export async function backfillPreviews(db: Db, sourceId?: string, limit = 20): Promise<number> {
+  const rows = db
+    .prepare(
+      `SELECT a.article_id, a.url FROM articles a JOIN sources s ON s.source_id = a.source_id
+       WHERE a.image_url IS NULL AND s.preview_fetch = 1 ${sourceId ? 'AND a.source_id = ?' : ''}
+       ORDER BY a.published_at DESC LIMIT ?`,
+    )
+    .all(...(sourceId ? [sourceId, limit] : [limit])) as Array<{ article_id: string; url: string }>;
+  let filled = 0;
+  for (const row of rows) {
+    const image = await fetchPreviewImage(row.url);
+    if (!image) continue;
+    db.prepare('UPDATE articles SET image_url = ? WHERE article_id = ?').run(image, row.article_id);
+    filled += 1;
+  }
+  if (filled) log('info', 'sync.previews', { sourceId: sourceId ?? 'all', filled });
+  return filled;
+}
+
 export async function syncNews(db: Db): Promise<SyncResult> {
   const jobId = startJob(db, 'news', 'p-rss');
   const sources = db
@@ -132,6 +156,13 @@ export async function syncNews(db: Db): Promise<SyncResult> {
         }
       }
       items += inserted;
+      // Publishers that opt in expose og:image for link previews; official documents do not.
+      const sourceRow = db.prepare('SELECT preview_fetch FROM sources WHERE source_id = ?').get(source.source_id) as
+        | { preview_fetch: number }
+        | undefined;
+      if (sourceRow?.preview_fetch) {
+        await backfillPreviews(db, source.source_id, 8);
+      }
       touchSource(db, source.source_id, 'ok');
       log('info', 'sync.news.source', { source: source.name, fetched: feed.length, inserted });
     } catch (error) {
