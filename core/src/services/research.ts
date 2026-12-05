@@ -98,8 +98,7 @@ export function listProjects(db: Db) {
   const rows = db
     .prepare(
       `SELECT p.*, c.ticker, c.name AS company_name,
-              (SELECT COUNT(*) FROM evidence e WHERE e.project_id = p.project_id) AS evidence_count,
-              (SELECT thesis_id FROM theses t WHERE t.project_id = p.project_id ORDER BY version DESC LIMIT 1) AS thesis_id
+              (SELECT COUNT(*) FROM evidence e WHERE e.project_id = p.project_id) AS evidence_count
        FROM projects p LEFT JOIN companies c ON c.company_id = p.company_id ORDER BY p.updated_at DESC`,
     )
     .all() as Array<Record<string, unknown>>;
@@ -114,7 +113,6 @@ export function listProjects(db: Db) {
     evidenceCount: Number(r.evidence_count),
     ticker: r.ticker ? String(r.ticker) : null,
     companyName: r.company_name ? String(r.company_name) : null,
-    thesis: r.thesis_id ? null : null,
   }));
 }
 
