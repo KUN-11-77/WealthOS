@@ -2,7 +2,9 @@ import type { Db } from '../infrastructure/db.ts';
 import { newId, log } from '../infrastructure/log.ts';
 import { estimateCost, isConfigured, type Citation, type EvidenceItem, validateCitations, defaultGenerator, addSpendUsd } from '../infrastructure/intelligence.ts';
 import { getBars, getQuote, getWatchlist, getMacro } from './market.ts';
-import { evaluateAnalysis } from './quality.ts';
+import { evaluateAnalysis, parseAiReview, type AiReview } from './quality.ts';
+import { loadPrompt } from './prompts.ts';
+import { defaultGenerator as redTeamGenerator } from '../infrastructure/intelligence.ts';
 import { buildPacket, reviewPacket, savePacket } from './packet.ts';
 import { getCompanyBySymbol } from './market.ts';
 import { listEvents } from './news.ts';
@@ -377,6 +379,29 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   const quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
   const verdict = reviewPacket(db, packet, quality.checks);
   if (verdict === 'REJECT') return { status: 'rejected', briefingId: null, message: '反方审查拒绝发布' };
+
+  // Independent model red-team pass (prompt registry v1/red-team.md).
+  let aiReview: AiReview | null = null;
+  const redPrompt = loadPrompt('v1/red-team.md');
+  const redGen = redTeamGenerator(1400);
+  if (redPrompt && redGen) {
+    try {
+      const reviewOut = await redGen({
+        system: `${redPrompt}
+
+只返回 JSON：{"verdict":"PASS|REVISE|REJECT","issues":[{"location":"","type":"","severity":"high|medium|low","suggestion":""}],"summary":""}`,
+        user: JSON.stringify({ article: { title: payload.title, dek: payload.dek, body: payload.body, counterpoint: payload.counterpoint }, packet: { facts: packet.facts, calculations: packet.calculations, counter: packet.counter, unknowns: packet.unknowns } }, null, 2),
+      });
+      aiReview = parseAiReview(reviewOut.raw);
+    } catch { aiReview = null; }
+  }
+  if (aiReview) {
+    db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview }), packet.packetId);
+    const high = aiReview.issues.filter((i) => i.severity.toLowerCase() === 'high');
+    if (aiReview.verdict === 'REJECT' || high.length) {
+      return { status: 'rejected', briefingId: null, message: `AI 反方审查：${aiReview.verdict}（${high.length} 个高严重度问题）` };
+    }
+  }
   const id = newId('brief');
   db.prepare(
     `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status, checks_json, quality_score, packet_id)
