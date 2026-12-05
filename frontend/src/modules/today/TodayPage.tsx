@@ -7,6 +7,7 @@ import { fmtPct, fmtPrice, freshnessLabel, signClass, timeAgo } from '../../shar
 import { LeadVisual, StoryVisual } from '../../shared/design-system/visuals.tsx';
 import { Sparkline } from '../../shared/design-system/ui.tsx';
 import { RefreshButton } from '../../shared/design-system/RefreshButton.tsx';
+import { FlipClock } from '../../shared/design-system/FlipClock.tsx';
 
 type Briefing = {
   briefingId: string;
@@ -59,7 +60,8 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
             {data ? data.marketNote : '正在读取本地数据…'}
           </p>
         </div>
-        <RefreshButton busy={loading} onClick={reload} label="刷新" lastUpdated={data ? new Date(data.generatedAt).toLocaleTimeString('zh-CN', { hour12: false }) : null} />
+        <FlipClock />
+          <RefreshButton busy={loading} onClick={reload} label="刷新" lastUpdated={data ? new Date(data.generatedAt).toLocaleTimeString('zh-CN', { hour12: false }) : null} />
       </div>
 
       {error ? <ErrorNote message={error.message} hint="本地核心服务可能在重启；稍后重试。" /> : null}

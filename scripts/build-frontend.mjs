@@ -5,7 +5,7 @@
  *
  *   node scripts/build-frontend.mjs [--watch]
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -40,6 +40,7 @@ function writeHtml() {
     .replace('<script type="module" src="/src/main.tsx"></script>', '<script type="module" src="/app.js"></script>')
     .replace('</head>', '    <link rel="stylesheet" href="/app.css" />\n  </head>');
   writeFileSync(join(outdir, 'index.html'), html, 'utf8');
+  copyFileSync(join(frontend, 'src', 'assets', 'logo-mark.png'), join(outdir, 'favicon.png'));
 }
 
 if (watch) {
