@@ -326,6 +326,8 @@ export const ANALYSIS_PROMPT = {
 - 跨期比较（如用年度 EPS 对比当日股价）必须写明两个日期与口径，否则不要写。
 - 理论推断不能写成已观察事实；没有波动率数据时，不要判断某次日涨跌“正常/异常”。
 - 不要用“这意味着”“说明”把相关性直接升级为因果；改用“可能”“更合理的解释是”，并给出替代解释。
+- 正文中的最新价只能使用 packet.market 里的价格；涨跌幅与区间收益只能使用 packet.calculations 的数值，不得混用其他来源或自行重算。
+- 当日行情文章不要引用年度财报数字；如必须引用，写明“年度截面、非当日信息”，并说明披露时间与数据期间的差别。
 返回严格 JSON：{"title":string,"dek":string,"body":string[],"counterpoint":string,"watch":string[],"citations":[{"sourceId":string,"quote":string}]}
 citation.quote 必须逐字来自该来源的标题或摘要。`,
 } as const;

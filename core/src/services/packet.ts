@@ -24,12 +24,15 @@ export type ResearchPacket = {
 
 function returns(db: Db, symbol: string) {
   const bars = getBars(db, symbol, 65);
+  const q = getQuote(db, symbol);
+  // Use the quote price as P_t so the packet and the article quote the same number.
+  const last = q?.price ?? bars[bars.length - 1]?.close ?? null;
   const ret = (n: number) => {
-    if (bars.length < 2) return null;
+    if (!last || bars.length < n + 1) return null;
     const start = bars[Math.max(0, bars.length - 1 - n)].close;
-    return start ? Number((((bars[bars.length - 1].close - start) / start) * 100).toFixed(2)) : null;
+    return start ? Number((((last - start) / start) * 100).toFixed(2)) : null;
   };
-  return { d1: ret(1), d5: ret(5), d20: ret(20), d60: ret(60) };
+  return { last, d1: q?.changePct ?? ret(1), d5: ret(5), d20: ret(20), d60: ret(60) };
 }
 
 export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
@@ -50,11 +53,12 @@ export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
     market.push({ label: `${sym} 区间收益`, value: `1日 ${r.d1 ?? '—'}% · 5日 ${r.d5 ?? '—'}% · 20日 ${r.d20 ?? '—'}% · 60日 ${r.d60 ?? '—'}%` });
     const windows: Array<[string, number, number | null]> = [['1 日收益', 1, r.d1], ['5 日收益', 5, r.d5], ['20 日收益', 20, r.d20], ['60 日收益', 60, r.d60]];
     const bars = getBars(db, sym, 65);
+    const lastPrice = r.last;
     for (const [name, n, val] of windows) {
-      if (val === null || bars.length < n + 1) continue;
+      if (val === null || bars.length < n + 1 || !lastPrice) continue;
       const end = bars[bars.length - 1];
       const start = bars[Math.max(0, bars.length - 1 - n)];
-      calculations.push({ name, formula: '(P_t / P_{t-n}) - 1', value: `${val}%`, inputs: { P_t: end.close, date_t: end.ts.slice(0, 10), [`P_t-${n}`]: start.close, [`date_t-${n}`]: start.ts.slice(0, 10) } });
+      calculations.push({ name, formula: '(P_t / P_{t-n}) - 1', value: `${val}%`, inputs: { P_t: lastPrice, date_t: end.ts.slice(0, 10), [`P_t-${n}`]: start.close, [`date_t-${n}`]: start.ts.slice(0, 10) } });
     }
   }
 
