@@ -96,6 +96,7 @@ function CaseDetail({ caseId, onChange }: { caseId: string; onChange: () => void
   const [nextChecks, setNextChecks] = useState('');
   const [reviewNote, setReviewNote] = useState('');
   const [reviewVerdict, setReviewVerdict] = useState<'hold' | 'revise' | 'invalidate'>('revise');
+  const suggestions = useCommand<{ items: Array<{ kind: string; label: string; url: string | null; refId: string | null; reason: string }> }>('research.case.suggest', { caseId }, [caseId, data?.evidence.length]);
 
   if (error) return <div className="card-pad"><ErrorNote message={error.message} /></div>;
   if (loading && !data) return <div className="card-pad"><Loading lines={6} /></div>;
@@ -172,6 +173,21 @@ function CaseDetail({ caseId, onChange }: { caseId: string; onChange: () => void
           <input className="input" placeholder="来源链接（可选）" value={evidenceUrl} onChange={(e) => setEvidenceUrl(e.target.value)} />
           <button className="btn sm" onClick={() => evidenceLabel.trim() && save('research.case.evidence', { kind: 'note', label: evidenceLabel, stance, url: evidenceUrl || undefined }).then(() => { setEvidenceLabel(''); setEvidenceUrl(''); })}>添加证据</button>
         </div>
+      </div>
+
+      <div>
+        <div className="kicker">建议证据（不会自动加入，需选择立场）</div>
+        {suggestions.data?.items.length ? suggestions.data.items.map((sug) => (
+          <div key={`${sug.kind}-${sug.label}`} className="row" style={{ gap: 6, alignItems: 'flex-start', padding: '3px 0' }}>
+            <span className="small clamp-2" style={{ flex: 1, minWidth: 0 }}>
+              {sug.url ? <a href={sug.url} target="_blank" rel="noreferrer">{sug.label}</a> : sug.label}
+              <span className="tiny faint"> · {sug.reason}</span>
+            </span>
+            <button className="btn ghost sm" onClick={() => save('research.case.evidence', { kind: sug.kind, label: sug.label, url: sug.url ?? undefined, refId: sug.refId ?? undefined, stance: 'support' }).then(() => suggestions.reload())}>支持</button>
+            <button className="btn ghost sm" onClick={() => save('research.case.evidence', { kind: sug.kind, label: sug.label, url: sug.url ?? undefined, refId: sug.refId ?? undefined, stance: 'counter' }).then(() => suggestions.reload())}>反证</button>
+            <button className="btn ghost sm" onClick={() => save('research.case.evidence', { kind: sug.kind, label: sug.label, url: sug.url ?? undefined, refId: sug.refId ?? undefined, stance: 'context' }).then(() => suggestions.reload())}>背景</button>
+          </div>
+        )) : <div className="tiny faint">暂无可建议的证据（或已全部加入）。</div>}
       </div>
 
       <div>

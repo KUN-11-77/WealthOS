@@ -40,7 +40,7 @@ export function createCase(db: Db, input: { question: string; symbol?: string; s
     input.scope ?? 'company',
     input.question,
   );
-  return { caseId };
+  return { caseId, symbol: company?.ticker ?? symbol };
 }
 
 export function addHypothesis(db: Db, caseId: string, input: { statement: string; mechanism?: string; invalidation?: string; confidence?: number }) {
@@ -117,6 +117,72 @@ function marketObservations(db: Db, symbol: string | null) {
     )
     .get(company.companyId) as { n: number };
   return { symbol, price: quote?.price ?? null, returns: { d5: ret(5), d20: ret(20), d60: ret(60) }, articles7d, events30d: events.n };
+}
+
+export type EvidenceSuggestion = {
+  kind: string;
+  label: string;
+  url: string | null;
+  refId: string | null;
+  reason: string;
+};
+
+/**
+ * Deterministic evidence suggestions for a case: related articles, filings, market
+ * observations and peer moves. Suggestions are never auto-attached and carry no stance —
+ * the researcher decides support/counter/context.
+ */
+export function suggestEvidence(db: Db, caseId: string): { items: EvidenceSuggestion[] } | null {
+  const row = db.prepare('SELECT * FROM research_cases WHERE case_id = ?').get(caseId) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  const symbol = row.symbol ? String(row.symbol) : null;
+  if (!symbol) return { items: [] };
+  const company = resolveCompany(db, symbol);
+  if (!company) return { items: [] };
+
+  const existing = new Set(
+    (db.prepare('SELECT kind, ref_id, url, label FROM case_evidence WHERE case_id = ?').all(caseId) as Array<Record<string, unknown>>).map(
+      (e) => `${e.kind}|${e.ref_id ?? ''}|${e.url ?? ''}|${e.label}`,
+    ),
+  );
+  const items: EvidenceSuggestion[] = [];
+  const push = (item: EvidenceSuggestion) => {
+    if (existing.has(`${item.kind}|${item.refId ?? ''}|${item.url ?? ''}|${item.label}`)) return;
+    items.push(item);
+  };
+
+  const articles = db
+    .prepare(
+      `SELECT a.article_id, a.title, a.url, a.published_at, s.name AS source
+       FROM article_entities ae JOIN articles a ON a.article_id = ae.article_id
+       JOIN sources s ON s.source_id = a.source_id
+       WHERE ae.entity_type = 'company' AND ae.entity_id = ? AND a.published_at >= datetime('now','-45 days')
+       ORDER BY a.published_at DESC LIMIT 6`,
+    )
+    .all(company.companyId) as Array<Record<string, unknown>>;
+  for (const a of articles) {
+    push({ kind: 'article', label: `${String(a.source)} · ${String(a.title).slice(0, 70)}`, url: String(a.url), refId: String(a.article_id), reason: `近 45 日提到 ${company.name}` });
+  }
+
+  const filings = db
+    .prepare('SELECT filing_id, form_type, filed_at, url FROM filings WHERE company_id = ? ORDER BY filed_at DESC LIMIT 3')
+    .all(company.companyId) as Array<Record<string, unknown>>;
+  for (const f of filings) {
+    push({ kind: 'filing', label: `${String(f.form_type)} · ${String(f.filed_at)}`, url: String(f.url), refId: String(f.filing_id), reason: '最近监管申报' });
+  }
+
+  const obs = marketObservations(db, symbol);
+  if (obs) {
+    push({
+      kind: 'market',
+      label: `${symbol} 5 日 ${obs.returns.d5 ?? '—'}% · 20 日 ${obs.returns.d20 ?? '—'}% · 近 7 日 ${obs.articles7d} 篇报道`,
+      url: null,
+      refId: null,
+      reason: '行情与新闻密度观察',
+    });
+  }
+
+  return { items: items.slice(0, 8) };
 }
 
 export function getCase(db: Db, caseId: string) {

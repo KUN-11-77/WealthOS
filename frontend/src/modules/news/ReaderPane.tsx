@@ -28,6 +28,22 @@ export function ReaderPane({ articleId, onChanged }: ReaderContext) {
   const ai = useCommand<{ configured: boolean; spendUsd: number }>('intelligence.status');
   const [aiResult, setAiResult] = useState<AiResult | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
+  const [caseBusy, setCaseBusy] = useState(false);
+
+  const createCase = async () => {
+    const company = data?.entities.find((e) => e.type === 'company');
+    setCaseBusy(true);
+    try {
+      const result = await cmd<{ caseId: string; symbol: string | null }>('research.case.create', {
+        question: `这条报道意味着什么：${data?.title.slice(0, 60) ?? ''}`,
+        symbol: company?.id,
+        scope: 'company',
+      });
+      if (result.symbol) window.location.hash = `#/research/${result.symbol}?tab=cases`;
+    } finally {
+      setCaseBusy(false);
+    }
+  };
 
   const runAi = async () => {
     setAiBusy(true);
@@ -120,6 +136,9 @@ export function ReaderPane({ articleId, onChanged }: ReaderContext) {
         <button className="btn" onClick={() => toggleState({ starred: !data.starred })}>{data.starred ? '取消收藏' : '收藏'}</button>
         <button className="btn" onClick={addHighlight}>高亮所选</button>
         <button className="btn" onClick={() => setNoteOpen((v) => !v)}>记笔记</button>
+        <button className="btn" onClick={createCase} disabled={caseBusy || !data.entities.some((e) => e.type === 'company')} title={data.entities.some((e) => e.type === 'company') ? '以该报道相关公司创建研究案例' : '该报道未关联公司'}>
+          {caseBusy ? '创建中…' : '以此建研究'}
+        </button>
         <button
           className="btn"
           onClick={runAi}

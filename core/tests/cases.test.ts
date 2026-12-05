@@ -4,7 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../src/infrastructure/db.ts';
-import { addCaseEvidence, addHypothesis, concludeCase, createCase, getCase, listCases, reviewCase } from '../src/services/cases.ts';
+import { addCaseEvidence, addHypothesis, concludeCase, createCase, getCase, listCases, reviewCase, suggestEvidence } from '../src/services/cases.ts';
+import { insertArticle } from '../src/infrastructure/sync.ts';
 
 function freshDb() {
   const dir = mkdtempSync(join(tmpdir(), 'wealthos-case-'));
@@ -61,6 +62,31 @@ test('case: missing case returns null and empty lists are safe', () => {
     assert.equal(addHypothesis(db, 'nope', { statement: 'x' }), null);
     assert.equal(concludeCase(db, 'nope', { statement: 'x', confidence: 3 }), null);
     assert.deepEqual(listCases(db), []);
+  } finally {
+    cleanup();
+  }
+});
+
+test('case: evidence suggestions are deterministic, deduped and never auto-attached', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    const { caseId } = createCase(db, { question: '这条新闻对该公司的意义是什么？', symbol: 'AAPL' });
+    insertArticle(db, {
+      sourceId: 's-cnbc', title: 'Apple beats earnings estimates as services grow',
+      url: 'https://x.test/apple-case', summary: 'Services revenue rose.',
+      publishedAt: new Date().toISOString(),
+    });
+    const first = suggestEvidence(db, caseId)!;
+    assert.ok(first.items.length > 0);
+    const article = first.items.find((i) => i.kind === 'article');
+    assert.ok(article, 'related articles are suggested');
+
+    addCaseEvidence(db, caseId, { kind: article!.kind, label: article!.label, url: article!.url ?? undefined, refId: article!.refId ?? undefined, stance: 'context' });
+    const second = suggestEvidence(db, caseId)!;
+    assert.ok(!second.items.some((i) => i.label === article!.label && i.kind === 'article'), 'attached evidence is not suggested again');
+
+    assert.equal(suggestEvidence(db, 'nope'), null);
+    assert.equal(getCase(db, caseId)!.evidence.length, 1, 'suggestions do not attach automatically');
   } finally {
     cleanup();
   }
