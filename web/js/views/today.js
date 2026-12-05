@@ -55,6 +55,8 @@ function renderBody(body, data, ctx) {
   const quote = data.quote;
   const lang = ctx.state.quoteLang || 'zh';
   const idx = ctx.state.quoteIndex ?? (quote ? quotesCache.findIndex(q => q.id === quote.id) : 0);
+  const curatedIndexes = quotesCache.map((item, i) => item.provenance === 'wikiquote' ? -1 : i).filter(i => i >= 0);
+  const position = curatedIndexes.indexOf(Math.max(0, idx));
   const current = quotesCache.length ? quotesCache[Math.max(0, idx) % quotesCache.length] : quote;
   const tape = tapeItems(data);
   const briefing = data.briefing;
@@ -71,7 +73,7 @@ function renderBody(body, data, ctx) {
             <div class="quote-nav">
               <button class="btn small" id="quoteLang">${lang === 'zh' ? 'EN' : '中文'}</button>
               <button id="quotePrev" aria-label="上一则">${icon('arrowLeft')}</button>
-              <span class="quote-count num">${Math.max(0, idx) + 1} / ${quotesCache.length}</span>
+              <span class="quote-count num">${position >= 0 ? `${position + 1} / ${curatedIndexes.length}` : '外部语料'}</span>
               <button id="quoteNext" aria-label="下一则">${icon('arrowRight')}</button>
               <button id="quoteRandom" aria-label="随机一条" title="随机一条">${icon('shuffle')}</button>
             </div>
@@ -144,7 +146,13 @@ function renderBody(body, data, ctx) {
   body.querySelectorAll('[data-report]').forEach(node => node.addEventListener('click', () => ctx.openReport(Number(node.dataset.report))));
 
   body.querySelector('#quoteLang')?.addEventListener('click', () => { ctx.state.quoteLang = lang === 'zh' ? 'en' : 'zh'; renderBody(body, data, ctx); });
-  body.querySelector('#quotePrev')?.addEventListener('click', () => { ctx.state.quoteIndex = (Math.max(0, idx) - 1 + quotesCache.length) % quotesCache.length; renderBody(body, data, ctx); });
-  body.querySelector('#quoteNext')?.addEventListener('click', () => { ctx.state.quoteIndex = (Math.max(0, idx) + 1) % quotesCache.length; renderBody(body, data, ctx); });
-  body.querySelector('#quoteRandom')?.addEventListener('click', () => { ctx.state.quoteIndex = Math.floor(Math.random() * quotesCache.length); renderBody(body, data, ctx); });
+  const step = delta => {
+    const base = position >= 0 ? position : 0;
+    const next = (base + delta + curatedIndexes.length) % curatedIndexes.length;
+    ctx.state.quoteIndex = curatedIndexes[next];
+    renderBody(body, data, ctx);
+  };
+  body.querySelector('#quotePrev')?.addEventListener('click', () => step(-1));
+  body.querySelector('#quoteNext')?.addEventListener('click', () => step(1));
+  body.querySelector('#quoteRandom')?.addEventListener('click', () => { ctx.state.quoteIndex = curatedIndexes[Math.floor(Math.random() * curatedIndexes.length)]; renderBody(body, data, ctx); });
 }

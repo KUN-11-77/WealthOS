@@ -118,7 +118,9 @@ function cleanExcerpt(markdown = '', limit = 700) {
 function curateToday() {
   const quotes = readContent('quotes.json', []);
   const day = Math.floor(Date.now() / 86400000);
-  const quote = quotes.length ? quotes[day % quotes.length] : null;
+  // Daily card favours short, quotable lines; long passages stay in the library.
+  const pool = quotes.filter(item => item.provenance !== 'wikiquote' && String(item.text_zh || '').length <= 220 && item.type !== 'excerpt');
+  const quote = pool.length ? pool[day % pool.length] : (quotes.length ? quotes[day % quotes.length] : null);
   const cutoff = new Date(Date.now() - 3 * 86400000).toISOString();
   const raw = all(`SELECT e.id,e.title,e.url,e.source,e.category,e.published,e.summary,d.entities,d.ai_status
     FROM events e LEFT JOIN event_details d ON d.id=e.id WHERE e.published IS NULL OR e.published>=?
