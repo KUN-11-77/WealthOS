@@ -24,9 +24,9 @@ test('migrations: apply once, seed reference data, stay idempotent', () => {
     const companies = db.prepare('SELECT COUNT(*) AS n FROM companies').get() as { n: number };
     assert.ok(companies.n >= 6);
     const providers = db.prepare('SELECT COUNT(*) AS n FROM providers').get() as { n: number };
-    assert.equal(providers.n, 4);
+    assert.equal(providers.n, 6);
     const sources = db.prepare('SELECT COUNT(*) AS n FROM sources').get() as { n: number };
-    assert.equal(sources.n, 9);
+    assert.equal(sources.n, 11);
   } finally {
     cleanup();
   }
@@ -169,7 +169,7 @@ test('system status reports counts and source health', () => {
   try {
     const status = getSystemStatus(db);
     assert.equal(status.version, '1.0.0');
-    assert.equal(status.sources.length, 9);
+    assert.equal(status.sources.length, 11);
     assert.ok(status.counts.articles === 0);
   } finally {
     cleanup();

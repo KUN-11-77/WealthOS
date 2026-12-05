@@ -5,6 +5,34 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { renderMemo } from './research.ts';
 
+/** Extract [[wiki links]] from markdown; used for backlinks, not for rendering. */
+export function parseWikiLinks(bodyMd: string): string[] {
+  const out = new Set<string>();
+  for (const match of bodyMd.matchAll(/\[\[([^\]|#]{1,120})(?:[|#][^\]]*)?\]\]/g)) {
+    const title = match[1].trim();
+    if (title) out.add(title);
+  }
+  return [...out];
+}
+
+function replaceTags(db: Db, noteId: string, tags: string[]): void {
+  db.prepare('DELETE FROM note_tags WHERE note_id = ?').run(noteId);
+  const clean = [...new Set(tags.map((t) => t.trim()).filter(Boolean))].slice(0, 20);
+  const stmt = db.prepare('INSERT OR IGNORE INTO note_tags (note_id, tag) VALUES (?, ?)');
+  for (const tag of clean) stmt.run(noteId, tag);
+}
+
+/** Rebuild outgoing links for one note by resolving [[Title]] against note titles. */
+function replaceLinks(db: Db, noteId: string, bodyMd: string): void {
+  db.prepare('DELETE FROM note_links WHERE from_note = ?').run(noteId);
+  for (const title of parseWikiLinks(bodyMd)) {
+    const target = db.prepare('SELECT note_id FROM notes WHERE title = ? AND note_id != ? LIMIT 1').get(title, noteId) as
+      | { note_id: string }
+      | undefined;
+    if (target) db.prepare('INSERT OR IGNORE INTO note_links (from_note, to_note) VALUES (?,?)').run(noteId, target.note_id);
+  }
+}
+
 export function listNotes(db: Db) {
   const rows = db
     .prepare(
@@ -18,7 +46,14 @@ export function listNotes(db: Db) {
     projectTitle: r.project_title ? String(r.project_title) : null,
     title: String(r.title),
     updatedAt: String(r.updated_at),
+    tags: (db.prepare('SELECT tag FROM note_tags WHERE note_id = ? ORDER BY tag').all(String(r.note_id)) as Array<{ tag: string }>).map((t) => t.tag),
   }));
+}
+
+export function listTags(db: Db) {
+  return db
+    .prepare('SELECT tag, COUNT(*) AS n FROM note_tags GROUP BY tag ORDER BY n DESC, tag')
+    .all() as Array<{ tag: string; n: number }>;
 }
 
 export function getNote(db: Db, noteId: string) {
@@ -31,20 +66,31 @@ export function getNote(db: Db, noteId: string) {
     bodyMd: String(r.body_md),
     createdAt: String(r.created_at),
     updatedAt: String(r.updated_at),
+    tags: (db.prepare('SELECT tag FROM note_tags WHERE note_id = ? ORDER BY tag').all(noteId) as Array<{ tag: string }>).map((t) => t.tag),
+    links: (db
+      .prepare('SELECT n.note_id, n.title FROM note_links l JOIN notes n ON n.note_id = l.to_note WHERE l.from_note = ?')
+      .all(noteId) as Array<{ note_id: string; title: string }>).map((l) => ({ noteId: l.note_id, title: l.title })),
+    backlinks: (db
+      .prepare('SELECT n.note_id, n.title FROM note_links l JOIN notes n ON n.note_id = l.from_note WHERE l.to_note = ?')
+      .all(noteId) as Array<{ note_id: string; title: string }>).map((l) => ({ noteId: l.note_id, title: l.title })),
   };
 }
 
-export function saveNote(db: Db, input: { noteId?: string; title: string; bodyMd: string; projectId?: string }) {
+export function saveNote(db: Db, input: { noteId?: string; title: string; bodyMd: string; projectId?: string; tags?: string[] }) {
   if (input.noteId) {
     const exists = db.prepare('SELECT 1 FROM notes WHERE note_id = ?').get(input.noteId);
     if (!exists) return null;
     db.prepare('UPDATE notes SET title = ?, body_md = ?, updated_at = ? WHERE note_id = ?').run(input.title, input.bodyMd, nowIso(), input.noteId);
+    if (input.tags) replaceTags(db, input.noteId, input.tags);
+    replaceLinks(db, input.noteId, input.bodyMd);
     return { noteId: input.noteId };
   }
   const noteId = newId('nt');
   db.prepare('INSERT INTO notes (note_id, project_id, title, body_md) VALUES (?,?,?,?)').run(
     noteId, input.projectId ?? null, input.title, input.bodyMd,
   );
+  if (input.tags) replaceTags(db, noteId, input.tags);
+  replaceLinks(db, noteId, input.bodyMd);
   return { noteId };
 }
 
@@ -67,7 +113,9 @@ export function exportVault(db: Db, input: { targetDir?: string } = {}) {
   let files = 0;
   for (const n of notes) {
     const safe = String(n.title).replace(/[\\/:*?"<>|]/g, '-').slice(0, 80) || 'untitled';
-    writeFileSync(join(dir, `${safe}.md`), `# ${String(n.title)}\n\n${String(n.body_md)}\n`, 'utf8');
+    const tags = (db.prepare('SELECT tag FROM note_tags WHERE note_id = ?').all(String(n.note_id)) as Array<{ tag: string }>).map((t) => t.tag);
+    const frontmatter = ['---', `title: ${String(n.title)}`, `updated: ${String(n.updated_at)}`, tags.length ? `tags: [${tags.join(', ')}]` : 'tags: []', '---', ''].join('\n');
+    writeFileSync(join(dir, `${safe}.md`), `${frontmatter}# ${String(n.title)}\n\n${String(n.body_md)}\n`, 'utf8');
     files += 1;
   }
 

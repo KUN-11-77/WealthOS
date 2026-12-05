@@ -14,7 +14,7 @@
 | 资讯 | 信息流（搜索/时间窗/未读/稍后读/主题）、发现（来源 Tier 与订阅）、事件对照（独立报道计数）、文库（稍后读/历史/高亮）、Reader（高亮与笔记） | 9 个来源：SEC/Fed/ECB/BIS/CNBC/MarketWatch |
 | 市场 | 总览（指数/广度/利率/VIX/美元/原油）、关注列表、蜡烛/折线+成交量、筛选器、热力图、价格提醒、11 条宏观序列 | Nasdaq（延迟）、FRED |
 | 研究 | 公司档案、五期三表与比率、DCF 估值（可复算 + 敏感性）、SEC 申报、Thesis / 证据 / Red Team / Memo | SEC EDGAR |
-| 知识 | Markdown 笔记、研究备忘录、Vault 单向导出（新目录，不覆盖） | 本地 |
+| 知识 | Markdown 笔记、标签、`[[wiki]]` 反向链接、研究备忘录、带 frontmatter 的 Vault 单向导出（新目录，不覆盖） | 本地 |
 | 设置 | 每个来源的许可、最近抓取、错误、同步日志 | 本地 registry |
 
 全局 `⌘K` / `Ctrl+K` 命令面板：页面跳转、公司、文章、笔记检索。浅色 / 深色主题分别设计。
@@ -39,7 +39,7 @@ node core/src/cli/sync.ts news quotes  # 指定种类
 其他命令：
 
 ```bash
-node --test core/tests/*.test.ts   # 30 项测试，不需要网络
+node --test core/tests/*.test.ts   # 37 项测试，不需要网络
 node core/src/cli/migrate.ts       # 仅应用迁移
 WEALTHOS_PORT=8790 WEALTHOS_DATA_DIR=/tmp/wos node core/src/main.ts
 ```

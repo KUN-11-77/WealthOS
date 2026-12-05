@@ -4,18 +4,25 @@ import { useCommand } from '../../shared/api/useCommand.ts';
 import { Badge, Card, CardHead, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
 import { timeAgo } from '../../shared/format.ts';
 
-type NoteRow = { noteId: string; projectId: string | null; projectTitle: string | null; title: string; updatedAt: string };
-type Note = { noteId: string; projectId: string | null; title: string; bodyMd: string; updatedAt: string };
+type NoteRow = { noteId: string; projectId: string | null; projectTitle: string | null; title: string; updatedAt: string; tags: string[] };
+type Note = {
+  noteId: string; projectId: string | null; title: string; bodyMd: string; updatedAt: string;
+  tags: string[]; links: Array<{ noteId: string; title: string }>; backlinks: Array<{ noteId: string; title: string }>;
+};
 
 export function KnowledgePage({ initialNote }: { initialNote?: string }) {
   const [selected, setSelected] = useState<string | null>(initialNote ?? null);
   const [creating, setCreating] = useState(false);
   const [exportInfo, setExportInfo] = useState<string | null>(null);
   const { data, error, loading, reload } = useCommand<{ items: NoteRow[] }>('knowledge.notes');
+  const tags = useCommand<{ items: Array<{ tag: string; n: number }> }>('knowledge.tags');
+  const [tagFilter, setTagFilter] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (!selected && data?.items.length) setSelected(data.items[0].noteId);
   }, [data, selected]);
+
+  const visibleNotes = (data?.items ?? []).filter((n) => !tagFilter || n.tags.includes(tagFilter));
 
   const exportVault = async () => {
     try {
@@ -49,8 +56,17 @@ export function KnowledgePage({ initialNote }: { initialNote?: string }) {
           <div className="card-pad" style={{ paddingTop: 4 }}>
             {loading && !data ? <Loading lines={5} /> : null}
             {!loading && !data?.items.length && !creating ? <Empty title="还没有笔记" hint="从一次研究项目或一条报道开始记录。" /> : null}
+            {tags.data?.items.length ? (
+              <div className="pill-row" style={{ marginBottom: 8 }}>
+                {tags.data.items.map((t) => (
+                  <button key={t.tag} className="btn sm" aria-pressed={tagFilter === t.tag} onClick={() => setTagFilter(tagFilter === t.tag ? undefined : t.tag)}>
+                    #{t.tag} · {t.n}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <div className="story-list">
-              {data?.items.map((n) => (
+              {visibleNotes.map((n) => (
                 <button
                   key={n.noteId}
                   className="story"
@@ -60,6 +76,7 @@ export function KnowledgePage({ initialNote }: { initialNote?: string }) {
                   <div className="story-title" style={{ fontSize: 15 }}>{n.title}</div>
                   <div className="story-meta">
                     <span>{timeAgo(n.updatedAt)}</span>
+                    {n.tags.map((t) => <span key={t} className="tiny" style={{ color: 'var(--accent)' }}>#{t}</span>)}
                     {n.projectTitle ? <><span>·</span><span>{n.projectTitle}</span></> : null}
                   </div>
                 </button>
@@ -94,6 +111,7 @@ function NoteLoader({ noteId, onSaved }: { noteId: string; onSaved: () => void }
 function NoteEditor({ note, onSaved }: { note: Note | null; onSaved: (id: string) => void }) {
   const [title, setTitle] = useState(note?.title ?? '');
   const [body, setBody] = useState(note?.bodyMd ?? '');
+  const [tagsText, setTagsText] = useState((note?.tags ?? []).join(', '));
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -101,7 +119,8 @@ function NoteEditor({ note, onSaved }: { note: Note | null; onSaved: (id: string
     if (!title.trim()) return;
     setSaving(true);
     try {
-      const result = await cmd<{ noteId: string }>('knowledge.saveNote', { noteId: note?.noteId, title, bodyMd: body });
+      const tags = tagsText.split(/[,，\s]+/).map((t) => t.replace(/^#/, '').trim()).filter(Boolean);
+      const result = await cmd<{ noteId: string }>('knowledge.saveNote', { noteId: note?.noteId, title, bodyMd: body, tags });
       setStatus(`已保存 · ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`);
       onSaved(result.noteId);
     } catch (e) {
@@ -114,13 +133,21 @@ function NoteEditor({ note, onSaved }: { note: Note | null; onSaved: (id: string
   return (
     <div className="card-pad stack" style={{ gap: 10 }}>
       <input className="input" placeholder="笔记标题" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <textarea className="input" rows={16} placeholder="用 Markdown 记录观察、证据与问题…" value={body} onChange={(e) => setBody(e.target.value)} />
+      <input className="input" placeholder="标签，用逗号分隔（例如：AAPL, 服务毛利）" value={tagsText} onChange={(e) => setTagsText(e.target.value)} />
+      <textarea className="input" rows={14} placeholder="用 Markdown 记录观察、证据与问题；[[另一条笔记标题]] 会建立反向链接。" value={body} onChange={(e) => setBody(e.target.value)} />
       <div className="row">
         <button className="btn primary" onClick={save} disabled={saving || !title.trim()}>{saving ? '保存中…' : '保存'}</button>
         {status ? <span className="tiny muted">{status}</span> : null}
         <span className="spacer" />
         {note ? <Badge>更新于 {timeAgo(note.updatedAt)}</Badge> : <Badge tone="accent">草稿</Badge>}
       </div>
+
+      {note && (note.links.length || note.backlinks.length) ? (
+        <div className="tiny muted" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+          {note.links.length ? <div>链接到：{note.links.map((l) => l.title).join('、')}</div> : null}
+          {note.backlinks.length ? <div>被引用：{note.backlinks.map((l) => l.title).join('、')}</div> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

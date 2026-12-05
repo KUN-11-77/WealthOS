@@ -12,10 +12,27 @@ export function timeAgo(iso: string | null | undefined): string {
 
 export function fmtDate(iso: string | null | undefined, opts: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' }): string {
   if (!iso) return '—';
+  // Date-only values are calendar dates from the filing/exchange, never local instants.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('zh-CN', { ...opts, timeZone: 'UTC' });
+  }
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return '—';
   const useDateTime = Boolean(opts.dateStyle || opts.timeStyle);
   return useDateTime ? new Date(ts).toLocaleString('zh-CN', opts) : new Date(ts).toLocaleDateString('zh-CN', opts);
+}
+
+/** Chart axes: render the UTC calendar day so "2026-12-04T00:00:00Z" never shows 12/03. */
+export function fmtDay(iso: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const [, m, d] = iso.split('-').map(Number);
+    return `${m}/${d}`;
+  }
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return '—';
+  const dt = new Date(ts);
+  return `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}`;
 }
 
 export function fmtNum(value: number | null | undefined, digits = 2): string {

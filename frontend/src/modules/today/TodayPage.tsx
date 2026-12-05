@@ -2,6 +2,8 @@ import { useCommand } from '../../shared/api/useCommand.ts';
 import type { TodayDigest } from '../../shared/api/types.ts';
 import { Badge, Card, CardHead, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
 import { fmtPct, fmtPrice, freshnessLabel, signClass, timeAgo } from '../../shared/format.ts';
+import { LeadVisual, StoryVisual } from '../../shared/design-system/visuals.tsx';
+import { Sparkline } from '../../shared/design-system/ui.tsx';
 
 const EVENT_LABEL: Record<string, string> = {
   earnings: '财报', mna: '并购', legal: '法律', regulation: '监管',
@@ -10,6 +12,7 @@ const EVENT_LABEL: Record<string, string> = {
 
 export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
   const { data, error, loading, reload } = useCommand<TodayDigest>('today.digest');
+  const watch = useCommand<{ items: Array<{ symbol: string; name: string; type: string; quote: { price: number; changePct: number | null; freshness: string; asOf: string } | null; spark: number[] }> }>('markets.watchlist');
   const alerts = useCommand<{ items: Array<{ alertId: string; symbol: string; direction: 'above' | 'below'; threshold: number; lastState: string | null; price: number | null }> }>(
     'markets.alerts',
   );
@@ -33,6 +36,21 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
       </div>
 
       {error ? <ErrorNote message={error.message} hint="本地核心服务可能在重启；稍后重试。" /> : null}
+
+      {watch.data?.items.length ? (
+        <div className="market-strip">
+          {watch.data.items.slice(0, 8).map((w) => (
+            <button key={w.symbol} className="market-chip" onClick={() => navigate(`#/research/${w.symbol}`)} title={w.name}>
+              <div className="row" style={{ justifyContent: 'space-between', gap: 6 }}>
+                <span style={{ fontWeight: 600, fontSize: 12 }}>{w.symbol}</span>
+                <span className={`num tiny ${signClass(w.quote?.changePct)}`}>{fmtPct(w.quote?.changePct)}</span>
+              </div>
+              <Sparkline values={w.spark.slice(-24)} width={112} height={22} />
+              <div className="num tiny muted">{fmtPrice(w.quote?.price)}</div>
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {loading && !data ? (
         <Card className="card-pad">
@@ -61,6 +79,12 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
                       <Badge tone="accent">编辑精选</Badge>
                       <span className="tiny faint">{data.headlines[0].reason}</span>
                     </div>
+                    <LeadVisual
+                      imageUrl={data.headlines[0].imageUrl}
+                      topic={data.headlines[0].topic}
+                      source={data.headlines[0].source}
+                      title={data.headlines[0].title}
+                    />
                     <h2>
                       <a href={data.headlines[0].url} target="_blank" rel="noreferrer">
                         {data.headlines[0].title}
@@ -85,7 +109,9 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
                 <div className="card-pad" style={{ paddingTop: 4, paddingBottom: 6 }}>
                   <div className="story-list">
                     {data.headlines.slice(1).map((h) => (
-                      <a key={h.articleId} className="story" href={h.url} target="_blank" rel="noreferrer">
+                      <a key={h.articleId} className="story" href={h.url} target="_blank" rel="noreferrer" style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                        <StoryVisual imageUrl={h.imageUrl} topic={h.topic} source={h.source} title={h.title} height={52} width={78} />
+                        <span style={{ minWidth: 0 }}>
                         <h3 className="story-title clamp-2">{h.title}</h3>
                         <div className="story-meta">
                           <span>{h.source}</span>
@@ -94,6 +120,7 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
                           <span>·</span>
                           <span className="faint">{h.reason}</span>
                         </div>
+                        </span>
                       </a>
                     ))}
                     {data.headlines.length === 1 ? <p className="small muted">没有更多经过整理的条目。</p> : null}

@@ -13,36 +13,54 @@ const MIME: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
   '.map': 'application/json',
 };
 
+const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'content-security-policy':
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+};
+
 function json(res: ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
+    ...SECURITY_HEADERS,
     'content-type': 'application/json; charset=utf-8',
     'content-length': Buffer.byteLength(payload),
     'cache-control': 'no-store',
-    'x-content-type-options': 'nosniff',
   });
   res.end(payload);
 }
 
+class BodyTooLarge extends Error {}
+
 function readBody(req: IncomingMessage, limit = 1_000_000): Promise<string> {
   return new Promise((resolvePromise, reject) => {
     let size = 0;
+    let overflow = false;
     const chunks: Buffer[] = [];
     req.on('data', (chunk: Buffer) => {
+      if (overflow) return;
       size += chunk.length;
       if (size > limit) {
-        reject(new CommandFailure('VALIDATION', 'Request body too large'));
-        req.destroy();
+        overflow = true;
+        // Keep draining instead of destroying the socket, so the client gets a real 413
+        // rather than a connection reset.
+        chunks.length = 0;
+        reject(new BodyTooLarge('Request body too large'));
         return;
       }
       chunks.push(chunk);
     });
-    req.on('end', () => resolvePromise(Buffer.concat(chunks).toString('utf8')));
+    req.on('end', () => {
+      if (!overflow) resolvePromise(Buffer.concat(chunks).toString('utf8'));
+    });
     req.on('error', reject);
   });
 }
@@ -51,10 +69,17 @@ export function createCoreServer(db: Db, opts: { staticDir?: string } = {}) {
   const staticDir = opts.staticDir ?? resolve(process.cwd(), 'frontend', 'dist');
 
   return createServer(async (req, res) => {
-    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     const host = (req.headers.host ?? '').split(':')[0];
-    if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) {
+    if (!['127.0.0.1', 'localhost', '[::1]', ''].includes(host)) {
       json(res, 403, { ok: false, error: { code: 'UNAUTHORIZED', message: 'Local-only service: unexpected Host header' } });
+      return;
+    }
+
+    let url: URL;
+    try {
+      url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    } catch {
+      json(res, 400, { ok: false, error: { code: 'VALIDATION', message: 'Malformed request URL' } });
       return;
     }
 
@@ -91,6 +116,10 @@ export function createCoreServer(db: Db, opts: { staticDir?: string } = {}) {
         }
         json(res, 200, { ok: true, data });
       } catch (error) {
+        if (error instanceof BodyTooLarge) {
+          json(res, 413, { ok: false, error: { code: 'VALIDATION', message: 'Request body too large (limit 1 MB)' } });
+          return;
+        }
         if (error instanceof CommandFailure) {
           json(res, error.code === 'NOT_FOUND' ? 404 : 400, { ok: false, error: { code: error.code, message: error.message, details: error.details } });
           return;
@@ -101,21 +130,54 @@ export function createCoreServer(db: Db, opts: { staticDir?: string } = {}) {
       return;
     }
 
-    // Static hosting for the built frontend (SPA fallback).
+    // Unknown API surface must not fall through to the SPA shell.
+    if (url.pathname.startsWith('/api/')) {
+      json(res, 404, { ok: false, error: { code: 'NOT_FOUND', message: `Unknown endpoint: ${url.pathname}` } });
+      return;
+    }
+
     if (req.method === 'GET' || req.method === 'HEAD') {
-      const relative = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
+      let decoded: string;
+      try {
+        decoded = decodeURIComponent(url.pathname);
+      } catch {
+        json(res, 400, { ok: false, error: { code: 'VALIDATION', message: 'Malformed URL encoding' } });
+        return;
+      }
+      if (decoded.split('/').includes('..')) {
+        json(res, 400, { ok: false, error: { code: 'VALIDATION', message: 'Path traversal is not allowed' } });
+        return;
+      }
+      const relative = normalize(decoded).replace(/^(\.\.[/\\])+/, '');
       let filePath = join(staticDir, relative);
       if (!filePath.startsWith(staticDir)) {
         json(res, 403, { ok: false, error: { code: 'UNAUTHORIZED', message: 'Path outside static root' } });
         return;
       }
-      if (!existsSync(filePath) || statSync(filePath).isDirectory()) filePath = join(staticDir, 'index.html');
+      const isMiss = !existsSync(filePath) || statSync(filePath).isDirectory();
+      // Only extension-less routes get the SPA shell; a missing .sqlite/.json must 404.
+      if (isMiss) {
+        if (extname(relative)) {
+          json(res, 404, { ok: false, error: { code: 'NOT_FOUND', message: `No such file: ${relative}` } });
+          return;
+        }
+        filePath = join(staticDir, 'index.html');
+      }
       if (!existsSync(filePath)) {
-        res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
-        res.end('Frontend build not found. Run: pnpm --prefix frontend build\n');
+        res.writeHead(503, { ...SECURITY_HEADERS, 'content-type': 'text/plain; charset=utf-8' });
+        res.end('Frontend build not found. Run: node scripts/build-frontend.mjs\n');
         return;
       }
-      res.writeHead(200, { 'content-type': MIME[extname(filePath)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
+      const headers = {
+        ...SECURITY_HEADERS,
+        'content-type': MIME[extname(filePath)] ?? 'application/octet-stream',
+        'cache-control': 'no-cache',
+      };
+      res.writeHead(200, headers);
+      if (req.method === 'HEAD') {
+        res.end();
+        return;
+      }
       createReadStream(filePath).pipe(res);
       return;
     }

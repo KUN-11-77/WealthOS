@@ -34,7 +34,7 @@ export function isMaterial(title: string): boolean {
   return MATERIAL_TERMS.some((term) => lower.includes(term));
 }
 
-export type ClusterCandidate = { articleId: string; title: string; publishedAt: string | null };
+export type ClusterCandidate = { articleId: string; title: string; publishedAt: string | null; source?: string };
 
 export type Cluster = { seedArticleId: string; title: string; occurredAt: string; articleIds: string[] };
 
@@ -50,7 +50,7 @@ export function clusterArticles(
 ): Cluster[] {
   const threshold = opts.threshold ?? 0.34;
   const windowMs = (opts.windowHours ?? 48) * 3600_000;
-  const clusters: Array<Cluster & { tokens: Set<string> }> = [];
+  const clusters: Array<Cluster & { tokens: Set<string>; sources: Set<string> }> = [];
   const sorted = [...items].sort(
     (a, b) => Date.parse(b.publishedAt ?? '1970-01-01') - Date.parse(a.publishedAt ?? '1970-01-01'),
   );
@@ -61,9 +61,15 @@ export function clusterArticles(
     let placed = false;
     for (const cluster of clusters) {
       if (Math.abs(at - Date.parse(cluster.occurredAt)) > windowMs) continue;
-      if (jaccard(tokens, cluster.tokens) >= threshold) {
+      const similarity = jaccard(tokens, cluster.tokens);
+      const sameSource = Boolean(item.source) && cluster.sources.size === 1 && cluster.sources.has(item.source!);
+      // Same outlet publishing two different interviews ("The Banker" vs "The Asian Banker")
+      // is not one event; within one source only near-identical headlines may merge.
+      const needed = sameSource ? Math.max(threshold, 0.99) : threshold;
+      if (similarity >= needed) {
         cluster.articleIds.push(item.articleId);
         for (const t of tokens) cluster.tokens.add(t);
+        if (item.source) cluster.sources.add(item.source);
         placed = true;
         break;
       }
@@ -77,13 +83,14 @@ export function clusterArticles(
         occurredAt: item.publishedAt ?? new Date(at).toISOString(),
         articleIds: [item.articleId],
         tokens,
+        sources: new Set(item.source ? [item.source] : []),
       });
     }
   }
 
   return clusters
     .filter((c) => (opts.includeSingletons ? true : c.articleIds.length > 1))
-    .map(({ tokens: _tokens, ...rest }) => rest);
+    .map(({ tokens: _tokens, sources: _sources, ...rest }) => rest);
 }
 
 const TYPE_RULES: Array<[RegExp, string]> = [
@@ -93,9 +100,10 @@ const TYPE_RULES: Array<[RegExp, string]> = [
   [/\b(rate cut|rate hike|holds rates|raises rates|cuts rates|rate decision|fomc)\b/i, 'rates'],
   [/\b(ipo|buyback|dividend|offering|capital raise|share sale)\b/i, 'capital'],
   [/\b(earnings|quarterly results|results beat|revenue|eps|profit (fall|rise|jump|drop)|outlook cut|outlook raise)\b/i, 'earnings'],
-  [/\b(tariff|sanction|regulation|rule[s]?|ruling|court|bill|policy|guidance)\b/i, 'regulation'],
+  [/\b(tariff|sanction|regulation|rule[s]?|ruling|court|bill|policy|guidance|approv(e|es|al))\b/i, 'regulation'],
   [/\b(launch|unveil|product|chip|model|release|rollout)\b/i, 'product'],
-  [/\b(resign|step down|appoint|hire[sd]?|layoff|board|ceo (exit|depart|leave))\b/i, 'personnel'],
+  [/\b(resign|step down|appoint|hire[sd]?|layoff|ceo (exit|depart|leave))\b/i, 'personnel'],
+  [/\bboard\s+(approves|rejects|appoints|names|fires)\b/i, 'personnel'],
 ];
 
 export function classifyEvent(title: string): { type: string; importance: number } {

@@ -62,6 +62,7 @@ export type ArticleListItem = {
   saved: boolean;
   topic: string | null;
   readingMinutes: number | null;
+  imageUrl: string | null;
   eventId: string | null;
 };
 

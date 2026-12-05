@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { fmtDay } from '../format.ts';
 
 export function Badge({ children, tone }: { children: ReactNode; tone?: 'accent' | 'ok' | 'warn' | 'bad' }) {
   return <span className={`badge${tone ? ` ${tone}` : ''}`}>{children}</span>;
@@ -36,9 +37,12 @@ export function CardHead({ title, meta }: { title: string; meta?: ReactNode }) {
 export function Empty({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="glyph" aria-hidden>
-        ◌
-      </div>
+      <svg width="46" height="34" viewBox="0 0 46 34" fill="none" aria-hidden="true" style={{ marginBottom: 6 }}>
+        <rect x="1" y="6" width="44" height="27" rx="4" stroke="var(--line-strong)" strokeWidth="1.2" />
+        <path d="M8 20h9M8 25h14" stroke="var(--faint)" strokeWidth="1.2" strokeLinecap="round" />
+        <circle cx="33" cy="17" r="5.5" stroke="var(--faint)" strokeWidth="1.2" />
+        <path d="M37 21l4 4" stroke="var(--faint)" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
       <p style={{ margin: '8px 0 4px', color: 'var(--ink-soft)' }}>{title}</p>
       {hint ? <p className="small" style={{ margin: 0 }}>{hint}</p> : null}
       {action ? <div style={{ marginTop: 14 }}>{action}</div> : null}
@@ -173,15 +177,15 @@ export function PriceChart({
             top: `${(hover.y / height) * 100}%`,
           }}
         >
-          {new Date(points[hover.index].ts).toLocaleDateString('zh-CN')} · {points[hover.index].close.toFixed(2)}
+          {fmtDay(points[hover.index].ts)} · {points[hover.index].close.toFixed(2)}
         </div>
       ) : null}
       <div className="row tiny faint" style={{ justifyContent: 'space-between', marginTop: 6 }}>
-        <span>{new Date(points[0].ts).toLocaleDateString('zh-CN')}</span>
+        <span>{fmtDay(points[0].ts)}</span>
         <span className="num">
           {min.toFixed(2)} – {max.toFixed(2)}
         </span>
-        <span>{new Date(points[points.length - 1].ts).toLocaleDateString('zh-CN')}</span>
+        <span>{fmtDay(points[points.length - 1].ts)}</span>
       </div>
     </div>
   );
@@ -273,13 +277,86 @@ export function CandleChart({ bars, height = 320, label }: { bars: Candle[]; hei
       </svg>
       {hovered ? (
         <div className="chart-tip" style={{ left: '50%', top: 0 }}>
-          {new Date(hovered.ts).toLocaleDateString('zh-CN')} · O {hovered.open?.toFixed(2) ?? '—'} H {hovered.high?.toFixed(2) ?? '—'} L {hovered.low?.toFixed(2) ?? '—'} C {hovered.close.toFixed(2)}
+          {fmtDay(hovered.ts)} · O {hovered.open?.toFixed(2) ?? '—'} H {hovered.high?.toFixed(2) ?? '—'} L {hovered.low?.toFixed(2) ?? '—'} C {hovered.close.toFixed(2)}
         </div>
       ) : null}
       <div className="row tiny faint" style={{ justifyContent: 'space-between', marginTop: 4 }}>
-        <span>{new Date(bars[0].ts).toLocaleDateString('zh-CN')}</span>
+        <span>{fmtDay(bars[0].ts)}</span>
         <span className="num">{min.toFixed(2)} – {max.toFixed(2)} · 成交量在下</span>
-        <span>{new Date(bars[bars.length - 1].ts).toLocaleDateString('zh-CN')}</span>
+        <span>{fmtDay(bars[bars.length - 1].ts)}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Compact bar chart for statement series (periods run right-to-left like the tables). */
+export function MiniBars({
+  values,
+  labels,
+  height = 120,
+  format = (v: number) => v.toLocaleString('en-US'),
+}: {
+  values: Array<number | null>;
+  labels: string[];
+  height?: number;
+  format?: (v: number) => string;
+}) {
+  const max = Math.max(...values.map((v) => v ?? 0), 1);
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height }}>
+        {values.map((v, i) => (
+          <div key={labels[i] ?? i} style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4 }}>
+            <span className="tiny num faint">{v === null ? '—' : format(v)}</span>
+            <div
+              title={`${labels[i]}: ${v === null ? '—' : format(v)}`}
+              style={{
+                width: '100%',
+                height: v === null ? 2 : Math.max(2, (v / max) * (height - 24)),
+                background: v === null ? 'var(--line)' : 'var(--ink)',
+                opacity: v === null ? 1 : 0.82,
+                borderRadius: '2px 2px 0 0',
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+        {labels.map((l) => (
+          <span key={l} className="tiny faint" style={{ flex: 1, textAlign: 'center' }}>{l}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Compact line chart for ratios (percent). */
+export function MiniLine({ values, labels, height = 110, suffix = '%' }: { values: Array<number | null>; labels: string[]; height?: number; suffix?: string }) {
+  const points = values.map((v, i) => ({ v, i })).filter((p) => p.v !== null) as Array<{ v: number; i: number }>;
+  if (points.length < 2) return <Empty title="数据不足以绘制趋势" hint="至少需要两个期间。" />;
+  const min = Math.min(...points.map((p) => p.v));
+  const max = Math.max(...points.map((p) => p.v));
+  const span = max - min || 1;
+  const w = 300;
+  const x = (i: number) => 6 + (i / Math.max(values.length - 1, 1)) * (w - 12);
+  const y = (v: number) => 8 + (1 - (v - min) / span) * (height - 34);
+  const line = points.map((p) => `${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  return (
+    <div>
+      <svg viewBox={`0 0 ${w} ${height}`} style={{ width: '100%', height }} role="img" aria-label="比率趋势">
+        {[0, 0.5, 1].map((f, idx) => (
+          <line key={idx} x1="6" x2={w - 6} y1={y(min + span * f)} y2={y(min + span * f)} stroke="var(--line)" strokeDasharray={idx === 1 ? '2 4' : ''} />
+        ))}
+        <polyline points={line} fill="none" stroke="var(--accent)" strokeWidth="1.6" strokeLinejoin="round" />
+        {points.map((p) => (
+          <g key={p.i}>
+            <circle cx={x(p.i)} cy={y(p.v)} r="2.6" fill="var(--accent)" />
+            <text x={x(p.i)} y={y(p.v) - 7} textAnchor="middle" fontSize="8" fill="var(--muted)">{`${p.v.toFixed(1)}${suffix}`}</text>
+          </g>
+        ))}
+      </svg>
+      <div className="row tiny faint" style={{ justifyContent: 'space-between' }}>
+        {labels.map((l) => <span key={l}>{l}</span>)}
       </div>
     </div>
   );

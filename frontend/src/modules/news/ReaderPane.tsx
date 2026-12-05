@@ -4,6 +4,7 @@ import { useCommand } from '../../shared/api/useCommand.ts';
 import type { Article, ArticleListItem } from '../../shared/api/types.ts';
 import { Badge, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
 import { fmtDate, timeAgo } from '../../shared/format.ts';
+import { LeadVisual, StoryVisual } from '../../shared/design-system/visuals.tsx';
 
 export type ReaderContext = { articleId: string; onChanged: () => void };
 
@@ -72,6 +73,7 @@ export function ReaderPane({ articleId, onChanged }: ReaderContext) {
       <h2 className="serif" style={{ fontSize: 24, lineHeight: 1.25, margin: '10px 0 8px' }}>
         <a href={data.url} target="_blank" rel="noreferrer">{data.title}</a>
       </h2>
+      <LeadVisual imageUrl={data.imageUrl} topic={data.topic} source={data.source} title={data.title} />
 
       {data.summary ? (
         <p
@@ -145,19 +147,31 @@ export function StoryRow({ item, active, onClick }: { item: ArticleListItem; act
     <button
       className="story"
       onClick={onClick}
-      style={{ background: active ? 'var(--surface-2)' : undefined, borderRadius: 6, paddingLeft: 8, paddingRight: 8 }}
+      style={{
+        background: active ? 'var(--surface-2)' : undefined,
+        borderRadius: 6,
+        paddingLeft: 8,
+        paddingRight: 8,
+        display: 'flex',
+        gap: 12,
+        alignItems: 'flex-start',
+        textAlign: 'left',
+      }}
     >
-      <div className="row wrap" style={{ gap: 6 }}>
-        {!item.read ? <span className="badge accent" style={{ padding: '0 5px' }}>新</span> : null}
-        {item.saved ? <span className="tiny" style={{ color: 'var(--warning)' }}>◷</span> : null}
-        {item.starred ? <span style={{ color: 'var(--warning)' }}>★</span> : null}
-        <span className="tiny faint">{item.source}</span>
-        <span className="tiny faint">·</span>
-        <span className="tiny faint">{timeAgo(item.publishedAt)}</span>
-        {item.topic ? <><span className="tiny faint">·</span><span className="tiny faint">{item.topic}</span></> : null}
-      </div>
-      <h3 className="story-title clamp-2" style={{ marginTop: 3 }}>{item.title}</h3>
-      {item.summary ? <p className="summary clamp-2">{item.summary}</p> : null}
+      <StoryVisual imageUrl={item.imageUrl} topic={item.topic} source={item.source} title={item.title} height={56} width={84} showLabel />
+      <span style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span className="row wrap" style={{ gap: 6 }}>
+          {!item.read ? <span className="badge accent" style={{ padding: '0 5px' }}>新</span> : null}
+          {item.saved ? <span className="tiny" style={{ color: 'var(--warning)' }}>◷</span> : null}
+          {item.starred ? <span style={{ color: 'var(--warning)' }}>★</span> : null}
+          <span className="tiny faint">{item.source}</span>
+          <span className="tiny faint">·</span>
+          <span className="tiny faint">{timeAgo(item.publishedAt)}</span>
+          {item.topic ? <><span className="tiny faint">·</span><span className="tiny faint">{item.topic}</span></> : null}
+        </span>
+        <span className="story-title clamp-2" style={{ marginTop: 2 }}>{item.title}</span>
+        {item.summary ? <span className="summary clamp-2">{item.summary}</span> : null}
+      </span>
     </button>
   );
 }

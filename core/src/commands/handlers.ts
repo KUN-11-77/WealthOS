@@ -43,7 +43,7 @@ import {
   renderMemo,
   saveThesis,
 } from '../services/research.ts';
-import { exportVault, getNote, listNotes, saveNote } from '../services/knowledge.ts';
+import { exportVault, getNote, listNotes, listTags, saveNote } from '../services/knowledge.ts';
 import { audit, listAudit } from '../infrastructure/audit.ts';
 
 export class CommandFailure extends Error {
@@ -156,7 +156,11 @@ export const handlers: Record<string, Handler> = {
 
   'markets.bars': (db, payload) => ({
     symbol: need(payload, 'symbol').toUpperCase(),
-    bars: getBars(db, need(payload, 'symbol').toUpperCase(), typeof payload.limit === 'number' ? payload.limit : 260),
+    bars: getBars(
+      db,
+      need(payload, 'symbol').toUpperCase(),
+      typeof payload.limit === 'number' ? Math.min(Math.max(Math.floor(payload.limit), 2), 1000) : 260,
+    ),
   }),
 
   'markets.macro': (db) => ({ items: getMacro(db) }),
@@ -305,6 +309,8 @@ export const handlers: Record<string, Handler> = {
 
   'knowledge.notes': (db) => ({ items: listNotes(db) }),
 
+  'knowledge.tags': (db) => ({ items: listTags(db) }),
+
   'knowledge.note': (db, payload) => {
     const note = getNote(db, need(payload, 'noteId'));
     if (!note) throw new CommandFailure('NOT_FOUND', 'Note not found');
@@ -317,6 +323,7 @@ export const handlers: Record<string, Handler> = {
       title: need(payload, 'title'),
       bodyMd: typeof payload.bodyMd === 'string' ? payload.bodyMd : '',
       projectId: typeof payload.projectId === 'string' ? payload.projectId : undefined,
+      tags: Array.isArray(payload.tags) ? (payload.tags as string[]) : undefined,
     });
     if (!result) throw new CommandFailure('NOT_FOUND', 'Note not found');
     audit(db, 'knowledge.saveNote', 'note', result.noteId, { new: !payload.noteId });

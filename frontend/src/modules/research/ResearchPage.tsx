@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { cmd } from '../../shared/api/client.ts';
 import { useCommand } from '../../shared/api/useCommand.ts';
-import { Badge, Card, CardHead, Empty, ErrorNote, Loading, PriceChart } from '../../shared/design-system/ui.tsx';
+import { Badge, Card, CardHead, Empty, ErrorNote, Loading, MiniBars, MiniLine, PriceChart } from '../../shared/design-system/ui.tsx';
 import { fmtCompact, fmtDate, fmtNum, fmtPct, fmtPrice, signClass, timeAgo } from '../../shared/format.ts';
 
 type Dossier = {
@@ -9,7 +9,7 @@ type Dossier = {
   quote: { price: number; changePct: number | null; asOf: string; freshness: string; marketStatus: string } | null;
   bars: Array<{ ts: string; close: number }>;
   filings: Array<{ filingId: string; formType: string; filedAt: string; period: string | null; url: string; description: string | null }>;
-  facts: Array<{ concept: string; label: string; unit: string; value: number; periodEnd: string; periodType: string; fy: number | null }>;
+  facts: Array<{ concept: string; label: string; unit: string; value: number; periodEnd: string; periodType: string; fy: number | null; accession: string | null }>;
   articles: Array<{ articleId: string; title: string; source: string; publishedAt: string | null; url: string }>;
   projects: Array<{ projectId: string; title: string; status: string; evidenceCount: number }>;
   dataGaps: string[];
@@ -124,13 +124,19 @@ export function ResearchPage({ symbol = 'AAPL', navigate, initialTab }: { symbol
                 <div className="card-pad" style={{ paddingTop: 4 }}>
                   {data.facts.length ? (
                     <table className="data">
-                      <thead><tr><th>指标</th><th className="right">数值</th><th className="right">期间</th></tr></thead>
+                      <thead><tr><th>指标</th><th className="right">数值</th><th>单位</th><th className="right">期间</th><th className="right">来源</th></tr></thead>
                       <tbody>
                         {data.facts.slice(0, 10).map((f) => (
                           <tr key={f.concept + f.periodEnd}>
                             <td>{FACT_LABELS[f.concept] ?? f.label}</td>
                             <td className="right num">{f.unit === 'USD/shares' ? fmtNum(f.value) : fmtCompact(f.value)}</td>
+                            <td className="tiny faint">{f.unit === 'USD' ? 'USD' : 'USD/股'}</td>
                             <td className="right num faint">{f.periodEnd}</td>
+                            <td className="right">
+                              {f.accession ? (
+                                <a className="tiny" href={`https://www.sec.gov/Archives/edgar/data/${Number(data.company?.cik)}/${f.accession.replace(/-/g, '')}/`} target="_blank" rel="noreferrer">10-K ↗</a>
+                              ) : '—'}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -210,6 +216,13 @@ function StatementsView({ symbol }: { symbol: string }) {
   if (error) return <ErrorNote message={error.message} />;
   if (loading && !data) return <Card className="card-pad"><Loading lines={8} /></Card>;
   if (!data) return null;
+  if (!data.periods.length) {
+    return (
+      <Card>
+        <Empty title="还没有可用的财务报表数据" hint="运行一次 SEC 财务事实同步；未同步时不展示空白表格。" />
+      </Card>
+    );
+  }
 
   const fmt = (v: number | null, unit: string) => {
     if (v === null) return '—';
@@ -248,6 +261,28 @@ function StatementsView({ symbol }: { symbol: string }) {
           <button aria-pressed={periodType === 'Q'} onClick={() => setPeriodType('Q')}>季度</button>
         </div>
         <span className="tiny faint">口径：SEC XBRL 原始申报值，未做重述或调整；缺失期间显示 —。</span>
+      </div>
+
+      <div className="grid two" style={{ marginBottom: 14 }}>
+        <Card>
+          <CardHead title="收入趋势" meta={data.periods[data.periods.length - 1] + ' → ' + data.periods[0]} />
+          <div className="card-pad">
+            <MiniBars
+              values={[...(data.statements.income.find((l) => l.label === '收入')?.values ?? [])].reverse()}
+              labels={[...data.periods].reverse().map((p) => p.slice(0, 7))}
+              format={(v) => fmtCompact(v)}
+            />
+          </div>
+        </Card>
+        <Card>
+          <CardHead title="净利率与营业利润率" meta="由报表原始值计算" />
+          <div className="card-pad">
+            <MiniLine values={[...data.ratios].reverse().map((r) => r.netMargin)} labels={[...data.periods].reverse().map((p) => p.slice(0, 7))} />
+            <div className="tiny faint" style={{ marginTop: 4 }}>
+              营业利润率：{[...data.ratios].reverse().map((r) => (r.operatingMargin === null ? '—' : `${r.operatingMargin.toFixed(1)}%`)).join(' · ')}
+            </div>
+          </div>
+        </Card>
       </div>
 
       <Block title="利润表" lines={data.statements.income} />

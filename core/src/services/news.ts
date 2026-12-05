@@ -39,6 +39,7 @@ function toListItem(db: Db, r: Row): ArticleListItem {
     saved: Boolean(r.saved_at),
     topic: r.topic ? String(r.topic) : null,
     readingMinutes: r.reading_minutes === null || r.reading_minutes === undefined ? null : Number(r.reading_minutes),
+    imageUrl: r.image_url ? String(r.image_url) : null,
     eventId: event?.entity_id ?? null,
   };
 }
@@ -228,10 +229,11 @@ export function listEvents(db: Db, hours = 168, limit = 30) {
 export function independenceOf(articles: Array<{ title: string; source: string }>): { sourceCount: number; independentReports: number } {
   const sourceCount = new Set(articles.map((a) => a.source)).size;
   const clusters = clusterArticles(
-    articles.map((a, i) => ({ articleId: String(i), title: a.title, publishedAt: null })),
-    { threshold: 0.8, windowHours: 24 * 30, includeSingletons: true },
+    articles.map((a, i) => ({ articleId: String(i), title: a.title, publishedAt: null, source: a.source })),
+    { threshold: 0.5, windowHours: 24 * 30, includeSingletons: true },
   );
-  return { sourceCount, independentReports: clusters.length };
+  // Independent reports can never exceed the number of distinct outlets.
+  return { sourceCount, independentReports: Math.min(clusters.length, sourceCount) };
 }
 
 export function getEvent(db: Db, eventId: string) {

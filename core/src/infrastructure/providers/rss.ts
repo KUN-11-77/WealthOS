@@ -6,6 +6,7 @@ export type FeedItem = {
   publishedAt: string | null;
   summary: string | null;
   author: string | null;
+  imageUrl: string | null;
 };
 
 const ENTITIES: Record<string, string> = {
@@ -54,6 +55,17 @@ function atomLink(block: string): string | null {
   return null;
 }
 
+/** Feed-declared preview image; only http(s) URLs with an image-ish type are accepted. */
+function imageOf(block: string): string | null {
+  const media = block.match(/<media:(?:content|thumbnail)[^>]*url=["']([^"']+)["'][^>]*>/i);
+  if (media) return media[1];
+  const enclosure = block.match(/<enclosure[^>]*url=["']([^"']+)["'][^>]*type=["']image\//i);
+  if (enclosure) return enclosure[1];
+  const itunes = block.match(/<itunes:image[^>]*href=["']([^"']+)["']/i);
+  if (itunes) return itunes[1];
+  return null;
+}
+
 function toIso(value: string | null): string | null {
   if (!value) return null;
   const ms = Date.parse(value);
@@ -84,6 +96,7 @@ export function parseFeed(xml: string, baseUrl = ''): FeedItem[] {
       publishedAt: toIso(tag(block, ['pubDate', 'published', 'updated', 'dc:date'])),
       summary: summaryRaw ? stripHtml(summaryRaw).slice(0, 600) : null,
       author: tag(block, ['author', 'dc:creator']),
+      imageUrl: imageOf(block),
     });
   }
   return items;

@@ -84,3 +84,11 @@ test('entity: company tokens skip corporate suffixes', () => {
   assert.deepEqual(companyTokens('Alphabet Inc.'), ['alphabet']);
   assert.ok(matchEntities);
 });
+
+test('log redaction: tokens never reach the log line', async () => {
+  const { redact } = await import('../src/infrastructure/log.ts');
+  assert.equal(redact('key sk-abcdef123456 leaked'), 'key sk-*** leaked');
+  assert.equal(redact('Authorization: Bearer abc.def.ghi'), 'Authorization: Bearer ***');
+  assert.equal(redact('api_key=supersecret123'), 'api_key=***');
+  assert.equal(redact('nothing secret here'), 'nothing secret here');
+});

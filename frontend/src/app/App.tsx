@@ -8,15 +8,16 @@ import { ResearchPage } from '../modules/research/ResearchPage.tsx';
 import { KnowledgePage } from '../modules/knowledge/KnowledgePage.tsx';
 import { SettingsPage } from '../modules/settings/SettingsPage.tsx';
 import { useCommand } from '../shared/api/useCommand.ts';
+import { Icon, type IconName } from '../shared/design-system/icons.tsx';
 import type { SystemStatus } from '../shared/api/types.ts';
 
-const NAV = [
-  { key: 'today', label: '今日', glyph: '◉', hint: 'Daily brief' },
-  { key: 'news', label: '资讯', glyph: '☰', hint: 'News' },
-  { key: 'markets', label: '市场', glyph: '◭', hint: 'Markets' },
-  { key: 'research', label: '研究', glyph: '◇', hint: 'Research' },
-  { key: 'knowledge', label: '知识', glyph: '❖', hint: 'Knowledge' },
-  { key: 'settings', label: '设置', glyph: '⚙', hint: 'Settings' },
+const NAV: Array<{ key: string; label: string; icon: IconName }> = [
+  { key: 'today', label: '今日', icon: 'today' },
+  { key: 'news', label: '资讯', icon: 'news' },
+  { key: 'markets', label: '市场', icon: 'markets' },
+  { key: 'research', label: '研究', icon: 'research' },
+  { key: 'knowledge', label: '知识', icon: 'knowledge' },
+  { key: 'settings', label: '设置', icon: 'settings' },
 ];
 
 const TITLES: Record<string, string> = {
@@ -96,27 +97,32 @@ export function App() {
               key={item.key}
               className="nav-item"
               aria-current={section === item.key ? 'page' : undefined}
+              aria-label={item.label}
               onClick={() => navigate(`#/${item.key}`)}
             >
-              <span className="glyph" aria-hidden>{item.glyph}</span>
+              <Icon name={item.icon} size={15} className="glyph" />
               <span className="lbl">{item.label}</span>
             </button>
           ))}
           <div className="nav-label">系统</div>
-          <button className="nav-item" aria-current={section === 'settings' ? 'page' : undefined} onClick={() => navigate('#/settings')}>
-            <span className="glyph" aria-hidden>⚙</span>
+          <button className="nav-item" aria-current={section === 'settings' ? 'page' : undefined} aria-label="设置" onClick={() => navigate('#/settings')}>
+            <Icon name="settings" size={15} className="glyph" />
             <span className="lbl">设置</span>
           </button>
         </nav>
 
         <div className="rail-foot">
-          <button className="nav-item" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
-            <span className="glyph" aria-hidden>{theme === 'light' ? '◐' : '◑'}</span>
+          <button
+            className="nav-item"
+            aria-label={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
+            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+          >
+            <Icon name={theme === 'light' ? 'moon' : 'sun'} size={15} className="glyph" />
             <span className="lbl">{theme === 'light' ? '深色模式' : '浅色模式'}</span>
           </button>
           <div className="hint tiny faint row" style={{ gap: 6, padding: '0 10px' }}>
             <span className={`status-dot ${sourcesOk === sourcesTotal && sourcesTotal > 0 ? '' : sourcesTotal === 0 ? 'warn' : 'warn'}`} />
-            <span>{sourcesTotal ? `来源 ${sourcesOk}/${sourcesTotal} 正常` : '来源未初始化'}</span>
+            <span>{sourcesTotal ? `来源 ${sourcesOk}/${sourcesTotal} 已连接` : '来源未初始化'}</span>
           </div>
         </div>
       </aside>
@@ -131,8 +137,8 @@ export function App() {
           </div>
           <div className="topbar-actions">
             <button className="btn ghost sm" onClick={() => setPaletteOpen(true)} aria-label="打开命令面板">
+              <Icon name="search" size={13} />
               <span className="kbd">⌘K</span>
-              <span className="small">搜索</span>
             </button>
             <button className="btn sm" onClick={() => status.reload()}>状态</button>
           </div>

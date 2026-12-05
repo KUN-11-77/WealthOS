@@ -12,7 +12,7 @@
 | SQLite Schema、迁移、日志、凭据存储 | 已实现 | `migrations/001..003`，`migrate()` 幂等测试；日志正则脱敏 `infrastructure/log.ts`；凭据不入库（ADR-003） |
 | Provider Registry 与统一数据合同 | 已实现 | `providers/sources` 表 + `seedReferenceData`；`contracts/types.ts` 前后端共用 |
 | Entity Engine：Company / Instrument 身份映射 | 已实现 | `domain/entity.ts`，内部 ID + CIK/ticker 映射；测试 `entity: company tokens…` |
-| 一家公司纵向切片：披露 → 新闻 → 行情 → 研究 → 笔记 | 已实现 | AAPL：120 条申报、68 条财务事实、报道自动关联、日线、项目 `pr-aapl`、Memo 导出 |
+| 一家公司纵向切片：披露 → 新闻 → 行情 → 研究 → 笔记 | 已实现 | AAPL：120 条申报、数千条财务事实（全 6 家公司共 2,629 条）、日线、项目 `pr-aapl`、Memo 导出；相关报道仅在标题/摘要提到公司时关联（AAPL 近期无提及，界面显示 0 并说明） |
 | 统一实体服务：同一公司跨模块一致 | 已实现 | 所有模块按 `company_id` / `symbol` 解析，`research.dossier` 与 `markets` 共用 `getCompanyBySymbol` |
 | SEC 数据接入：原始披露可定位 | 已实现 | `filings.url` 直连 `sec.gov/Archives/...`；`financial_facts.accession` 可追溯 |
 | 行情接入：真实/延迟状态明确、无模拟数据 | 已实现 | 8 个标的报价 + 2080 根日线；`freshness=delayed`、`delay_minutes=15`、`marketStatus=closed`；无数据时显示“无报价” |
@@ -71,11 +71,12 @@
 | 要求 | 状态 | 证据 |
 | --- | --- | --- |
 | 仅本机监听 + Host 校验 | 已实现 | `server.ts`（127.0.0.1 + Host 白名单） |
-| 日志脱敏 | 已实现 | `redact()`；单测覆盖于 `log.ts` 调用路径（未单独断言） |
-| 自动化测试 | 已实现 | 30 项，`node --test core/tests/*.test.ts`，全部通过，无需网络 |
+| 日志脱敏 | 已实现 | `redact()`，测试 `log redaction: tokens never reach the log line` |
+| 自动化测试 | 已实现 | 37 项（含 HTTP 硬化与日志脱敏），`node --test core/tests/*.test.ts`，全部通过，无需网络 |
 | 操作审计 | 已实现 | `audit_events` + `system.audit`；笔记、提醒、订阅、高亮、导出均记录 |
 | 定时刷新（OS Worker 语义） | 已实现 | `scheduler.ts` 按来源 `refresh_secs` 到期运行，设置页可见下次到期时间 |
 | 全文检索 | 已实现 | FTS5（文章 + 笔记，触发器同步），命令面板返回片段 |
+| 请求边界 | 已实现 | 畸形 URL 400、超大 body 413、未知 API 404、路径穿越 400、CSP/X-Frame-Options |
 | 打包与签名、更新机制 | 未实现 | 见 ADR-001 |
 | Windows 构建与运行 | 未实现 | 仅在 macOS 验证 |
 | 无障碍（键盘、对比度） | 部分 | 键盘可达、焦点样式、状态以文字表达；未做屏幕阅读器与对比度实测 |

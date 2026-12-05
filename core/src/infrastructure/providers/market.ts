@@ -25,9 +25,9 @@ const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
 };
 
-export function normalizeAsOf(raw: string): string {
+export function normalizeAsOf(raw: string): string | null {
   const text = raw.trim();
-  if (!text) return new Date().toISOString();
+  if (!text) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
   // "Dec 4, 2026" — a calendar date with no clock time; never shift it across time zones.
   const named = text.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})$/);
@@ -38,7 +38,7 @@ export function normalizeAsOf(raw: string): string {
   const numeric = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (numeric) return `${numeric[3]}-${numeric[1].padStart(2, '0')}-${numeric[2].padStart(2, '0')}`;
   const ms = Date.parse(text);
-  if (Number.isNaN(ms)) return new Date().toISOString();
+  if (Number.isNaN(ms)) return null;
   const hasClock = /\d:\d{2}/.test(text);
   return hasClock ? new Date(ms).toISOString() : new Date(ms).toISOString().slice(0, 10);
 }
@@ -87,6 +87,8 @@ async function fetchNasdaqQuoteAs(symbol: string, assetclass: string): Promise<M
             : rawStatus.includes('closed')
               ? 'closed'
               : 'unknown';
+    const asOf = normalizeAsOf(String(primary?.lastTradeTimestamp ?? ''));
+    if (!asOf) return null;
     const netChange = num(primary?.netChange);
     const pct = num(String(primary?.percentageChange ?? '').replace('%', ''));
     return {
@@ -96,7 +98,7 @@ async function fetchNasdaqQuoteAs(symbol: string, assetclass: string): Promise<M
       changePct: pct,
       prevClose: netChange !== null ? Number((price - netChange).toFixed(4)) : null,
       volume: num(d?.summaryData?.ShareVolume?.value ?? d?.volume),
-      asOf: normalizeAsOf(String(primary?.lastTradeTimestamp ?? '')),
+      asOf,
       freshness: primary?.isRealTime ? 'realtime' : 'delayed',
       marketStatus,
       delayMinutes: primary?.isRealTime ? 0 : 15,

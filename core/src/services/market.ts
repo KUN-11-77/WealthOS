@@ -15,6 +15,12 @@ export function getQuote(db: Db, symbol: string): Quote | null {
     )
     .get(symbol) as Record<string, unknown> | undefined;
   if (!row) return null;
+  const asOf = String(row.ts);
+  const parsed = Date.parse(asOf.length === 10 ? `${asOf}T00:00:00Z` : asOf);
+  const ageHours = Number.isNaN(parsed) ? Infinity : (Date.now() - parsed) / 3_600_000;
+  const declared = String(row.freshness) as Quote['freshness'];
+  // A quote that is no longer being refreshed must not keep claiming "delayed".
+  const freshness: Quote['freshness'] = declared !== 'realtime' && ageHours > 72 ? 'stale' : declared;
   return {
     symbol: String(row.symbol),
     price: Number(row.price),
@@ -22,10 +28,10 @@ export function getQuote(db: Db, symbol: string): Quote | null {
     changePct: row.change_pct === null ? null : Number(row.change_pct),
     prevClose: row.prev_close === null ? null : Number(row.prev_close),
     volume: row.volume === null ? null : Number(row.volume),
-    asOf: String(row.ts),
+    asOf,
     marketStatus: String(row.market_status) as Quote['marketStatus'],
     delayMinutes: Number(row.delay_minutes),
-    freshness: String(row.freshness) as Quote['freshness'],
+    freshness,
     source: String(row.source ?? 'unknown'),
   };
 }

@@ -8,7 +8,7 @@ export type Dossier = {
   quote: ReturnType<typeof getQuote>;
   bars: ReturnType<typeof getBars>;
   filings: Array<{ filingId: string; formType: string; filedAt: string; period: string | null; url: string; description: string | null }>;
-  facts: Array<{ concept: string; label: string; unit: string; value: number; periodEnd: string; periodType: string; fy: number | null }>;
+  facts: Array<{ concept: string; label: string; unit: string; value: number; periodEnd: string; periodType: string; fy: number | null; accession: string | null }>;
   articles: ArticleListItem[];
   projects: Array<{ projectId: string; title: string; status: string; evidenceCount: number }>;
   dataGaps: string[];
@@ -26,7 +26,7 @@ export function getDossier(db: Db, symbol: string): Dossier | null {
   // Latest annual value per concept (prefer 10-K frames).
   const factRows = db
     .prepare(
-      `SELECT concept, label, unit, value, period_end, period_type, fy FROM financial_facts
+      `SELECT concept, label, unit, value, period_end, period_type, fy, accession FROM financial_facts
        WHERE company_id = ? AND period_type = 'FY' ORDER BY concept, period_end DESC`,
     )
     .all(company.companyId) as Array<Record<string, unknown>>;
@@ -52,6 +52,7 @@ export function getDossier(db: Db, symbol: string): Dossier | null {
       periodEnd: String(f.period_end),
       periodType: String(f.period_type),
       fy: f.fy === null ? null : Number(f.fy),
+      accession: f.accession ? String(f.accession) : null,
     });
   }
 
@@ -236,14 +237,31 @@ export function renderMemo(db: Db, projectId: string): string | null {
   renderList('Context', context);
 
   if (project.company) {
-    const facts = db
-      .prepare("SELECT label, value, unit, period_end FROM financial_facts WHERE company_id = ? AND period_type = 'FY' ORDER BY period_end DESC LIMIT 12")
+    // Memo tables must show one coherent period: latest FY only, one row per concept.
+    const allFacts = db
+      .prepare(
+        `SELECT concept, label, unit, value, period_end, accession FROM financial_facts
+         WHERE company_id = ? AND period_type = 'FY' ORDER BY period_end DESC`,
+      )
       .all(project.company.companyId) as Array<Record<string, unknown>>;
+    const latestPeriod = allFacts.length ? String(allFacts[0].period_end) : '';
+    const byConcept = new Map<string, Record<string, unknown>>();
+    for (const f of allFacts) {
+      if (String(f.period_end) !== latestPeriod) continue;
+      if (!byConcept.has(String(f.concept))) byConcept.set(String(f.concept), f);
+    }
+    const facts = [...byConcept.values()];
     if (facts.length) {
-      lines.push('\n## Financial facts (latest annual, SEC XBRL)');
-      lines.push('\n| Metric | Value | Period |\n| --- | ---: | --- |');
+      lines.push(`\n## Financial facts (FY ${latestPeriod}, SEC XBRL)`);
+      lines.push('\n| Metric | Value | Unit | Period | Source |\n| --- | ---: | --- | --- | --- |');
       for (const f of facts) {
-        lines.push(`| ${String(f.label)} | ${Number(f.value).toLocaleString('en-US')} ${String(f.unit)} | ${String(f.period_end)} |`);
+        const accession = f.accession ? String(f.accession).replace(/-/g, '') : '';
+        const link = accession
+          ? `[${String(f.accession)}](https://www.sec.gov/Archives/edgar/data/${Number(project.company.cik)}/${accession}/)`
+          : '—';
+        lines.push(
+          `| ${String(f.label)} | ${Number(f.value).toLocaleString('en-US')} | ${String(f.unit)} | ${String(f.period_end)} | ${link} |`,
+        );
       }
     }
     const filings = db

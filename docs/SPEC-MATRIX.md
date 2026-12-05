@@ -24,7 +24,7 @@
 | 09.3 财务标准化 | 口径、期间、单位 | 已实现 | XBRL 概念 + 锚定期间 + 过期口径剔除 + 单位标注；缺数显示 — |
 | 09.4 估值 | DCF/Comps/敏感性 | 部分 | DCF（确定性、可复算、敏感性 3×3、输入来自最新年报）；Comps/Scenario 未实现 |
 | 09.5 Red Team | 反证与失效条件 | 部分 | 覆盖率检查清单（Thesis/失效条件/支撑/反证/原始材料/Memo）；非生成式 |
-| 10 Knowledge | 笔记、导出、Vault 所有权 | 部分 | Markdown 笔记、Memo、时间戳导出；标签/反向链接未实现 |
+| 10 Knowledge | 笔记、导出、Vault 所有权 | 部分 | Markdown 笔记、标签、`[[wiki]]` 反向链接、Memo、带 frontmatter 的时间戳导出；图谱视图未实现 |
 | 11 Intelligence | Gateway、Prompt Registry、模型路由 | 未实现 | 刻意空缺（先建评测） |
 | 12 Data Platform | Provider Registry、同步、质量 | 已实现（基础） | registry + sync_jobs + 来源健康 + 定时刷新 |
 | 13 领域扩展 | 行业包、地区覆盖 | 未实现 | 仅美股/宏观 |

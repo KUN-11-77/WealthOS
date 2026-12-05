@@ -1,0 +1,48 @@
+# 独立 QA 报告与修复复核
+
+- 审计角色：独立 QA（与实现者分离，使用独立上下文）
+- 首次审计快照：2026-12-05 16:38，工作区含未提交改动，服务在 8765
+- 首次结论：**未达 L3**（约 55/100，L2），不建议发布
+- 修复后状态：见文末复核清单
+
+## 一、缺陷与处理
+
+| ID | 级别 | 现象（QA 证据） | 修复 | 复核方式 |
+| --- | --- | --- | --- | --- |
+| Q-01 | P0 | 交付物未冻结：脏工作区、HEAD 落后、服务从脏树启动 | 提交 `10c1b27` 起全部改动入库，打标签 `v1.0.0`，重建 dist 后重启 | `git status` 干净、`git describe` 指向 tag |
+| Q-02 | P1 | 畸形 URL 使进程退出（`/%E0%A4%A` → curl 52） | `server.ts` 对 `decodeURIComponent` 加 try/catch，返回 400 | `http: malformed percent-encoding…` |
+| Q-03 | P1 | 日期时区移位：NY 时区下 K 线起点 11/20、申报 12/2 | 日期型时间戳按 UTC/字面量渲染（`fmtDay`、`fmtDate`） | `TZ=America/New_York` 截图复核 |
+| Q-04 | P1 | Memo「latest annual」混入 FY2025、重复 EPS | 仅最新 FY、按 concept 去重、附单位与 accession 链接 | `research.memo` 输出 |
+| Q-05 | P1 | 事件误合并（The Banker / The Asian Banker）并产生虚假独立计数 | 同源合并阈值提高到 0.99；独立报道数 ≤ 来源数 | `news.event` 输出 |
+| Q-06 | P2 | Fed 批准被标“人事”；无实体文章丢失事件回链 | 类型规则重排（并购/法律/监管优先），事件关联对全部文章写入 | 事件列表 + `news.get` |
+| Q-07 | P2 | 财务事实表无单位、无来源；相关报道为 0 却被写成“自动关联” | 表增加单位与 10-K 链接；文档改为“被提及时关联”，并补测试 | 界面 + `entity` 测试 |
+| Q-08 | P2 | 1024px 下导航无可读名称；命令面板无焦点陷阱 | 导航按钮加 aria-label；面板实现 Tab 循环与关闭后焦点返回 | AX 抽查 + 键盘操作 |
+| Q-09 | P2 | 1.2MB body 直接断连；`limit:-5` 返回全部；`/api/cmd` GET 与 `/data/*.sqlite` 返回 200 首页 | 413 并保持连接；limit 夹到 [2,1000]；未知 API 与带扩展名缺失文件返回 404；新增 CSP/X-Frame-Options | `http.test.ts` 5 项 |
+| Q-10 | P2 | `stale` 从未赋值；空时间戳返回当前时间；兜底行情仍记 Nasdaq | 读取时按 72h 判定 stale；空/非法时间戳跳过；Yahoo/Stooq 写入各自来源 | `markets.quote` 输出、`sources` 表 |
+| Q-11 | P2 | 文档夸大（QA-REPORT 不存在、计数过期、脱敏无测试） | 本文件补齐；计数改为实测；新增日志脱敏测试 | `log redaction` 测试 |
+
+## 二、未修复 / 无法验证
+
+| 项 | 状态 | 原因 |
+| --- | --- | --- |
+| 桌面壳（Tauri/Rust） | 未完成 | 工具链安装中；ADR-001 已记录替代方案 |
+| Windows 构建与运行 | 未验证 | 无 Windows 环境 |
+| 长稳与断网守护测试 | 未做 | 需要长时间运行窗口 |
+| 屏幕阅读器逐项走查 | 部分 | 仅做 ARIA 与键盘抽查 |
+| 实时盘中行情 | 无法验证 | 审计时美股休市，仅有 EOD/延迟数据 |
+| AI 智能层 | 未实现 | 见 SPEC-MATRIX，需先建评测与引用校验 |
+
+## 三、修复后自检结果（实现方证据，待 QA 复核）
+
+| 检查 | 结果 |
+| --- | --- |
+| 测试 | `node --test core/tests/*.test.ts` → 37 项全部通过 |
+| 畸形 URL | `curl --path-as-is …/%E0%A4%A` → 400，进程存活 |
+| 超大 body | 1.2MB → 413，随后 `/api/health` 200 |
+| 未知 API | `GET /api/cmd` → 404 JSON |
+| 数据文件 | `GET /data/wealthos.sqlite` → 404 |
+| bars 夹取 | `limit:-5` → 2 条 |
+| 时区 | `TZ=America/New_York` 截图日期与申报日期一致 |
+| Memo | 单一 FY、无重复、含单位与 SEC 链接 |
+
+> 本文件由实现方根据 QA 报告整理；最终“可发布”判断需 QA 在冻结版本上复核后给出。

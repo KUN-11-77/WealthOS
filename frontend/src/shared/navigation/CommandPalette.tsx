@@ -23,13 +23,18 @@ export function CommandPalette({ open, onClose, navigate }: { open: boolean; onC
   const [results, setResults] = useState<SearchResult | null>(null);
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (open) {
+      restoreRef.current = document.activeElement as HTMLElement | null;
       setQuery('');
       setResults(null);
       setActive(0);
       setTimeout(() => inputRef.current?.focus(), 0);
+    } else {
+      restoreRef.current?.focus?.();
     }
   }, [open]);
 
@@ -84,6 +89,20 @@ export function CommandPalette({ open, onClose, navigate }: { open: boolean; onC
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') onClose();
+    if (event.key === 'Tab') {
+      // Keep keyboard focus inside the dialog (no aria-modal without a focus trap).
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>('input, button, [tabindex]:not([tabindex="-1"])');
+      if (!focusable || focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      }
+    }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setActive((a) => Math.min(a + 1, items.length - 1));
@@ -101,7 +120,7 @@ export function CommandPalette({ open, onClose, navigate }: { open: boolean; onC
   let index = -1;
   return (
     <div className="overlay" onMouseDown={onClose} role="presentation">
-      <div className="palette" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="命令面板">
+      <div className="palette" ref={dialogRef} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="命令面板">
         <input
           ref={inputRef}
           value={query}
