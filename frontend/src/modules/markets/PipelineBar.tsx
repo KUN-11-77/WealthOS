@@ -10,7 +10,7 @@ export type Pipeline = {
     overdue: boolean; nextDueAt: string | null;
   }>;
   jobs: Array<{ jobId: string; kind: string; startedAt: string; finishedAt: string | null; status: string; items: number; error: string | null }>;
-  summary: { total: number; ok: number; error: number; overdue: number };
+  summary: { total: number; ok: number; error: number; overdue: number; running: number; staleRunning: number };
 };
 
 /** Compact data-pipeline health strip: what refreshed, what failed, when next. */
@@ -55,7 +55,7 @@ export function PipelineBar({
         <Badge tone={data.summary.error ? 'warn' : 'ok'}>
           管道 {data.summary.ok}/{data.summary.total}
         </Badge>
-        <span className="tiny faint">逾期 {data.summary.overdue}</span>
+        <span className="tiny faint">逾期 {data.summary.overdue} · 运行中 {data.summary.running}{data.summary.staleRunning ? ` · 卡住 ${data.summary.staleRunning}` : ''}</span>
         <span className="tiny faint">
           上次同步 {lastJob ? `${lastJob.kind} · ${timeAgo(lastJob.startedAt)} · ${lastJob.items} 项` : '—'}
         </span>

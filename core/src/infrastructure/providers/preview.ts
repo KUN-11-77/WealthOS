@@ -28,7 +28,7 @@ export function extractOgImage(html: string, baseUrl: string): string | null {
 
 export async function fetchPreviewImage(url: string): Promise<string | null> {
   try {
-    const html = await fetchText(url, { timeoutMs: 8_000, headers: { accept: 'text/html' } });
+    const html = await fetchText(url, { timeoutMs: 6_000, headers: { accept: 'text/html' } });
     return extractOgImage(html, url);
   } catch {
     return null;

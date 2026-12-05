@@ -9,7 +9,7 @@ const port = Number(process.env.WEALTHOS_PORT ?? 8787);
 const host = '127.0.0.1';
 
 const db = openDb();
-const stale = markStaleJobs(db, 10);
+const stale = markStaleJobs(db, 5);
 if (stale) log('warn', 'sync.stale_jobs_marked', { count: stale });
 const server = createCoreServer(db);
 

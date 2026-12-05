@@ -388,15 +388,20 @@ export const handlers: Record<string, Handler> = {
   'research.case.evidence': (db, payload) => {
     const stance = String(payload.stance ?? 'context');
     if (!['support', 'counter', 'context'].includes(stance)) throw new CommandFailure('VALIDATION', 'stance must be support|counter|context');
-    const result = addCaseEvidence(db, need(payload, 'caseId'), {
-      kind: need(payload, 'kind'),
-      label: need(payload, 'label'),
-      stance: stance as 'support' | 'counter' | 'context',
-      refId: typeof payload.refId === 'string' ? payload.refId : undefined,
-      url: typeof payload.url === 'string' ? payload.url : undefined,
-      excerpt: typeof payload.excerpt === 'string' ? payload.excerpt : undefined,
-      hypothesisId: typeof payload.hypothesisId === 'string' ? payload.hypothesisId : undefined,
-    });
+    let result;
+    try {
+      result = addCaseEvidence(db, need(payload, 'caseId'), {
+        kind: need(payload, 'kind'),
+        label: need(payload, 'label'),
+        stance: stance as 'support' | 'counter' | 'context',
+        refId: typeof payload.refId === 'string' ? payload.refId : undefined,
+        url: typeof payload.url === 'string' ? payload.url : undefined,
+        excerpt: typeof payload.excerpt === 'string' ? payload.excerpt : undefined,
+        hypothesisId: typeof payload.hypothesisId === 'string' ? payload.hypothesisId : undefined,
+      });
+    } catch (error) {
+      throw new CommandFailure('VALIDATION', (error as Error).message);
+    }
     if (!result) throw new CommandFailure('NOT_FOUND', 'Case not found');
     audit(db, 'research.case.evidence', 'evidence', result.evidenceId, { caseId: payload.caseId, stance });
     return result;

@@ -129,12 +129,19 @@ export async function backfillPreviews(db: Db, sourceId?: string, limit = 20): P
 
 export async function syncNews(db: Db): Promise<SyncResult> {
   const jobId = startJob(db, 'news', 'p-rss');
+  const budgetMs = Number(process.env.WEALTHOS_NEWS_BUDGET_MS ?? 120_000);
+  const startedAt = Date.now();
+  let previewsLeft = 12;
   const sources = db
     .prepare("SELECT source_id, name, url, kind, enabled, provider_id FROM sources WHERE kind = 'rss' AND enabled = 1")
     .all() as SourceRow[];
   let items = 0;
   const failures: string[] = [];
   for (const source of sources) {
+    if (Date.now() - startedAt > budgetMs) {
+      failures.push('news budget exhausted');
+      break;
+    }
     try {
       const xml = await fetchText(source.url, { timeoutMs: 12_000 });
       const feed = parseFeed(xml, source.url);
@@ -160,8 +167,10 @@ export async function syncNews(db: Db): Promise<SyncResult> {
       const sourceRow = db.prepare('SELECT preview_fetch FROM sources WHERE source_id = ?').get(source.source_id) as
         | { preview_fetch: number }
         | undefined;
-      if (sourceRow?.preview_fetch) {
-        await backfillPreviews(db, source.source_id, 8);
+      if (sourceRow?.preview_fetch && previewsLeft > 0) {
+        const spend = Math.min(6, previewsLeft);
+        await backfillPreviews(db, source.source_id, spend);
+        previewsLeft -= spend;
       }
       touchSource(db, source.source_id, 'ok');
       log('info', 'sync.news.source', { source: source.name, fetched: feed.length, inserted });
@@ -416,7 +425,7 @@ export async function runSync(db: Db, kinds: SyncKind[]): Promise<SyncResult[]> 
 }
 
 async function runSyncInner(db: Db, kinds: SyncKind[]): Promise<SyncResult[]> {
-  markStaleJobs(db);
+  markStaleJobs(db, 5);
   const results: SyncResult[] = [];
   for (const kind of kinds) {
     try {

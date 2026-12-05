@@ -451,6 +451,12 @@ export function getPipeline(db: Db, limit = 8) {
     };
   });
 
+  const running = (db
+    .prepare("SELECT COUNT(*) AS n FROM sync_jobs WHERE status = 'running' AND datetime(started_at) >= datetime('now','-10 minutes')")
+    .get() as { n: number }).n;
+  const staleRunning = (db
+    .prepare("SELECT COUNT(*) AS n FROM sync_jobs WHERE status = 'running' AND datetime(started_at) < datetime('now','-10 minutes')")
+    .get() as { n: number }).n;
   const jobs = db.prepare('SELECT job_id, kind, started_at, finished_at, status, items, error_msg FROM sync_jobs ORDER BY started_at DESC LIMIT ?').all(limit) as Array<Record<string, unknown>>;
   return {
     sources: rows,
@@ -468,6 +474,8 @@ export function getPipeline(db: Db, limit = 8) {
       ok: rows.filter((r) => r.lastStatus === 'ok').length,
       error: rows.filter((r) => r.lastStatus === 'error').length,
       overdue: rows.filter((r) => r.overdue).length,
+      running,
+      staleRunning,
     },
   };
 }
