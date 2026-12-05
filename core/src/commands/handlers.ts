@@ -90,6 +90,26 @@ export const handlers: Record<string, Handler> = {
 
   'today.digest': (db) => buildToday(db),
 
+  'kb.search': (db, payload) => {
+    const q = need(payload, 'q');
+    const limit = typeof payload.limit === 'number' ? Math.min(Math.max(payload.limit, 1), 10) : 5;
+    try {
+      const rows = db.prepare(
+        `SELECT f.section_id, f.title, s.book_id, s.slug, s.chapter,
+                snippet(kb_fts, 2, '…', '…', '…', 14) AS snippet
+         FROM kb_fts f JOIN kb_sections s ON s.section_id = f.section_id
+         WHERE kb_fts MATCH ? LIMIT ?`,
+      ).all(q, limit) as Array<Record<string, unknown>>;
+      return { items: rows.map((r) => ({ ...r, url: `https://openstax.org/books/${String(r.book_id)}/pages/${String(r.slug)}` })) };
+    } catch {
+      const rows = db.prepare(
+        `SELECT section_id, book_id, slug, chapter, title, substr(text,1,240) AS snippet
+         FROM kb_sections WHERE text LIKE ? LIMIT ?`,
+      ).all(`%${q}%`, limit) as Array<Record<string, unknown>>;
+      return { items: rows.map((r) => ({ ...r, url: `https://openstax.org/books/${String(r.book_id)}/pages/${String(r.slug)}` })) };
+    }
+  },
+
   'paper.today': (db) => getPaper(db),
 
   'curriculum.tree': (db) => ({ modules: curriculumTree(db) }),
