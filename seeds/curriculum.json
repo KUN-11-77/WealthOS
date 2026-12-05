@@ -89,7 +89,8 @@
         "忽略退货与折扣对收入的影响"
       ],
       "formula": "收入 = 单价 × 数量 − 折扣 − 退货",
-      "en": "revenue recognition"
+      "en": "revenue recognition",
+      "level": 1
     },
     {
       "id": "c-accrual",
@@ -114,7 +115,8 @@
         "忽视应收账款增速快于收入"
       ],
       "formula": "经营现金流 ≈ 净利润 + 折旧摊销 − 营运资本增加",
-      "en": "accrual accounting"
+      "en": "accrual accounting",
+      "level": 1
     },
     {
       "id": "c-oplev",
@@ -138,7 +140,8 @@
         "忽略固定成本对下行周期的放大"
       ],
       "formula": "经营杠杆 = 边际贡献 / 营业利润",
-      "en": "operating leverage"
+      "en": "operating leverage",
+      "level": 2
     },
     {
       "id": "c-fcf",
@@ -163,7 +166,8 @@
         "忽略营运资本占用"
       ],
       "formula": "FCF = 经营现金流 − 资本开支",
-      "en": "free cash flow"
+      "en": "free cash flow",
+      "level": 3
     },
     {
       "id": "c-tvm",
@@ -187,7 +191,8 @@
         "用同一个折现率比较不同风险资产"
       ],
       "formula": "PV = CF / (1+r)^n",
-      "en": "time value of money"
+      "en": "time value of money",
+      "level": 3
     },
     {
       "id": "c-expect",
@@ -211,7 +216,8 @@
         "把事后解释当成事前预测"
       ],
       "formula": "股价变动 ≈ 实际 − 预期",
-      "en": "earnings expectations"
+      "en": "earnings expectations",
+      "level": 3
     },
     {
       "id": "c-curve",
@@ -235,7 +241,8 @@
         "把倒挂当精确择时工具"
       ],
       "formula": "长端利率 ≈ 预期短端利率 + 期限溢价",
-      "en": "yield curve"
+      "en": "yield curve",
+      "level": 4
     },
     {
       "id": "c-credit",
@@ -259,7 +266,8 @@
         "把流动性危机当成偿付能力危机"
       ],
       "formula": "杠杆 = 资产 / 权益",
-      "en": "credit cycle"
+      "en": "credit cycle",
+      "level": 4
     },
     {
       "id": "c-fiveforces",
@@ -283,7 +291,8 @@
         "把五力当静态打分表",
         "忽略技术变化对壁垒的侵蚀"
       ],
-      "en": "five forces"
+      "en": "five forces",
+      "level": 1
     },
     {
       "id": "c-moat",
@@ -307,7 +316,8 @@
         "把高增长当护城河",
         "忽略补贴消失后的留存"
       ],
-      "en": "switching costs"
+      "en": "switching costs",
+      "level": 2
     },
     {
       "id": "c-unit",
@@ -331,7 +341,8 @@
         "用总收入增长掩盖负毛利"
       ],
       "formula": "单位经济 = 单客收入 − 单客可变成本 − 获客成本",
-      "en": "unit economics"
+      "en": "unit economics",
+      "level": 2
     },
     {
       "id": "c-elastic",
@@ -355,7 +366,8 @@
         "假设涨价收入一定增加"
       ],
       "formula": "弹性 = 需求量变化% / 价格变化%",
-      "en": "price elasticity"
+      "en": "price elasticity",
+      "level": 1
     },
     {
       "id": "c-inventory",
@@ -379,7 +391,8 @@
         "只看周转率不看存货结构"
       ],
       "formula": "存货周转天数 = 365 / 存货周转率",
-      "en": "inventory turnover"
+      "en": "inventory turnover",
+      "level": 2
     },
     {
       "id": "c-scale",
@@ -403,7 +416,8 @@
       "pitfalls": [
         "把规模大当成成本低"
       ],
-      "formula": "单位成本 = 总成本 / 产量"
+      "formula": "单位成本 = 总成本 / 产量",
+      "level": 3
     },
     {
       "id": "c-learning",
@@ -425,7 +439,8 @@
       ],
       "pitfalls": [
         "把短期降本当学习曲线"
-      ]
+      ],
+      "level": 3
     },
     {
       "id": "c-network",
@@ -447,7 +462,8 @@
       ],
       "pitfalls": [
         "把用户增长当网络效应"
-      ]
+      ],
+      "level": 3
     },
     {
       "id": "c-capex",
@@ -475,7 +491,8 @@
         "把资本开支当费用",
         "忽略折旧年限假设"
       ],
-      "formula": "自由现金流 = 经营现金流 − 资本开支"
+      "formula": "自由现金流 = 经营现金流 − 资本开支",
+      "level": 3
     },
     {
       "id": "c-roic",
@@ -499,7 +516,8 @@
         "用 ROE 代替 ROIC",
         "忽略商誉"
       ],
-      "formula": "ROIC = NOPAT / 投入资本"
+      "formula": "ROIC = NOPAT / 投入资本",
+      "level": 3
     },
     {
       "id": "c-capalloc",
@@ -521,7 +539,8 @@
       ],
       "pitfalls": [
         "把回购一律当利好"
-      ]
+      ],
+      "level": 4
     },
     {
       "id": "c-risk",
@@ -544,7 +563,8 @@
       "pitfalls": [
         "用波动率代替风险"
       ],
-      "formula": "最大回撤 = (峰值 − 谷值) / 峰值"
+      "formula": "最大回撤 = (峰值 − 谷值) / 峰值",
+      "level": 4
     },
     {
       "id": "c-capcycle",
@@ -566,7 +586,8 @@
       ],
       "pitfalls": [
         "把当前高利润当永续"
-      ]
+      ],
+      "level": 4
     },
     {
       "id": "c-bsheet",
@@ -585,7 +606,8 @@
       ],
       "pitfalls": [],
       "prereq": "c-accrual",
-      "formula": null
+      "formula": null,
+      "level": 1
     },
     {
       "id": "c-income",
@@ -599,7 +621,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-revenue",
-      "formula": null
+      "formula": null,
+      "level": 1
     },
     {
       "id": "c-cashflow",
@@ -613,7 +636,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-accrual",
-      "formula": null
+      "formula": null,
+      "level": 1
     },
     {
       "id": "c-workingcapital",
@@ -627,7 +651,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-cashflow",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-depreciation",
@@ -641,7 +666,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-capex",
-      "formula": null
+      "formula": null,
+      "level": 3
     },
     {
       "id": "c-goodwill",
@@ -655,7 +681,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-bsheet",
-      "formula": null
+      "formula": null,
+      "level": 3
     },
     {
       "id": "c-dso",
@@ -669,7 +696,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-revenue",
-      "formula": "DSO = 应收账款 / 收入 × 365"
+      "formula": "DSO = 应收账款 / 收入 × 365",
+      "level": 2
     },
     {
       "id": "c-roe",
@@ -683,7 +711,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-income",
-      "formula": "ROE = 净利润 / 平均股东权益"
+      "formula": "ROE = 净利润 / 平均股东权益",
+      "level": 2
     },
     {
       "id": "c-leverage",
@@ -697,7 +726,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-bsheet",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-npv",
@@ -711,7 +741,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-tvm",
-      "formula": "NPV = Σ CFt/(1+r)^t − C0"
+      "formula": "NPV = Σ CFt/(1+r)^t − C0",
+      "level": 3
     },
     {
       "id": "c-irr",
@@ -725,7 +756,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-npv",
-      "formula": null
+      "formula": null,
+      "level": 3
     },
     {
       "id": "c-capm",
@@ -739,7 +771,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-risk",
-      "formula": null
+      "formula": null,
+      "level": 3
     },
     {
       "id": "c-beta",
@@ -753,7 +786,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-capm",
-      "formula": null
+      "formula": null,
+      "level": 3
     },
     {
       "id": "c-wacc",
@@ -767,7 +801,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-capm",
-      "formula": "WACC = E/V×Re + D/V×Rd×(1−t)"
+      "formula": "WACC = E/V×Re + D/V×Rd×(1−t)",
+      "level": 3
     },
     {
       "id": "c-capstructure",
@@ -781,7 +816,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-wacc",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-dividend",
@@ -795,7 +831,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-capalloc",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-mna",
@@ -809,7 +846,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-capalloc",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-multiples",
@@ -823,7 +861,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-expect",
-      "formula": null
+      "formula": null,
+      "level": 3
     },
     {
       "id": "c-dcf",
@@ -837,7 +876,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-fcf",
-      "formula": null
+      "formula": null,
+      "level": 3
     },
     {
       "id": "c-terminal",
@@ -851,7 +891,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-dcf",
-      "formula": null
+      "formula": null,
+      "level": 3
     },
     {
       "id": "c-implied",
@@ -865,7 +906,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-multiples",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-margin",
@@ -879,7 +921,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-implied",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-comps",
@@ -893,7 +936,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-multiples",
-      "formula": null
+      "formula": null,
+      "level": 3
     },
     {
       "id": "c-volatility",
@@ -907,7 +951,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-risk",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-correlation",
@@ -921,7 +966,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-volatility",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-drawdown",
@@ -935,7 +981,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-risk",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-bidask",
@@ -949,7 +996,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-liquidity",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-short",
@@ -963,7 +1011,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-liquidity",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-futures",
@@ -977,7 +1026,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-expect",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-options",
@@ -991,7 +1041,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-volatility",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-bonds",
@@ -1005,7 +1056,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-curve",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-duration",
@@ -1019,7 +1071,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-bonds",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-creditspread",
@@ -1033,7 +1086,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-credit",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-reflexivity",
@@ -1047,7 +1101,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-expect",
-      "formula": null
+      "formula": null,
+      "level": 5
     },
     {
       "id": "c-valueprop",
@@ -1061,7 +1116,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": null,
-      "formula": null
+      "formula": null,
+      "level": 1
     },
     {
       "id": "c-businessmodel",
@@ -1075,7 +1131,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-valueprop",
-      "formula": null
+      "formula": null,
+      "level": 1
     },
     {
       "id": "c-pricingpower",
@@ -1089,7 +1146,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-fiveforces",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-vertical",
@@ -1103,7 +1161,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-fiveforces",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-disruption",
@@ -1117,7 +1176,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-moat",
-      "formula": null
+      "formula": null,
+      "level": 3
     },
     {
       "id": "c-tam",
@@ -1131,7 +1191,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-businessmodel",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-distribution",
@@ -1145,7 +1206,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-businessmodel",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-cac",
@@ -1159,7 +1221,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-unit",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-ltv",
@@ -1173,7 +1236,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-cac",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-pricing",
@@ -1187,7 +1251,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-elastic",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-breakeven",
@@ -1201,7 +1266,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-oplev",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-capacity",
@@ -1215,7 +1281,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-capcycle",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-supplychain",
@@ -1229,7 +1296,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-inventory",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-moore",
@@ -1243,7 +1311,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": null,
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-scaling",
@@ -1257,7 +1326,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-moore",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-aicapex",
@@ -1271,7 +1341,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-capex",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-semi",
@@ -1285,7 +1356,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-capcycle",
-      "formula": null
+      "formula": null,
+      "level": 4
     },
     {
       "id": "c-adoption",
@@ -1299,7 +1371,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-disruption",
-      "formula": null
+      "formula": null,
+      "level": 2
     },
     {
       "id": "c-bubble",
@@ -1313,7 +1386,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-reflexivity",
-      "formula": null
+      "formula": null,
+      "level": 5
     },
     {
       "id": "c-crisis",
@@ -1327,7 +1401,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-credit",
-      "formula": null
+      "formula": null,
+      "level": 5
     },
     {
       "id": "c-overbuild",
@@ -1341,7 +1416,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-capcycle",
-      "formula": null
+      "formula": null,
+      "level": 5
     },
     {
       "id": "c-regulation",
@@ -1355,7 +1431,8 @@
       "terms": [],
       "pitfalls": [],
       "prereq": "c-fiveforces",
-      "formula": null
+      "formula": null,
+      "level": 5
     }
   ],
   "cases": [

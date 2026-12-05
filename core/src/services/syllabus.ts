@@ -1,14 +1,14 @@
 import type { Db } from '../infrastructure/db.ts';
 import { listProgress } from './progress.ts';
 
-type ConceptRow = { concept_id: string; title: string; module_id: string; chapter: number; alias: string | null };
+type ConceptRow = { concept_id: string; title: string; module_id: string; chapter: number; alias: string | null; level: number };
 
 /** Curriculum order: module sort, then chapter, then title. */
 function orderedConcepts(db: Db): ConceptRow[] {
   return db.prepare(
-    `SELECT c.concept_id, c.title, c.module_id, c.chapter, c.alias
+    `SELECT c.concept_id, c.title, c.module_id, c.chapter, c.alias, c.level
      FROM curriculum_concepts c JOIN curriculum_modules m ON m.module_id = c.module_id
-     ORDER BY m.sort, c.chapter, c.title`,
+     ORDER BY c.level, m.sort, c.chapter, c.title`,
   ).all() as ConceptRow[];
 }
 

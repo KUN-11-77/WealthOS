@@ -219,6 +219,7 @@ export function curriculumTree(db: Db) {
       textbook: String(c.textbook),
       textbookUrl: c.textbook_url ? String(c.textbook_url) : null,
       chapter: Number(c.chapter ?? 1),
+      level: Number(c.level ?? 3),
       objectives: JSON.parse(String(c.objectives_json ?? '[]')) as string[],
       terms: JSON.parse(String(c.terms_json ?? '[]')) as Array<{ term: string; plain: string }>,
       pitfalls: JSON.parse(String(c.pitfalls_json ?? '[]')) as string[],

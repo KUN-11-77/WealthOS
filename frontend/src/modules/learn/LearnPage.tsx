@@ -15,7 +15,7 @@ type Lesson = {
 };
 type Concept = {
   conceptId: string; title: string; plain: string; textbook: string; textbookUrl: string | null;
-  chapter: number; objectives: string[]; terms: Array<{ term: string; plain: string }>;
+  chapter: number; level: number; objectives: string[]; terms: Array<{ term: string; plain: string }>;
   pitfalls: string[]; formula: string | null; lessonCount: number;
 };
 type Module = { moduleId: string; title: string; subtitle: string; concepts: Concept[] };
@@ -89,9 +89,9 @@ export function LearnPage({ initialId, initialMode, initialConcept }: { initialI
             {tree.data?.modules.map((m) => (
               <div key={m.moduleId} className="toc-module">
                 <div className="toc-module-title">{m.title}<span>{m.subtitle}</span></div>
-                {m.concepts.map((c, i) => (
+                {m.concepts.map((c) => (
                   <button key={c.conceptId} className={`toc-item ${conceptId === c.conceptId ? 'active' : ''}`} onClick={() => setConceptId(c.conceptId)}>
-                    <span className="toc-chapter">{String(c.chapter).padStart(2, '0')}{i === 0 ? '' : ''}</span>
+                    <span className="toc-chapter">L{c.level}</span>
                     <span className="toc-name">{c.title}</span>
                     {c.lessonCount ? <span className="toc-count">{c.lessonCount}</span> : null}
                   </button>
@@ -123,7 +123,7 @@ function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept
     <article className="academy-page">
       <header className="academy-header">
         <div className="academy-kicker">ACADEMY · 知识学院</div>
-        <div className="academy-module">{moduleTitle} · 第 {concept.chapter} 章</div>
+        <div className="academy-module">L{concept.level} · {moduleTitle} · 第 {concept.chapter} 章</div>
       </header>
       <div className="row wrap tiny faint" style={{ gap: 8 }}>
         <span>{concept.textbook}</span>

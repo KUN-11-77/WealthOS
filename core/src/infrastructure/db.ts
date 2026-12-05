@@ -93,7 +93,7 @@ export function seedCurriculum(conn: DatabaseSync): number {
   if (!existsSync(path)) return 0;
   const data = JSON.parse(readFileSync(path, 'utf8')) as {
     modules: Array<{ id: string; title: string; subtitle: string; sort: number }>;
-    concepts: Array<{ id: string; module: string; title: string; plain: string; textbook: string; url?: string; prereq?: string; en?: string; chapter?: number }>;
+    concepts: Array<{ id: string; module: string; title: string; plain: string; textbook: string; url?: string; prereq?: string; en?: string; chapter?: number; level?: number }>;
     cases: Array<{ id: string; title: string; year: number | null; era: string; summary: string; facts: string[]; sources: Array<{ label: string; url: string }>; concepts: string[]; image?: string }>;
   };
   const mod = conn.prepare('INSERT OR IGNORE INTO curriculum_modules (module_id,title,subtitle,sort) VALUES (?,?,?,?)');
@@ -103,6 +103,7 @@ export function seedCurriculum(conn: DatabaseSync): number {
   for (const c of data.concepts) {
     con.run(c.id, c.module, c.title, c.plain, c.textbook, c.url ?? null, c.en ?? null);
     enrich.run(c.chapter ?? 1, JSON.stringify(c.objectives ?? []), JSON.stringify(c.terms ?? []), JSON.stringify(c.pitfalls ?? []), c.formula ?? null, c.en ?? null, c.id);
+    conn.prepare('UPDATE curriculum_concepts SET level=? WHERE concept_id=?').run(c.level ?? 3, c.id);
   }
   const edge = conn.prepare('INSERT OR IGNORE INTO concept_edges (from_id,to_id,kind) VALUES (?,?,?)');
   for (const c of data.concepts) if (c.prereq) edge.run(c.prereq, c.id, 'prerequisite');

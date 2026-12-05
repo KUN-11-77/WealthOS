@@ -1,0 +1,1 @@
+ALTER TABLE curriculum_concepts ADD COLUMN level INTEGER NOT NULL DEFAULT 3;
