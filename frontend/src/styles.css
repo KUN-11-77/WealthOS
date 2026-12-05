@@ -1,3 +1,7 @@
+@font-face { font-family: 'WealthOS Serif'; src: url('./assets/fonts/NotoSerifSC-400.woff') format('woff'); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+2E80-9FFF, U+3000-303F, U+3400-4DBF, U+FF00-FFEF; }
+@font-face { font-family: 'WealthOS Serif'; src: url('./assets/fonts/NotoSerifSC-600.woff') format('woff'); font-weight: 600; font-style: normal; font-display: swap; unicode-range: U+2E80-9FFF, U+3000-303F, U+3400-4DBF, U+FF00-FFEF; }
+@font-face { font-family: 'WealthOS Sans'; src: url('./assets/fonts/IBMPlexSans.woff2') format('woff2'); font-weight: 400 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'WealthOS Mono'; src: url('./assets/fonts/IBMPlexMono.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 /* WealthOS Design System — Editorial Minimalism (§16)
    Warm paper, ink, one accent. Density from structure, not decoration. */
 
@@ -21,9 +25,9 @@
   --negative: #a13a2c;
   --warning: #8a5a12;
 
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC",
+  --sans: "WealthOS Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --serif: "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+  --serif: "WealthOS Serif", "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
     "Songti SC", "Noto Serif CJK SC", serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 

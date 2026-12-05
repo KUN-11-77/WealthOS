@@ -26,7 +26,7 @@ const options = {
   outdir,
   entryNames: 'app',
   assetNames: 'assets/[name]-[hash]',
-  loader: { '.woff2': 'file', '.png': 'file', '.svg': 'file' },
+  loader: { '.woff': 'file', '.woff2': 'file', '.png': 'file', '.svg': 'file' },
   jsx: 'automatic',
   target: ['safari17', 'chrome120'],
   minify: !watch,
