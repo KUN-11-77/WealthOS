@@ -232,7 +232,7 @@ export async function generateBriefing(
   db.prepare(
     `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status)
      VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), BRIEFING_PROMPT.id, BRIEFING_PROMPT.version, 'deepseek-chat', cost, dropped ? 'ok' : 'ok');
+  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), BRIEFING_PROMPT.id, BRIEFING_PROMPT.version, 'deepseek-chat', cost, 'ok');
   return { status: 'ok', briefingId: id, title: payload.title };
 }
 
