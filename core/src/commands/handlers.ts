@@ -233,6 +233,15 @@ export const handlers: Record<string, Handler> = {
     return result;
   },
 
+  'analysis.generateTopic': async (db, payload) => {
+    const kind = String(payload.kind ?? 'mover');
+    if (!['event', 'mover', 'sector', 'macro'].includes(kind)) throw new CommandFailure('VALIDATION', 'bad kind');
+    const ref = need(payload, 'ref');
+    const result = await generateAnalysis(db, { kind: kind as 'event' | 'mover' | 'sector' | 'macro', ref, title: String(payload.title ?? ref) });
+    audit(db, 'analysis.generateTopic', 'briefing', result.briefingId, { kind, ref, status: result.status });
+    return result;
+  },
+
   'analysis.generate': async (db, payload) => {
     const limit = typeof payload.limit === 'number' ? Math.min(Math.max(payload.limit, 1), 2) : 1;
     const results = [];
