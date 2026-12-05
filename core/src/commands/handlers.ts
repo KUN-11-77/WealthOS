@@ -11,6 +11,7 @@ import {
   getOverview,
   getScreener,
   getSectorHeatmap,
+  getSectorRotation,
   getWatchlist,
   listAlerts,
   listInstruments,
@@ -182,6 +183,11 @@ export const handlers: Record<string, Handler> = {
   'markets.overview': (db) => getOverview(db),
 
   'markets.screener': (db) => ({ items: getScreener(db) }),
+
+  'markets.rotation': (db, payload) => {
+    const period = ['d1', 'w1', 'm1', 'm3'].includes(String(payload.period)) ? (payload.period as 'd1' | 'w1' | 'm1' | 'm3') : 'd1';
+    return getSectorRotation(db, period);
+  },
 
   'markets.heatmap': (db, payload) => {
     const period = payload.period === 'w1' || payload.period === 'm1' ? payload.period : 'd1';

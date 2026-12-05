@@ -93,6 +93,12 @@ core/tests/      纯本地测试（临时 SQLite，不访问网络）
 - **AI**：已接入任务型智能层（单篇摘要、多来源对比），但必须通过逐字引用校验，证据不足即拒答；不提供“无引用的生成”。见 `docs/adr/ADR-004-intelligence-engine.md`。
 - **Windows**：仅在 macOS 验证；CI 有 macOS `cargo check`，但没有 Windows 运行测试。
 
+## 开源基线与架构
+
+- `docs/OSS-EVALUATION.md` — Fincept / OpenTerminal / OpenBB / TradingAgents / Lightweight Charts 的本机实地评估（构建、许可、数据依赖、可复用范围）。
+- `docs/ARCHITECTURE-V2.md` — 研究机构模型的目标架构、研究闭环、数据模型增量与 P0–P5 验收标准。
+- `docs/adr/ADR-007-open-source-base.md` — “编排层自研、能力层复用”的决策记录。
+
 ## 验收记录
 
 - `docs/SPEC-MATRIX.md` — 逐章对照 128 页蓝图，标注已实现 / 部分 / 未实现。

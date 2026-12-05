@@ -220,6 +220,39 @@ export function sectorOf(industry: string | null, type: string): string {
 }
 
 /** Sector-grouped performance: equities by industry group, ETFs separately. */
+export const SECTOR_ETFS: Array<{ symbol: string; name: string }> = [
+  { symbol: 'XLK', name: '信息技术' },
+  { symbol: 'XLC', name: '通信服务' },
+  { symbol: 'XLY', name: '可选消费' },
+  { symbol: 'XLP', name: '日常消费' },
+  { symbol: 'XLV', name: '医疗保健' },
+  { symbol: 'XLF', name: '金融' },
+  { symbol: 'XLI', name: '工业' },
+  { symbol: 'XLE', name: '能源' },
+  { symbol: 'XLU', name: '公用事业' },
+  { symbol: 'XLB', name: '原材料' },
+  { symbol: 'XLRE', name: '房地产' },
+];
+
+/** Sector rotation vs SPY: same-period returns, ranked, with the relative gap. */
+export function getSectorRotation(db: Db, period: 'd1' | 'w1' | 'm1' | 'm3' = 'd1') {
+  const days = period === 'd1' ? 1 : period === 'w1' ? 5 : period === 'm1' ? 21 : 63;
+  const ret = (symbol: string): number | null => {
+    const bars = getBars(db, symbol, days + 1);
+    if (bars.length < 2 || !bars[0].close) return null;
+    return Number((((bars[bars.length - 1].close - bars[0].close) / bars[0].close) * 100).toFixed(2));
+  };
+  const spy = ret('SPY');
+  const rows = SECTOR_ETFS.map((s) => ({ ...s, change: ret(s.symbol) })).filter((r) => r.change !== null);
+  return {
+    period,
+    spy,
+    rows: rows
+      .map((r) => ({ ...r, relative: spy !== null && r.change !== null ? Number((r.change - spy).toFixed(2)) : null }))
+      .sort((a, b) => (b.relative ?? -999) - (a.relative ?? -999)),
+  };
+}
+
 export function getSectorHeatmap(db: Db, period: 'd1' | 'w1' | 'm1' = 'd1') {
   const tradingDays = period === 'd1' ? 1 : period === 'w1' ? 5 : 21;
   const rows = getWatchlist(db).map((row) => {
