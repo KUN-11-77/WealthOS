@@ -24,6 +24,7 @@ export function TodayPage() {
   const navigate = (hash: string) => { window.location.hash = hash; };
   const paper = useCommand<Paper>('paper.today');
   const digest = useCommand<Digest>('today.digest');
+  const editions = useCommand<{ items: Array<{ slot: string; status: string; created_at: string }> }>('edition.today');
   const syllabus = useCommand<{ newConcepts: Array<{ conceptId: string; title: string; chapter: number }>; review: Array<{ conceptId: string; title: string; due: string }>; progress: { taught: number; total: number } }>('syllabus.today');
   const today = new Date();
   const dateLine = today.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
@@ -32,7 +33,7 @@ export function TodayPage() {
   return (
     <div className="front">
       <header className="front-masthead">
-        <div className="front-eyebrow">INTELLIGENT BUSINESS DAILY · 智能商业日报</div>
+        <div className="front-eyebrow">INTELLIGENT BUSINESS DAILY · 智能商业日报{editions.data?.items?.some((e) => e.slot === 'morning' && e.status === 'published') ? ' · MORNING EDITION 已发布' : ''}</div>
         <div className="front-title-row">
           <h1 className="front-name">WealthOS</h1>
           <div className="front-clock"><FlipClock /></div>

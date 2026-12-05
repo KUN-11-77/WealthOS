@@ -54,6 +54,7 @@ import { audit, listAudit } from '../infrastructure/audit.ts';
 import { curriculumTree, generateChartLesson, generateLesson, listLessons } from '../services/lesson.ts';
 import { getPaper } from '../services/paper.ts';
 import { getSyllabus } from '../services/syllabus.ts';
+import { generateEdition, listEditions, type Slot } from '../services/edition.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -152,6 +153,14 @@ export const handlers: Record<string, Handler> = {
        WHERE kb_pages_fts MATCH ? LIMIT ?`,
     ).all(q, limit) as Array<Record<string, unknown>>;
     return { items: rows };
+  },
+
+  'edition.today': (db) => ({ items: listEditions(db) }),
+
+  'edition.generate': async (db, payload) => {
+    const slot = String(payload.slot ?? 'morning') as Slot;
+    if (!['morning', 'closing', 'weekly'].includes(slot)) throw new CommandFailure('VALIDATION', 'slot must be morning|closing|weekly');
+    return generateEdition(db, slot);
   },
 
   'syllabus.today': (db) => getSyllabus(db),
