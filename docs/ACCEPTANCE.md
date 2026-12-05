@@ -8,7 +8,7 @@
 
 | 蓝图要求 | 状态 | 证据 / 说明 |
 | --- | --- | --- |
-| 可安装桌面壳（mac/Win 构建可启动） | 未实现 | 无 Rust 工具链，见 ADR-001；当前为本地服务 + 浏览器验收 |
+| 可安装桌面壳（mac/Win 构建可启动） | 部分 | Tauri 2 壳已构建并启动（原生窗口加载 127.0.0.1:8765）；未生成 `.app`/`.dmg`，Windows 未验证（ADR-001） |
 | SQLite Schema、迁移、日志、凭据存储 | 已实现 | `migrations/001..003`，`migrate()` 幂等测试；日志正则脱敏 `infrastructure/log.ts`；凭据不入库（ADR-003） |
 | Provider Registry 与统一数据合同 | 已实现 | `providers/sources` 表 + `seedReferenceData`；`contracts/types.ts` 前后端共用 |
 | Entity Engine：Company / Instrument 身份映射 | 已实现 | `domain/entity.ts`，内部 ID + CIK/ticker 映射；测试 `entity: company tokens…` |

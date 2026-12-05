@@ -28,7 +28,7 @@
 | 11 Intelligence | Gateway、Prompt Registry、模型路由 | 未实现 | 刻意空缺（先建评测） |
 | 12 Data Platform | Provider Registry、同步、质量 | 已实现（基础） | registry + sync_jobs + 来源健康 + 定时刷新 |
 | 13 领域扩展 | 行业包、地区覆盖 | 未实现 | 仅美股/宏观 |
-| 14 架构 | Local-first、模块化单体 | 已实现 | Node 核心 + SQLite；桌面壳见 ADR-001 |
+| 14 架构 | Local-first、模块化单体 | 已实现 | Node 核心 + SQLite + Tauri 2 壳（可构建运行，未打包安装器） |
 | 15 数据模型 | 五层表、稳定 ID、服务契约 | 已实现 | 5 个迁移覆盖全部层；`/api/cmd` 契约 |
 | 16 Design System | 暖纸/墨色、排版、双主题、无障碍 | 已实现（无障碍部分验证） | tokens + 组件；明暗主题；键盘可达；对比度未实测 |
 | 17 安全合规 | 密钥、最小权限、日志脱敏 | 部分 | 本机监听+Host 校验+日志脱敏；钥匙串/加密未实现 |

@@ -1,6 +1,6 @@
 # ADR-001 — 桌面壳与运行时基线
 
-- 状态：Accepted（临时决策，含复查条件）
+- 状态：Accepted（已落地 Tauri 2 壳；打包与签名仍待完成）
 - 日期：2026-12-05
 - 相关蓝图章节：§14.3 技术选型、§14.5 工程目录、§20.2 Phase 1
 
@@ -23,12 +23,23 @@ mapping process and mapped file (non-platform) have different Team IDs
 2. **命令层**：`POST /api/cmd { name, payload }`，错误模型固定为 `{ code, message, details }`，命令集合与 Tauri command 一一对应。
 3. **前端**：React 19，esbuild 打包（不引入 Rollup），静态产物由核心进程托管。
 4. **图表**：自绘 SVG 折线/面积图与迷你图，避免引入需要原生构建或供应商锁定的图表库。
-5. **桌面壳**：Phase 1 以“本地服务 + 浏览器窗口”交付；`apps/desktop` 暂不落地。
+5. **桌面壳**：`apps/desktop/src-tauri` 已落地 Tauri 2 壳：启动时探测 `127.0.0.1:8765`，未运行则以 `core/src/main.ts` 拉起核心服务，然后在原生窗口加载该地址。壳不代理 API、不保存凭据、不额外开端口。
+
+## 当前实现
+
+| 项 | 状态 |
+| --- | --- |
+| Rust 1.100.1 + Tauri 2.13 构建 | 通过（`cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml`） |
+| 原生窗口加载本地工作台 | 通过（进程稳定运行，无错误输出） |
+| 核心服务自动拉起 | 实现（`WEALTHOS_HOME` / `WEALTHOS_NODE` 可覆盖） |
+| `.app` / `.dmg` / `.msi` 打包 | 未完成 |
+| 代码签名、公证、自动更新 | 未完成 |
+| Windows 构建 | 未验证 |
 
 ## 后果
 
-- 正向：零原生扩展、零编译步骤，任何装有 Node ≥22.6 的机器可运行；命令层可整体迁往 Rust；测试无需网络与浏览器。
-- 负向：没有独立窗口、系统托盘、自动更新、代码签名；`127.0.0.1` 服务对同机其他进程可见（用 Host 校验 + 仅本机监听缓解）。
+- 正向：除浏览器外也可用原生窗口；核心逻辑仍是 Node/SQLite，命令层可整体迁往 Rust；测试无需网络与浏览器。
+- 负向：安装包、签名与更新机制缺失；`127.0.0.1` 服务对同机其他进程可见（用 Host 校验 + 仅本机监听缓解）。
 - 迁移成本：`core/src/commands/` 是唯一入口，service/domain 不依赖 HTTP，可直接被 Tauri command 调用。
 
 ## 复查条件（任一触发即重评）

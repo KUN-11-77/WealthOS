@@ -36,6 +36,15 @@ node core/src/cli/sync.ts              # 全部
 node core/src/cli/sync.ts news quotes  # 指定种类
 ```
 
+桌面壳（可选，需要 Rust 工具链与 Xcode CLT）：
+
+```bash
+cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml
+WEALTHOS_HOME="$PWD" apps/desktop/src-tauri/target/debug/wealthos-desktop
+```
+
+壳只负责拉起核心服务并打开原生窗口；尚未打包 `.app`/`.msi`（见 ADR-001）。
+
 其他命令：
 
 ```bash
