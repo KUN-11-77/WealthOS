@@ -1,11 +1,27 @@
 import { useState } from 'react';
 import { useCommand } from '../../shared/api/useCommand.ts';
+import { cmd } from '../../shared/api/client.ts';
 import type { TodayDigest } from '../../shared/api/types.ts';
 import { Badge, Card, CardHead, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
 import { fmtPct, fmtPrice, freshnessLabel, signClass, timeAgo } from '../../shared/format.ts';
 import { LeadVisual, StoryVisual } from '../../shared/design-system/visuals.tsx';
 import { Sparkline } from '../../shared/design-system/ui.tsx';
 import { RefreshButton } from '../../shared/design-system/RefreshButton.tsx';
+
+type Briefing = {
+  briefingId: string;
+  title: string;
+  topicKind: string;
+  topicRef: string | null;
+  payload: {
+    title: string; whatHappened: string; whyItMatters: string;
+    mechanism: string[]; terms: Array<{ term: string; plain: string }>;
+    watch: string[]; uncertainties: string[];
+  };
+  citations: Array<{ sourceId: string; quote: string; url: string; source: string }>;
+  createdAt: string;
+  costUsd: number;
+};
 
 type DailyQuote = {
   quoteId: string; textZh: string; textEn: string | null; author: string; source: string | null;
@@ -21,6 +37,9 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
   const { data, error, loading, reload } = useCommand<TodayDigest>('today.digest');
   const [quoteOffset, setQuoteOffset] = useState(0);
   const quote = useCommand<DailyQuote>('today.quote', { offset: quoteOffset }, [quoteOffset]);
+  const briefings = useCommand<{ items: Briefing[] }>('briefing.today');
+  const [briefBusy, setBriefBusy] = useState(false);
+  const [briefNote, setBriefNote] = useState<string | null>(null);
   const watch = useCommand<{ items: Array<{ symbol: string; name: string; type: string; quote: { price: number; changePct: number | null; freshness: string; asOf: string } | null; spark: number[] }> }>('markets.watchlist');
   const alerts = useCommand<{ items: Array<{ alertId: string; symbol: string; direction: 'above' | 'below'; threshold: number; lastState: string | null; price: number | null }> }>(
     'markets.alerts',
@@ -61,6 +80,65 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
           {quote.data.note ? <p className="quote-note">{quote.data.note}</p> : null}
         </section>
       ) : null}
+
+      <section className="briefings">
+        <div className="row" style={{ marginBottom: 8 }}>
+          <span className="kicker">今日解读 · 带你读懂市场与新闻</span>
+          <span className="spacer" />
+          {briefNote ? <span className="tiny faint">{briefNote}</span> : null}
+          <button
+            className="btn sm"
+            disabled={briefBusy}
+            onClick={async () => {
+              setBriefBusy(true);
+              setBriefNote(null);
+              try {
+                const r = await cmd<{ results: Array<{ status: string; title: string | null }> }>('briefing.generate', { limit: 2 });
+                const ok = r.results.filter((x) => x.status === 'ok').length;
+                setBriefNote(`已生成 ${ok} 篇`);
+                briefings.reload();
+              } catch {
+                setBriefNote('生成失败');
+              } finally {
+                setBriefBusy(false);
+              }
+            }}
+          >
+            {briefBusy ? 'DeepSeek 解读中…' : '生成解读'}
+          </button>
+        </div>
+        {briefings.data?.items.length ? (
+          <div className="brief-grid">
+            {briefings.data.items.map((b) => (
+              <article key={b.briefingId} className="brief-card">
+                <h3 className="brief-title">{b.payload.title || b.title}</h3>
+                <p className="brief-para"><b>发生了什么</b>{b.payload.whatHappened}</p>
+                <p className="brief-para"><b>为什么重要</b>{b.payload.whyItMatters}</p>
+                {b.payload.mechanism.length ? (
+                  <div className="brief-mech">
+                    <span className="kicker">传导机制</span>
+                    <ol>{b.payload.mechanism.map((m, i) => <li key={i}>{m}</li>)}</ol>
+                  </div>
+                ) : null}
+                {b.payload.terms.length ? (
+                  <div className="brief-terms">
+                    {b.payload.terms.map((t) => (
+                      <span key={t.term} className="brief-term" title={t.plain}><b>{t.term}</b> {t.plain}</span>
+                    ))}
+                  </div>
+                ) : null}
+                {b.payload.watch.length ? <p className="tiny muted"><b>接下来看什么：</b>{b.payload.watch.join('；')}</p> : null}
+                {b.payload.uncertainties.length ? <p className="tiny faint"><b>不确定：</b>{b.payload.uncertainties.join('；')}</p> : null}
+                <div className="brief-sources tiny faint">
+                  来源：{[...new Map(b.citations.map((c) => [c.source + (c.url ?? ''), c])).values()].map((c, i) => c.url ? <a key={i} href={c.url} target="_blank" rel="noreferrer">{c.source}</a> : <span key={i}>{c.source}</span>)}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="small muted" style={{ margin: 0 }}>还没有今日解读。点击“生成解读”，DeepSeek 会基于本地新闻与行情生成一篇带引用的学习材料。</p>
+        )}
+      </section>
 
       {watch.data?.items.length ? (
         <div className="market-strip">

@@ -48,7 +48,7 @@ open dist/WealthOS.app
 其他命令：
 
 ```bash
-node --test core/tests/*.test.ts   # 54 项测试，不需要网络
+node --test core/tests/*.test.ts   # 55 项测试，不需要网络
 node core/src/cli/migrate.ts       # 仅应用迁移
 node scripts/soak.mjs 60           # 60s 稳定性冒烟（离线、临时库）
 WEALTHOS_PORT=8790 WEALTHOS_DATA_DIR=/tmp/wos node core/src/main.ts

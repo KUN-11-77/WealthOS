@@ -148,3 +148,50 @@ test('cost: deterministic per-million pricing', () => {
   assert.equal(estimateCost(0, 1_000_000), 1.1);
   assert.equal(estimateCost(0, 0), 0);
 });
+
+test('briefing: valid teaching JSON is stored with verified citations; fabricated quotes are refused', async () => {
+  const { db, cleanup } = freshDb();
+  setKeyOverride('test-key');
+  try {
+    const articleId = seedArticle(db);
+    const second = db.prepare(
+      `INSERT INTO articles (article_id, source_id, url, canonical_url, content_hash, title, summary, published_at)
+       VALUES ('ar-second','s-cnbc','https://x.test/b','https://x.test/b','h2','Apple beats again','Analysts raised targets.',?)`,
+    ).run(new Date().toISOString());
+    db.prepare("INSERT INTO events (event_id, type, title, occurred_at) VALUES ('ev-b','earnings','Apple beats','2026-12-04T00:00:00Z')").run();
+    db.prepare('INSERT INTO event_articles (event_id, article_id) VALUES (?,?)').run('ev-b', articleId);
+    db.prepare('INSERT INTO event_articles (event_id, article_id) VALUES (?,?)').run('ev-b', 'ar-second');
+    assert.ok(second);
+
+    const { generateBriefing } = await import('../src/services/briefing.ts');
+    const topic = { kind: 'event' as const, ref: 'ev-b', title: 'Apple beats' };
+    const good = await generateBriefing(db, topic, async () => ({
+      raw: JSON.stringify({
+        title: '苹果财报超预期：新手解读',
+        whatHappened: '苹果财报超预期。',
+        whyItMatters: '说明服务收入仍有韧性。',
+        mechanism: ['财报 → 预期变化 → 股价'],
+        terms: [{ term: 'EPS', plain: '每股收益' }],
+        watch: ['下季度指引'],
+        uncertainties: ['单一来源'],
+        citations: [{ sourceId: articleId, quote: 'Services revenue rose 12%' }],
+      }),
+      promptTokens: 100,
+      completionTokens: 50,
+    }));
+    assert.equal(good.status, 'ok');
+    assert.ok(good.briefingId);
+    const rows = db.prepare('SELECT COUNT(*) AS n FROM briefings').get() as { n: number };
+    assert.equal(rows.n, 1);
+
+    const bad = await generateBriefing(db, topic, async () => ({
+      raw: JSON.stringify({ title: 't', whatHappened: 'x', whyItMatters: 'y', mechanism: [], terms: [], watch: [], uncertainties: [], citations: [{ sourceId: articleId, quote: 'fabricated quote' }] }),
+      promptTokens: 10,
+      completionTokens: 5,
+    }));
+    assert.equal(bad.status, 'insufficient');
+  } finally {
+    setKeyOverride(undefined);
+    cleanup();
+  }
+});

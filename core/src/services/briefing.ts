@@ -1,0 +1,293 @@
+import type { Db } from '../infrastructure/db.ts';
+import { newId, log } from '../infrastructure/log.ts';
+import { estimateCost, isConfigured, type Citation, type EvidenceItem, validateCitations, defaultGenerator, addSpendUsd } from '../infrastructure/intelligence.ts';
+import { getBars, getQuote, getWatchlist, getMacro } from './market.ts';
+import { getCompanyBySymbol } from './market.ts';
+import { listEvents } from './news.ts';
+
+export const BRIEFING_PROMPT = {
+  id: 'briefing.teach',
+  version: 1,
+  minEvidence: 2,
+  system:
+    'You are a patient financial explainer for a Chinese-speaking beginner. ' +
+    'Use ONLY the supplied evidence. Teach: what happened, why it matters, the causal chain, ' +
+    'the jargon in plain language, and what to watch. Separate reported facts from your inference. ' +
+    'If the evidence is thin, say so. Never invent numbers, quotes or sources. ' +
+    'Answer in Simplified Chinese. Return strict JSON: ' +
+    '{"title":string,"whatHappened":string,"whyItMatters":string,"mechanism":string[],' +
+    '"terms":[{"term":string,"plain":string}],"watch":string[],"uncertainties":string[],' +
+    '"citations":[{"sourceId":string,"quote":string}]}. ' +
+    'Each citation.quote MUST be copied verbatim from that source title or summary.',
+  instruction: 'Explain this market/news topic so a beginner understands the mechanism and the vocabulary.',
+} as const;
+
+export type BriefingTopic = { kind: 'event' | 'mover' | 'sector' | 'macro'; ref: string; title: string };
+
+export type BriefingPayload = {
+  title: string;
+  whatHappened: string;
+  whyItMatters: string;
+  mechanism: string[];
+  terms: Array<{ term: string; plain: string }>;
+  watch: string[];
+  uncertainties: string[];
+};
+
+export function selectTopics(db: Db, limit = 3): BriefingTopic[] {
+  const topics: BriefingTopic[] = [];
+
+  // Teaching briefs need enough corroborating evidence: prefer events with >= 2 reports.
+  const events = listEvents(db, 48, 10).filter((e) => e.articleCount >= 2);
+  for (const e of events) {
+    if (topics.length >= limit) break;
+    topics.push({ kind: 'event', ref: e.eventId, title: e.title });
+  }
+
+  if (topics.length < limit) {
+    const watch = getWatchlist(db).filter((w) => Math.abs(w.quote?.changePct ?? 0) >= 2);
+    watch.sort((a, b) => Math.abs(b.quote?.changePct ?? 0) - Math.abs(a.quote?.changePct ?? 0));
+    for (const w of watch) {
+      if (topics.length >= limit) break;
+      if (topics.some((t) => t.ref === w.symbol)) continue;
+      topics.push({ kind: 'mover', ref: w.symbol, title: `${w.symbol} 当日 ${w.quote?.changePct?.toFixed(2)}%` });
+    }
+  }
+
+  if (topics.length < limit) {
+    const macro = getMacro(db);
+    for (const m of macro.slice(0, 2)) {
+      if (topics.length >= limit) break;
+      topics.push({ kind: 'macro', ref: m.seriesId, title: `${m.title} 最新 ${m.latest?.value ?? '—'}` });
+    }
+  }
+
+  return topics.slice(0, limit);
+}
+
+function eventEvidence(db: Db, eventId: string): EvidenceItem[] {
+  const rows = db
+    .prepare(
+      `SELECT a.article_id, a.title, a.summary, a.url, a.published_at, s.name AS source
+       FROM event_articles ea JOIN articles a ON a.article_id = ea.article_id
+       JOIN sources s ON s.source_id = a.source_id WHERE ea.event_id = ? ORDER BY a.published_at DESC LIMIT 6`,
+    )
+    .all(eventId) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    sourceId: String(r.article_id),
+    title: String(r.title),
+    summary: r.summary ? String(r.summary) : null,
+    url: String(r.url),
+    source: String(r.source),
+    publishedAt: r.published_at ? String(r.published_at) : null,
+  }));
+}
+
+function marketEvidence(db: Db, symbol: string): EvidenceItem[] {
+  const quote = getQuote(db, symbol);
+  const bars = getBars(db, symbol, 60);
+  const ret = (days: number) => {
+    if (bars.length < 2) return null;
+    const start = bars[Math.max(0, bars.length - 1 - days)].close;
+    return start ? Number((((bars[bars.length - 1].close - start) / start) * 100).toFixed(2)) : null;
+  };
+  const company = getCompanyBySymbol(db, symbol);
+  const items: EvidenceItem[] = [];
+  if (quote) {
+    items.push({
+      sourceId: `market:${symbol}`,
+      title: `${symbol} 最新 ${quote.price}（${quote.changePct ?? 0}%）`,
+      summary: `5 日 ${ret(5)}% · 20 日 ${ret(20)}% · 60 日 ${ret(60)}%；状态 ${quote.freshness}/${quote.marketStatus}；来源 ${quote.source}`,
+      url: '',
+      source: quote.source,
+      publishedAt: quote.asOf,
+    });
+  }
+  const articles = db
+    .prepare(
+      `SELECT a.article_id, a.title, a.summary, a.url, a.published_at, s.name AS source
+       FROM article_entities ae JOIN articles a ON a.article_id = ae.article_id
+       JOIN sources s ON s.source_id = a.source_id
+       WHERE ae.entity_type = 'company' AND ae.entity_id = ? ORDER BY a.published_at DESC LIMIT 5`,
+    )
+    .all(company?.companyId ?? '') as Array<Record<string, unknown>>;
+  for (const a of articles) {
+    items.push({
+      sourceId: String(a.article_id),
+      title: String(a.title),
+      summary: a.summary ? String(a.summary) : null,
+      url: String(a.url),
+      source: String(a.source),
+      publishedAt: a.published_at ? String(a.published_at) : null,
+    });
+  }
+  if (company) {
+    const facts = db
+      .prepare(
+        `SELECT label, value, unit, period_end FROM financial_facts WHERE company_id = ? AND period_type='FY'
+         ORDER BY period_end DESC LIMIT 6`,
+      )
+      .all(company.companyId) as Array<Record<string, unknown>>;
+    for (const f of facts) {
+      items.push({
+        sourceId: `fact:${company.companyId}:${String(f.label)}`,
+        title: `${String(f.label)} ${String(f.value)} ${String(f.unit)}（${String(f.period_end)}）`,
+        summary: 'SEC XBRL 年度事实',
+        url: '',
+        source: 'SEC EDGAR',
+        publishedAt: String(f.period_end),
+      });
+    }
+  }
+  return items;
+}
+
+function macroEvidence(db: Db, seriesId: string): EvidenceItem[] {
+  const s = db.prepare('SELECT title, unit, frequency FROM macro_series WHERE series_id = ?').get(seriesId) as
+    | { title: string; unit: string | null; frequency: string | null }
+    | undefined;
+  const obs = db
+    .prepare('SELECT date, value FROM macro_observations WHERE series_id = ? ORDER BY date DESC LIMIT 6')
+    .all(seriesId) as Array<{ date: string; value: number | null }>;
+  if (!s || !obs.length) return [];
+  return [
+    {
+      sourceId: `macro:${seriesId}`,
+      title: `${s.title} 最新 ${obs[0].value ?? '—'}（${obs[0].date}）`,
+      summary: `单位 ${s.unit ?? '—'} · 频率 ${s.frequency ?? '—'} · 近期：${obs.slice(0, 5).map((o) => `${o.date}=${o.value ?? '—'}`).join(', ')}`,
+      url: '',
+      source: 'FRED',
+      publishedAt: obs[0].date,
+    },
+  ];
+}
+
+export function evidenceForTopic(db: Db, topic: BriefingTopic): EvidenceItem[] {
+  if (topic.kind === 'event') return eventEvidence(db, topic.ref);
+  if (topic.kind === 'mover' || topic.kind === 'sector') return marketEvidence(db, topic.ref);
+  return macroEvidence(db, topic.ref);
+}
+
+type GenerateFn = (input: { system: string; user: string }) => Promise<{ raw: string; promptTokens: number; completionTokens: number }>;
+
+function parseJson(raw: string): Record<string, unknown> | null {
+  const trimmed = raw.trim().replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+  try {
+    const parsed = JSON.parse(trimmed);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    const s = trimmed.indexOf('{');
+    const e = trimmed.lastIndexOf('}');
+    if (s >= 0 && e > s) {
+      try {
+        return JSON.parse(trimmed.slice(s, e + 1)) as Record<string, unknown>;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+function str(v: unknown): string {
+  return typeof v === 'string' ? v.trim() : '';
+}
+function arr(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).slice(0, 8) : [];
+}
+
+export async function generateBriefing(
+  db: Db,
+  topic: BriefingTopic,
+  generate?: GenerateFn,
+): Promise<{ status: string; briefingId: string | null; title: string | null; message?: string }> {
+  const evidence = evidenceForTopic(db, topic);
+  if (evidence.length < BRIEFING_PROMPT.minEvidence) {
+    return { status: 'insufficient', briefingId: null, title: null, message: `证据不足（${evidence.length} 条）` };
+  }
+  if (!isConfigured()) {
+    return { status: 'unconfigured', briefingId: null, title: null, message: '未配置 DeepSeek API Key' };
+  }
+  const gen = generate ?? defaultGenerator(1600);
+  if (!gen) return { status: 'unconfigured', briefingId: null, title: null, message: '未配置 DeepSeek API Key' };
+  const user = JSON.stringify({ topic: topic.title, task: BRIEFING_PROMPT.instruction, evidence }, null, 2);
+  let output;
+  try {
+    output = await gen({ system: BRIEFING_PROMPT.system, user });
+  } catch (error) {
+    log('warn', 'briefing.call_failed', { topic: topic.ref, error: (error as Error).message });
+    return { status: 'error', briefingId: null, title: null, message: '模型调用失败' };
+  }
+  const cost = estimateCost(output.promptTokens, output.completionTokens);
+  addSpendUsd(db, cost);
+
+  const parsed = parseJson(output.raw);
+  if (!parsed) return { status: 'invalid', briefingId: null, title: null, message: '模型输出不是 JSON' };
+
+  const { valid, dropped } = validateCitations(parsed.citations, evidence);
+  if (!valid.length) {
+    return { status: 'insufficient', briefingId: null, title: null, message: '没有可核验的引用，拒答' };
+  }
+
+  const payload: BriefingPayload = {
+    title: str(parsed.title) || topic.title,
+    whatHappened: str(parsed.whatHappened),
+    whyItMatters: str(parsed.whyItMatters),
+    mechanism: arr(parsed.mechanism),
+    terms: Array.isArray(parsed.terms)
+      ? parsed.terms
+          .map((t) => ({ term: str((t as Record<string, unknown>).term), plain: str((t as Record<string, unknown>).plain) }))
+          .filter((t) => t.term && t.plain)
+          .slice(0, 8)
+      : [],
+    watch: arr(parsed.watch),
+    uncertainties: arr(parsed.uncertainties),
+  };
+  if (!payload.whatHappened || !payload.whyItMatters) {
+    return { status: 'invalid', briefingId: null, title: null, message: '缺少核心段落' };
+  }
+
+  const id = newId('brief');
+  db.prepare(
+    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), BRIEFING_PROMPT.id, BRIEFING_PROMPT.version, 'deepseek-chat', cost, dropped ? 'ok' : 'ok');
+  return { status: 'ok', briefingId: id, title: payload.title };
+}
+
+export function listBriefings(db: Db, limit = 20) {
+  const rows = db.prepare('SELECT * FROM briefings ORDER BY created_at DESC LIMIT ?').all(limit) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    briefingId: String(r.briefing_id),
+    topicKind: String(r.topic_kind),
+    topicRef: r.topic_ref ? String(r.topic_ref) : null,
+    title: String(r.title),
+    payload: JSON.parse(String(r.payload_json)) as BriefingPayload,
+    citations: JSON.parse(String(r.citations_json)) as Citation[],
+    costUsd: Number(r.cost_usd),
+    createdAt: String(r.created_at),
+    status: String(r.status),
+  }));
+}
+
+export function todayBriefings(db: Db) {
+  return listBriefings(db, 12).filter((b) => b.createdAt.slice(0, 10) === new Date().toISOString().slice(0, 10));
+}
+
+/** Daily automation: at most `limit` teaching briefs per calendar day. */
+export async function ensureDailyBriefings(db: Db, limit = 2): Promise<number> {
+  if (!isConfigured()) return 0;
+  const today = new Date().toISOString().slice(0, 10);
+  const existing = (db.prepare("SELECT COUNT(*) AS n FROM briefings WHERE created_at LIKE ?").get(`${today}%`) as { n: number }).n;
+  if (existing >= limit) return 0;
+  const topics = selectTopics(db, limit).filter((t) => {
+    const row = db.prepare("SELECT 1 FROM briefings WHERE topic_ref = ? AND created_at LIKE ?").get(t.ref, `${today}%`);
+    return !row;
+  });
+  let made = 0;
+  for (const topic of topics.slice(0, limit - existing)) {
+    const result = await generateBriefing(db, topic);
+    if (result.status === 'ok') made += 1;
+  }
+  return made;
+}

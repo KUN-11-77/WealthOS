@@ -51,6 +51,7 @@ import {
 } from '../services/research.ts';
 import { exportVault, getNote, listNotes, listTags, saveNote } from '../services/knowledge.ts';
 import { audit, listAudit } from '../infrastructure/audit.ts';
+import { generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
 
@@ -86,6 +87,22 @@ export const handlers: Record<string, Handler> = {
   },
 
   'today.digest': (db) => buildToday(db),
+
+  'briefing.today': (db) => ({ items: todayBriefings(db) }),
+
+  'briefing.list': (db, payload) => ({ items: listBriefings(db, typeof payload.limit === 'number' ? payload.limit : 20) }),
+
+  'briefing.generate': async (db, payload) => {
+    const limit = typeof payload.limit === 'number' ? Math.min(Math.max(payload.limit, 1), 3) : 2;
+    const topics = selectTopics(db, limit);
+    const results = [];
+    for (const topic of topics) {
+      const result = await generateBriefing(db, topic);
+      results.push({ topic: topic.title, ...result });
+    }
+    audit(db, 'briefing.generate', 'briefing', null, { count: results.length });
+    return { results };
+  },
 
   'today.quote': (db, payload) => {
     const offset = typeof payload.offset === 'number' ? Math.trunc(payload.offset) : 0;

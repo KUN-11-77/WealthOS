@@ -82,7 +82,7 @@
 | --- | --- | --- |
 | 仅本机监听 + Host 校验 | 已实现 | `server.ts`（127.0.0.1 + Host 白名单） |
 | 日志脱敏 | 已实现 | `redact()`，测试 `log redaction: tokens never reach the log line` |
-| 自动化测试 | 已实现 | 54 项（含 HTTP 硬化、日志脱敏、AI 引用校验），`node --test core/tests/*.test.ts` 全通过；GitHub Actions 两个 job 均 success |
+| 自动化测试 | 已实现 | 55 项（含 HTTP 硬化、日志脱敏、AI 引用校验），`node --test core/tests/*.test.ts` 全通过；GitHub Actions 两个 job 均 success |
 | 操作审计 | 已实现 | `audit_events` + `system.audit`；笔记、提醒、订阅、高亮、导出均记录 |
 | 定时刷新（OS Worker 语义） | 已实现 | `scheduler.ts` 按来源 `refresh_secs` 到期运行，设置页可见下次到期时间 |
 | 全文检索 | 已实现 | FTS5（文章 + 笔记，触发器同步），命令面板返回片段 |

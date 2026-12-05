@@ -115,6 +115,10 @@ export function spendUsd(db: Db): number {
   return row ? Number(row.value) || 0 : 0;
 }
 
+export function addSpendUsd(db: Db, cost: number): void {
+  addSpend(db, cost);
+}
+
 function addSpend(db: Db, cost: number): void {
   const total = spendUsd(db) + cost;
   db.prepare("INSERT INTO settings (key, value) VALUES ('ai.spend_usd', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(
@@ -289,7 +293,7 @@ async function runTask(
 }
 
 /** Default generator: DeepSeek chat completions, non-streaming, JSON mode. */
-export function deepseekGenerate(apiKey: string): GenerateFn {
+export function deepseekGenerate(apiKey: string, maxTokens = 800): GenerateFn {
   return async ({ system, user }) => {
     const res = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
@@ -298,7 +302,7 @@ export function deepseekGenerate(apiKey: string): GenerateFn {
       body: JSON.stringify({
         model: 'deepseek-chat',
         temperature: 0.2,
-        max_tokens: 800,
+        max_tokens: maxTokens,
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: system },
@@ -319,9 +323,13 @@ export function deepseekGenerate(apiKey: string): GenerateFn {
   };
 }
 
-function generatorOrDefault(db: Db): GenerateFn | null {
+export function defaultGenerator(maxTokens = 800): GenerateFn | null {
   const key = readKey();
-  return key ? deepseekGenerate(key) : null;
+  return key ? deepseekGenerate(key, maxTokens) : null;
+}
+
+function generatorOrDefault(_db: Db): GenerateFn | null {
+  return defaultGenerator();
 }
 
 export async function summarizeArticle(db: Db, articleId: string, generate?: GenerateFn): Promise<IntelligenceResult | null> {

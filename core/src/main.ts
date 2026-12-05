@@ -3,6 +3,7 @@ import { createCoreServer } from './http/server.ts';
 import { log } from './infrastructure/log.ts';
 import { runSync } from './infrastructure/sync.ts';
 import { startScheduler } from './infrastructure/scheduler.ts';
+import { ensureDailyBriefings } from './services/briefing.ts';
 
 const port = Number(process.env.WEALTHOS_PORT ?? 8787);
 const host = '127.0.0.1';
@@ -21,6 +22,13 @@ server.listen(port, host, () => {
       .catch((error: Error) => log('error', 'core.bootstrap_sync.fail', { error: error.message }));
   }
   if (!process.argv.includes('--no-scheduler')) startScheduler(db);
+  if (!process.argv.includes('--no-briefings')) {
+    setTimeout(() => {
+      ensureDailyBriefings(db, 2)
+        .then((n) => n && log('info', 'briefing.generated', { count: n }))
+        .catch((error: Error) => log('warn', 'briefing.generate_failed', { error: error.message }));
+    }, 20_000).unref();
+  }
 });
 
 function shutdown(signal: string): void {
