@@ -30,14 +30,14 @@ export function DailyPage() {
     <div className="daily">
       <aside className="daily-toc">
         <div className="daily-toc-label">IN THIS ISSUE</div>
-        <div className="daily-toc-item active">01 · 头版</div>
-        <div className="daily-toc-item">02 · 市场反应</div>
-        <div className="daily-toc-item">03 · 反方与观察</div>
-        <div className="daily-toc-item">04 · 延伸学习</div>
+        <button className="daily-toc-item active" onClick={() => scrollToId('lead')}>01 · 头版</button>
+        <button className="daily-toc-item" onClick={() => scrollToId('chart')}>02 · 市场反应</button>
+        <button className="daily-toc-item" onClick={() => scrollToId('counter')}>03 · 反方与观察</button>
+        <button className="daily-toc-item" onClick={() => scrollToId('learn')}>04 · 延伸学习</button>
         <div className="daily-toc-date">{d.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })}</div>
       </aside>
 
-      <article className="daily-article">
+      <article className="daily-article" id="lead">
         <div className="daily-kicker">{a.topicKind === 'mover' ? `COMPANY · ${a.topicRef}` : 'FRONT PAGE · MARKETS'}</div>
         <h1 className="daily-headline">{a.payload.title}</h1>
         {a.payload.dek ? <p className="daily-dek">{a.payload.dek}</p> : null}
@@ -63,7 +63,7 @@ export function DailyPage() {
             <Fragment key={i}>
               <p>{p}</p>
               {i === 1 && chartSymbol ? (
-                <figure className="daily-figure">
+                <figure className="daily-figure" id="chart">
                   <AnnotatedChart symbol={chartSymbol} annotations={chartAnnotations} height={300} />
                   <figcaption>{chartSymbol} · 日线（Nasdaq，延迟）{chartAnnotations.length ? ' · 标注：成交量峰值 / 最大单日波动 / 均线交叉' : ''}</figcaption>
                 </figure>
@@ -71,6 +71,7 @@ export function DailyPage() {
             </Fragment>
           ))}
         </div>
+        <div id="counter" />
         {a.payload.counterpoint ? <blockquote className="daily-quote"><b>反方观点</b>{a.payload.counterpoint}</blockquote> : null}
         {a.payload.watch?.length ? (
           <div className="daily-watch"><b>接下来看什么</b><ol>{a.payload.watch.map((w, i) => <li key={i}>{w}</li>)}</ol></div>
@@ -78,7 +79,7 @@ export function DailyPage() {
         <div className="daily-sources">来源：{[...new Map(a.citations.map((c) => [c.source + c.url, c])).values()].map((c, i) => <a key={i} href={c.url} target="_blank" rel="noreferrer">{c.source}</a>)}</div>
       </article>
 
-      <aside className="daily-rail">
+      <aside className="daily-rail" id="learn">
         {data?.concept ? (
           <section>
             <div className="daily-rail-label">CONCEPT</div>
@@ -102,4 +103,8 @@ export function DailyPage() {
       </aside>
     </div>
   );
+}
+
+function scrollToId(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }

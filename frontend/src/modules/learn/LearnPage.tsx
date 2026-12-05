@@ -204,10 +204,6 @@ function LessonView({ lesson }: { lesson: Lesson }) {
         <div><b>反方 / 不确定</b>{p.counterpoint}</div>
       </div>
       <p className="lesson-takeaway">{p.takeaway}</p>
-      <div className="lesson-questions">
-        <div className="kicker">留给你验证</div>
-        <ol>{p.questions.map((q, i) => <li key={i}>{q}</li>)}</ol>
-      </div>
       <div className="lesson-sources tiny faint">
         来源：{lesson.sources.map((s, i) => <a key={i} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>)}
         {lesson.caseTitle ? <span> · 案例：{lesson.caseTitle}</span> : null}

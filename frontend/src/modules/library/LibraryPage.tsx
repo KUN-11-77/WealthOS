@@ -41,7 +41,7 @@ export function LibraryPage() {
             <h3 className="front-section">WEEKLY REVIEW · 本周复盘</h3>
             <span className="tiny faint">{weekly.data.weekStart} — {weekly.data.weekEnd} · {weekly.data.stats.concepts} 个概念 · {weekly.data.stats.lessons} 节课</span>
           </div>
-          <div className="weekly-grid">
+          <div className="weekly-grid" style={{ gridTemplateColumns: '1.2fr 0.8fr' }}>
             <div>
               <div className="kicker">本周概念</div>
               {weekly.data.concepts.map((c) => (
@@ -50,10 +50,6 @@ export function LibraryPage() {
                   <span className="tiny faint">{c.lessonTitle?.slice(0, 18) ?? ''}</span>
                 </div>
               ))}
-            </div>
-            <div>
-              <div className="kicker">留给你的问题</div>
-              <ol className="weekly-questions">{weekly.data.questions.slice(0, 8).map((q, i) => <li key={i}>{q}</li>)}</ol>
             </div>
             <div>
               <div className="kicker">下周</div>

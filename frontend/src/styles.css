@@ -723,7 +723,8 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .daily { display: grid; grid-template-columns: 170px minmax(0, 1fr) 260px; gap: 32px; max-width: 1180px; margin: 0 auto; padding: 4px 6px 40px; }
 .daily-toc { position: sticky; top: 10px; align-self: start; font-size: 10.5px; }
 .daily-toc-label { font-size: 9px; letter-spacing: .18em; color: var(--faint); border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 8px; }
-.daily-toc-item { padding: 5px 0; color: var(--faint); }
+.daily-toc-item { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 5px 0; color: var(--faint); cursor: pointer; font-size: 10.5px; }
+.daily-toc-item:hover { color: var(--ink); }
 .daily-toc-item.active { color: var(--ink); border-left: 2px solid var(--accent); padding-left: 8px; }
 .daily-toc-date { margin-top: 14px; font-family: var(--serif); font-size: 13px; color: var(--muted); }
 .daily-kicker { font-size: 10px; letter-spacing: .16em; color: var(--accent); font-weight: 650; }
