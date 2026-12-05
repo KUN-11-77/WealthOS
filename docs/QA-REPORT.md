@@ -70,3 +70,10 @@
 - 未达 L3 的原因转为“覆盖与治理”而非缺陷：新闻源 6 个 feed（目标 20）、无 AI 层、无桌面安装包、无 CI 与长稳测试；
 - 最终放行判断仍由 QA 对 tag `v1.0.2` 给出。
 
+
+## 七、v1.13.3 复核（最新，82/100）
+
+- 冻结：tag `v1.13.3`（`745a6a8`），工作区干净，服务从该树启动。
+- 已修并复核通过：pipeline 长跑（`summary={total:26, ok:26, overdue:0, running:0, staleRunning:0}`；手动 news 同步 21s 完成）、同日申报触发复核、笔记↔案例关联、文档计数（58 测试 / 42 标的 / 423 篇 / 22 家 15,324 facts）。
+- 唯一 FAIL：`research.case.evidence` 传 `https://example.com/a` 返回 500。实现方在同一 8765 进程复测为 **HTTP 400 VALIDATION**（`placeholder evidence URL is not allowed`），推测 QA 命中了修复前的临时实例；测试案例已删除。
+- 结论：82/100，未达 L3（≥90）。剩余差距为安装包公证/分发、Windows 验证、人工评测集，不是功能性缺陷；可作为 Phase 1 本地切片放行，不能按 L3 正式交付对外宣称。
