@@ -338,3 +338,106 @@ export function triageCases(db: Db): { items: TriageItem[] } {
   }
   return { items };
 }
+
+/** Markdown research report: every section keeps its evidence and limitations. */
+export function exportCaseMarkdown(db: Db, caseId: string): string | null {
+  const data = getCase(db, caseId);
+  if (!data) return null;
+  const lines: string[] = [];
+  lines.push(`# ${data.question}`);
+  lines.push('');
+  lines.push(`_研究案例 · ${data.symbol ?? '主题'} · 状态 ${data.status} · 导出 ${new Date().toISOString()}_`);
+  if (data.observations) {
+    lines.push('');
+    lines.push('## 市场观察');
+    lines.push('');
+    lines.push(`- 标的：${data.observations.symbol}`);
+    lines.push(`- 5 日：${data.observations.returns.d5 ?? '—'}% · 20 日：${data.observations.returns.d20 ?? '—'}% · 60 日：${data.observations.returns.d60 ?? '—'}%`);
+    lines.push(`- 近 7 日相关报道：${data.observations.articles7d} 篇 · 近 30 日事件：${data.observations.events30d} 个`);
+  }
+  lines.push('');
+  lines.push('## 假设与失效条件');
+  if (!data.hypotheses.length) lines.push('\n_尚未记录假设。_');
+  for (const h of data.hypotheses) {
+    lines.push(`\n### ${h.statement}`);
+    if (h.mechanism) lines.push(`- 传导机制：${h.mechanism}`);
+    if (h.invalidation) lines.push(`- 失效条件：${h.invalidation}`);
+    lines.push(`- 信心：${h.confidence}/5`);
+  }
+  lines.push('');
+  lines.push('## 证据矩阵');
+  for (const [stance, label] of [['support', '支持'], ['counter', '反证'], ['context', '背景']] as const) {
+    const list = data.evidence.filter((e) => e.stance === stance);
+    lines.push(`\n### ${label}（${list.length}）`);
+    if (!list.length) lines.push('\n_无_');
+    for (const e of list) {
+      lines.push(`- ${e.url ? `[${e.label}](${e.url})` : e.label} _(${e.kind})_${e.excerpt ? ` — ${e.excerpt}` : ''}`);
+    }
+  }
+  lines.push('');
+  lines.push('## 结论版本');
+  if (!data.conclusions.length) lines.push('\n_尚未形成结论。_');
+  for (const c of data.conclusions) {
+    lines.push(`\n### v${c.version} · 信心 ${c.confidence}/5`);
+    lines.push(c.statement);
+    if (c.nextChecks) lines.push(`\n观察指标：${c.nextChecks}`);
+  }
+  lines.push('');
+  lines.push('## 复核记录');
+  if (!data.reviews.length) lines.push('\n_尚未复核。_');
+  for (const r of data.reviews) {
+    lines.push(`- ${r.createdAt.slice(0, 10)} · ${r.trigger} · ${r.conclusion}${r.notes ? ` — ${r.notes}` : ''}`);
+  }
+  lines.push('');
+  lines.push('## 完整度与局限');
+  lines.push('');
+  lines.push(`- 完整度：${data.score}%（${data.checks.filter((c) => c.passed).length}/${data.checks.length} 项通过）`);
+  lines.push('- 行情为延迟/收盘数据；新闻仅标题与摘要；结论依赖的假设可能被新证据推翻。');
+  lines.push('- 本报告由确定性规则与人工录入组成，不构成投资建议。');
+  return lines.join('\n');
+}
+
+export type Viewpoint = {
+  caseId: string;
+  symbol: string | null;
+  question: string;
+  status: string;
+  version: number | null;
+  statement: string | null;
+  confidence: number | null;
+  updatedAt: string;
+  lastReview: { trigger: string; conclusion: string; createdAt: string } | null;
+  due: boolean;
+  reasons: string[];
+};
+
+/** Trackable viewpoints: latest conclusion per case + review state + due flag. */
+export function listViewpoints(db: Db): { items: Viewpoint[] } {
+  const due = new Map(triageCases(db).items.map((i) => [i.caseId, i]));
+  const rows = db
+    .prepare("SELECT * FROM research_cases WHERE status != 'archived' ORDER BY updated_at DESC")
+    .all() as Array<Record<string, unknown>>;
+  const items: Viewpoint[] = rows.map((row) => {
+    const conclusion = db
+      .prepare('SELECT version, statement, confidence FROM case_conclusions WHERE case_id = ? ORDER BY version DESC LIMIT 1')
+      .get(String(row.case_id)) as { version: number; statement: string; confidence: number } | undefined;
+    const review = db
+      .prepare('SELECT trigger, conclusion, created_at FROM case_reviews WHERE case_id = ? ORDER BY created_at DESC LIMIT 1')
+      .get(String(row.case_id)) as { trigger: string; conclusion: string; created_at: string } | undefined;
+    const t = due.get(String(row.case_id));
+    return {
+      caseId: String(row.case_id),
+      symbol: row.symbol ? String(row.symbol) : null,
+      question: String(row.question),
+      status: String(row.status),
+      version: conclusion ? conclusion.version : null,
+      statement: conclusion ? conclusion.statement : null,
+      confidence: conclusion ? conclusion.confidence : null,
+      updatedAt: String(row.updated_at),
+      lastReview: review ? { trigger: review.trigger, conclusion: review.conclusion, createdAt: review.created_at } : null,
+      due: Boolean(t),
+      reasons: t ? t.reasons : [],
+    };
+  });
+  return { items };
+}

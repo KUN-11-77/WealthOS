@@ -54,6 +54,8 @@
 
 | 要求 | 状态 | 证据 |
 | --- | --- | --- |
+| 观点追踪 | 已实现 | `knowledge.viewpoints`：每个案例的最新结论、版本/信心、最近复核、待复核原因；知识页可直接跳回案例 |
+| 研究报告导出 | 已实现 | `research.case.export`：问题/观察/假设/证据矩阵/结论版本/复核/局限，可存为关联笔记 |
 | 案例复核触发 | 已实现 | `research.case.triage`：结论后有新申报/新报道/新财报或价格变动 ≥5% 的案件进入待复核，复核后自动清除 |
 | 研究案例工作台 | 已实现 | `research.cases`：问题→假设（含失效条件）→证据矩阵（支持/反证/背景）→结论版本→复核记录；完整度检查、市场观察、自动证据建议（文章/申报/行情，手动选择立场） |
 | 可解释研究简报 | 已实现 | `research.brief`：收益、相对强弱、消息-价格一致性、财报反应、估值对比、基本面趋势；每条含证据与局限 |
@@ -80,7 +82,7 @@
 | --- | --- | --- |
 | 仅本机监听 + Host 校验 | 已实现 | `server.ts`（127.0.0.1 + Host 白名单） |
 | 日志脱敏 | 已实现 | `redact()`，测试 `log redaction: tokens never reach the log line` |
-| 自动化测试 | 已实现 | 53 项（含 HTTP 硬化、日志脱敏、AI 引用校验），`node --test core/tests/*.test.ts` 全通过；GitHub Actions 两个 job 均 success |
+| 自动化测试 | 已实现 | 54 项（含 HTTP 硬化、日志脱敏、AI 引用校验），`node --test core/tests/*.test.ts` 全通过；GitHub Actions 两个 job 均 success |
 | 操作审计 | 已实现 | `audit_events` + `system.audit`；笔记、提醒、订阅、高亮、导出均记录 |
 | 定时刷新（OS Worker 语义） | 已实现 | `scheduler.ts` 按来源 `refresh_secs` 到期运行，设置页可见下次到期时间 |
 | 全文检索 | 已实现 | FTS5（文章 + 笔记，触发器同步），命令面板返回片段 |

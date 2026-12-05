@@ -51,7 +51,7 @@ import {
 } from '../services/research.ts';
 import { exportVault, getNote, listNotes, listTags, saveNote } from '../services/knowledge.ts';
 import { audit, listAudit } from '../infrastructure/audit.ts';
-import { addCaseEvidence, addHypothesis, concludeCase, createCase, getCase, listCases, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
+import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
 
 export class CommandFailure extends Error {
@@ -342,6 +342,14 @@ export const handlers: Record<string, Handler> = {
 
   'research.case.triage': (db) => triageCases(db),
 
+  'research.case.export': (db, payload) => {
+    const markdown = exportCaseMarkdown(db, need(payload, 'caseId'));
+    if (!markdown) throw new CommandFailure('NOT_FOUND', 'Case not found');
+    return { markdown };
+  },
+
+  'knowledge.viewpoints': (db) => listViewpoints(db),
+
   'research.case.suggest': (db, payload) => {
     const result = suggestEvidence(db, need(payload, 'caseId'));
     if (!result) throw new CommandFailure('NOT_FOUND', 'Case not found');
@@ -441,6 +449,7 @@ export const handlers: Record<string, Handler> = {
       title: need(payload, 'title'),
       bodyMd: typeof payload.bodyMd === 'string' ? payload.bodyMd : '',
       projectId: typeof payload.projectId === 'string' ? payload.projectId : undefined,
+      caseId: typeof payload.caseId === 'string' ? payload.caseId : undefined,
       tags: Array.isArray(payload.tags) ? (payload.tags as string[]) : undefined,
     });
     if (!result) throw new CommandFailure('NOT_FOUND', 'Note not found');

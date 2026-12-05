@@ -24,7 +24,7 @@
 | 09.3 财务标准化 | 口径、期间、单位 | 已实现 | XBRL 概念 + 锚定期间 + 过期口径剔除 + 单位标注；缺数显示 — |
 | 09.4 估值 | DCF/Comps/敏感性 | 部分 | DCF（确定性、可复算、敏感性 3×3、输入来自最新年报）；Comps/Scenario 未实现 |
 | 09.5 Red Team | 反证与失效条件 | 部分 | 覆盖率检查清单（Thesis/失效条件/支撑/反证/原始材料/Memo）；非生成式 |
-| 10 Knowledge | 笔记、导出、Vault 所有权 | 部分 | Markdown 笔记、标签、`[[wiki]]` 反向链接、Memo、带 frontmatter 的时间戳导出；图谱视图未实现 |
+| 10 Knowledge | 笔记、导出、Vault 所有权 | 部分 | 观点追踪（案例结论/版本/复核）与案例报告导出已实现； Markdown 笔记、标签、`[[wiki]]` 反向链接、Memo、带 frontmatter 的时间戳导出；图谱视图未实现 |
 | 11 Intelligence | Gateway、Prompt Registry、模型路由 | 已实现（任务型） | 开源编排评估见 ADR-006； 证据包 + `id@version` 提示词 + 引用强校验 + 拒答 + 成本记账；无多模型路由/向量检索 |
 | 12 Data Platform | Provider Registry、同步、质量 | 已实现（基础） | registry + sync_jobs + 来源健康 + 定时刷新 |
 | 13 领域扩展 | 行业包、地区覆盖 | 未实现 | 仅美股/宏观 |
@@ -33,7 +33,7 @@
 | 16 Design System | 暖纸/墨色、排版、双主题、无障碍 | 已实现（无障碍部分验证） | tokens + 组件；明暗主题；键盘可达；对比度未实测 |
 | 17 安全合规 | 密钥、最小权限、日志脱敏 | 部分 | 本机监听+Host 校验+日志脱敏；钥匙串/加密未实现 |
 | 18 可靠性 | 调度、重试、成本、可观测 | 部分 | 定时刷新、同步作业记录、失败隔离；重试策略与指标未实现 |
-| 19 质量体系 | Quality Contract、L1–L4、独立 QA | 部分 | 53 项测试 + 独立 QA 报告 + GitHub Actions CI；无正式发布门禁 |
+| 19 质量体系 | Quality Contract、L1–L4、独立 QA | 部分 | 54 项测试 + 独立 QA 报告 + GitHub Actions CI；无正式发布门禁 |
 | 20 路线图 | Phase 0–5 | 部分 | Phase 0/1 完成；Phase 2–3 大部分；Phase 4–5 部分 |
 | 21 商业 | 定价、单位经济 | 未实现 | 非本期工程范围 |
 | 22 AI 研发规范 | Prompt/ADR/评测 | 部分 | ADR-001..004；Prompt Registry 已建；缺少人工评测集 |

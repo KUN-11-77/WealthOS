@@ -16,6 +16,7 @@ export function KnowledgePage({ initialNote }: { initialNote?: string }) {
   const [exportInfo, setExportInfo] = useState<string | null>(null);
   const { data, error, loading, reload } = useCommand<{ items: NoteRow[] }>('knowledge.notes');
   const tags = useCommand<{ items: Array<{ tag: string; n: number }> }>('knowledge.tags');
+  const viewpoints = useCommand<{ items: Array<{ caseId: string; symbol: string | null; question: string; statement: string | null; version: number | null; confidence: number | null; due: boolean; reasons: string[] }> }>('knowledge.viewpoints');
   const [tagFilter, setTagFilter] = useState<string | undefined>(undefined);
 
   useEffect(() => {
@@ -49,6 +50,31 @@ export function KnowledgePage({ initialNote }: { initialNote?: string }) {
 
       {exportInfo ? <p className="small" style={{ color: 'var(--positive)' }}>{exportInfo}</p> : null}
       {error ? <ErrorNote message={error.message} /> : null}
+
+      <Card style={{ marginBottom: 14 }}>
+        <CardHead title="观点追踪" meta={viewpoints.data ? `${viewpoints.data.items.length} 个` : undefined} />
+        <div className="card-pad" style={{ paddingTop: 4 }}>
+          {viewpoints.data?.items.length ? (
+            <table className="data">
+              <tbody>
+                {viewpoints.data.items.map((v) => (
+                  <tr key={v.caseId} style={{ cursor: 'pointer' }} onClick={() => { window.location.hash = v.symbol ? `#/research/${v.symbol}?tab=cases` : '#/research'; }}>
+                    <td style={{ width: 64 }}><span style={{ fontWeight: 600 }}>{v.symbol ?? '主题'}</span></td>
+                    <td>
+                      <div className="small clamp-2">{v.question}</div>
+                      <div className="tiny faint">{v.statement ?? '暂无结论'}{v.version ? ` · v${v.version} · 信心 ${v.confidence}/5` : ''}</div>
+                    </td>
+                    <td className="right" style={{ width: 90 }}>
+                      {v.due ? <Badge tone="warn">待复核</Badge> : <Badge tone="ok">跟踪中</Badge>}
+                      {v.due ? <div className="tiny faint">{v.reasons.join(' · ')}</div> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <Empty title="还没有研究观点" hint="在研究案例中保存结论后会出现在这里。" />}
+        </div>
+      </Card>
 
       <div className="grid two">
         <Card>

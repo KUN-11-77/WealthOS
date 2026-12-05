@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../src/infrastructure/db.ts';
-import { addCaseEvidence, addHypothesis, concludeCase, createCase, getCase, listCases, reviewCase, suggestEvidence, triageCases } from '../src/services/cases.ts';
+import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../src/services/cases.ts';
 import { insertArticle } from '../src/infrastructure/sync.ts';
 
 function freshDb() {
@@ -114,6 +114,31 @@ test('triage: concluded cases surface new filings/articles/earnings after last t
 
     reviewCase(db, caseId, { trigger: 'news', conclusion: 'hold', notes: '已复核' });
     assert.equal(triageCases(db).items.length, 0, 'reviewing clears the reminder');
+  } finally {
+    cleanup();
+  }
+});
+
+test('case: markdown export keeps evidence, conclusions, reviews and caveats', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    const { caseId } = createCase(db, { question: '导出测试：这条新闻意味着什么？', symbol: 'AAPL' });
+    addHypothesis(db, caseId, { statement: 'H', invalidation: 'I' });
+    addCaseEvidence(db, caseId, { kind: 'article', label: 'A', stance: 'counter', url: 'https://x.test/a' });
+    concludeCase(db, caseId, { statement: '结论', confidence: 4 });
+    reviewCase(db, caseId, { trigger: 'news', conclusion: 'hold' });
+    const md = exportCaseMarkdown(db, caseId)!;
+    assert.match(md, /## 证据矩阵/);
+    assert.match(md, /## 结论版本/);
+    assert.match(md, /v1/);
+    assert.match(md, /## 复核记录/);
+    assert.match(md, /不构成投资建议/);
+    assert.ok(exportCaseMarkdown(db, 'nope') === null);
+
+    const views = listViewpoints(db).items;
+    assert.equal(views.length, 1);
+    assert.equal(views[0].version, 1);
+    assert.equal(views[0].lastReview?.conclusion, 'hold');
   } finally {
     cleanup();
   }

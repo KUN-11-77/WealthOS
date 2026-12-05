@@ -108,6 +108,8 @@ function CaseDetail({ caseId, onChange }: { caseId: string; onChange: () => void
   const [nextChecks, setNextChecks] = useState('');
   const [reviewNote, setReviewNote] = useState('');
   const [reviewVerdict, setReviewVerdict] = useState<'hold' | 'revise' | 'invalidate'>('revise');
+  const [report, setReport] = useState<string | null>(null);
+  const [noteStatus, setNoteStatus] = useState<string | null>(null);
   const suggestions = useCommand<{ items: Array<{ kind: string; label: string; url: string | null; refId: string | null; reason: string }> }>('research.case.suggest', { caseId }, [caseId, data?.evidence.length]);
 
   if (error) return <div className="card-pad"><ErrorNote message={error.message} /></div>;
@@ -138,6 +140,23 @@ function CaseDetail({ caseId, onChange }: { caseId: string; onChange: () => void
           </div>
         ) : null}
       </div>
+
+      <div className="row wrap" style={{ gap: 6 }}>
+        <button className="btn sm" onClick={async () => { const r = await cmd<{ markdown: string }>('research.case.export', { caseId }); setReport(r.markdown); }}>导出报告</button>
+        <button className="btn sm" onClick={async () => {
+          const r = await cmd<{ markdown: string }>('research.case.export', { caseId });
+          await cmd('knowledge.saveNote', { title: `研究结论：${data.question.slice(0, 60)}`, bodyMd: r.markdown, caseId });
+          setNoteStatus('已存入知识库');
+        }}>存为笔记</button>
+        {noteStatus ? <span className="tiny" style={{ color: 'var(--positive)' }}>{noteStatus}</span> : null}
+      </div>
+
+      {report ? (
+        <div>
+          <div className="row"><span className="kicker">报告预览</span><span className="spacer" /><button className="btn ghost sm" onClick={() => setReport(null)}>收起</button></div>
+          <pre className="mono" style={{ background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 8, padding: 10, maxHeight: 260, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{report}</pre>
+        </div>
+      ) : null}
 
       <div className="row wrap" style={{ gap: 6 }}>
         {data.checks.map((c) => (

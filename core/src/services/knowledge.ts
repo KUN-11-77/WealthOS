@@ -76,7 +76,7 @@ export function getNote(db: Db, noteId: string) {
   };
 }
 
-export function saveNote(db: Db, input: { noteId?: string; title: string; bodyMd: string; projectId?: string; tags?: string[] }) {
+export function saveNote(db: Db, input: { noteId?: string; title: string; bodyMd: string; projectId?: string; caseId?: string; tags?: string[] }) {
   if (input.noteId) {
     const exists = db.prepare('SELECT 1 FROM notes WHERE note_id = ?').get(input.noteId);
     if (!exists) return null;
@@ -86,8 +86,8 @@ export function saveNote(db: Db, input: { noteId?: string; title: string; bodyMd
     return { noteId: input.noteId };
   }
   const noteId = newId('nt');
-  db.prepare('INSERT INTO notes (note_id, project_id, title, body_md) VALUES (?,?,?,?)').run(
-    noteId, input.projectId ?? null, input.title, input.bodyMd,
+  db.prepare('INSERT INTO notes (note_id, project_id, case_id, title, body_md) VALUES (?,?,?,?,?)').run(
+    noteId, input.projectId ?? null, input.caseId ?? null, input.title, input.bodyMd,
   );
   if (input.tags) replaceTags(db, noteId, input.tags);
   replaceLinks(db, noteId, input.bodyMd);
