@@ -97,7 +97,7 @@ docs/                   ARCHITECTURE / DESIGN / CONFIGURATION / ACCEPTANCE
 - 核心 98 条为人工选编，来自公开股东信、备忘录、书籍与演讲，逐条标注出处与年份；其中 12 条属“广为引用但未逐字核对原件”，界面标为“出处待核”。
 - 94 条中文经典节选：`道德經`（81 章，王弼本原文）与`孫子兵法`（13 篇，原文 + Giles 英译），来自 Wikisource 公版文本，按章标注。
 - 165 条公版书节选：`The Wealth of Nations`（Book/Chapter）、`Meditations`（Book）、`The Prince`（Chapter），来自 Project Gutenberg，逐段按章节定位，中文为 DeepSeek 机器翻译。
-- 843 条从 [Wikiquote](https://en.wikiquote.org/)（CC BY-SA）导入并机器翻译，保留英文原文、出处与作者，界面标为“Wikiquote / 外部语料”，未逐字核对原始出版物。
+- 842 条从 [Wikiquote](https://en.wikiquote.org/)（CC BY-SA）导入并机器翻译，保留英文原文、出处与作者，界面标为“Wikiquote / 外部语料”，未逐字核对原始出版物。
 - “著作节选”只收能定位到书名/篇章的条目；期刊访谈、演讲和转引不计入节选。
 
 ## 已知边界

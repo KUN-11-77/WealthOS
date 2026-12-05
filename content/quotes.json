@@ -6629,23 +6629,6 @@
     "provenance": "wikiquote"
   },
   {
-    "id": "wq-warren-buffett-20",
-    "type": "quote",
-    "text_en": "The 400 of us pay a lower part of our income in taxes than our receptionists do, or our cleaning ladies, for that matter. If you're in the luckiest 1 percent of humanity, you owe it to the rest of humanity to think about the other 99 percent.",
-    "text_zh": "我们这400人缴纳的所得税占收入的比例，比我们的前台接待员还低，或者就此而言，比我们的清洁女工还低。如果你是人类中最幸运的1%，你有责任为其余人类想想另外那99%。",
-    "author": "Warren Buffett",
-    "work": "",
-    "source": "Speaking at a political fundraiser for Hillary Rodham Clinton in New York, as quoted in Henry Goldman, \"Buffett, at Clinton Fund-Raiser, Says Congress Favors the Rich\" in Bloomberg",
-    "year": 2007,
-    "tags": [
-      "long-term",
-      "capital-allocation"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
     "id": "wq-warren-buffett-21",
     "type": "quote",
     "text_en": "People will always try to stop you doing the right thing if it is unconventional.",
@@ -8082,22 +8065,6 @@
     "type": "quote",
     "text_en": "So investing is about putting out money today in the hope or promise of getting back more in the future. And so it's about predicting the future.",
     "text_zh": "所以投资就是今天把钱投出去，希望或期望将来能拿回更多。因此，投资就是预测未来。",
-    "author": "Bill Ackman",
-    "work": "",
-    "source": "Wikiquote（未标注出处）",
-    "year": null,
-    "tags": [
-      "capital-allocation"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-bill-ackman-2",
-    "type": "quote",
-    "text_en": "Everything from pre-election, the Hunter Biden laptop story in the New York Post that then Twitter made difficult for people to share and to read, COVID, the Jay Bhattacharyas of the world, questioning the government's response, questioning long-term lockdowns, questioning keeping kids out of school, questions about masks, about vaccines, which are still not definitively answered.",
-    "text_zh": "从选举前的一切，《纽约邮报》关于亨特·拜登笔记本电脑的报道——然后推特让人们难以分享和阅读——到新冠疫情，到杰伊·巴塔查里亚之流质疑政府的应对、质疑长期封锁、质疑让孩子失学、质疑口罩、质疑疫苗，这些问题至今仍没有确定的答案。",
     "author": "Bill Ackman",
     "work": "",
     "source": "Wikiquote（未标注出处）",
@@ -9596,38 +9563,6 @@
     "work": "",
     "source": "Wikiquote（未标注出处）",
     "year": null,
-    "tags": [
-      "management"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-andy-grove-10",
-    "type": "quote",
-    "text_en": "A fundamental rule in technology says that whatever can be done will be done.",
-    "text_zh": "技术的一条基本规则是：凡是能做的事，就一定会被做。",
-    "author": "Andy Grove",
-    "work": "",
-    "source": "Attributed to Andy Grove in: Ciarán Parker (2006) The Thinkers 50: The World's Most Influential Business. p. 70",
-    "year": 2006,
-    "tags": [
-      "management"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-andy-grove-11",
-    "type": "quote",
-    "text_en": "Success breeds complacency. Complacency breeds failure. Only the paranoid survive.",
-    "text_zh": "成功滋生自满。自满滋生失败。只有偏执狂才能生存。",
-    "author": "Andy Grove",
-    "work": "",
-    "source": "Attributed to Andrew S. Grove in: William J. Baumol et al (2007) Good Capitalism, Bad Capitalism, and the Economics of Growth. p. 228",
-    "year": 2007,
     "tags": [
       "management"
     ],
@@ -12258,22 +12193,6 @@
     "provenance": "wikiquote"
   },
   {
-    "id": "wq-peter-thiel-7",
-    "type": "quote",
-    "text_en": "[The media] never takes [Trump] seriously, but it always takes him literally. I think a lot of the voters who vote for Trump take Trump seriously, but not literally.",
-    "text_zh": "[媒体]从不认真对待[特朗普]，但总是按字面理解他。我认为很多投票给特朗普的选民认真对待特朗普，但不按字面理解他。",
-    "author": "Peter Thiel",
-    "work": "",
-    "source": "Speech at the National Press Club (October 31, 2016)",
-    "year": 2016,
-    "tags": [
-      "competition"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
     "id": "wq-peter-thiel-8",
     "type": "quote",
     "text_en": "Confirm [the age of Apple is over]. We know what a smartphone looks like and does. It's not the fault of Tim Cook, but it's not an area where there will be any more innovation.",
@@ -13738,54 +13657,6 @@
     "work": "",
     "source": "Watson (1939) in: American druggist Vol 100. p. 40.",
     "year": 1939,
-    "tags": [
-      "management"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-thomas-j-watson-2",
-    "type": "quote",
-    "text_en": "If you want to succeed, double your failure rate.",
-    "text_zh": "如果你想成功，就把你的失败率翻倍。",
-    "author": "Thomas J. Watson",
-    "work": "",
-    "source": "Attributed to Watson in: Roger von Oech (1982), A Whack on the Side of the Head and Industrial participation (1987) Nr 594-603. p. 262.",
-    "year": 1982,
-    "tags": [
-      "management"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-thomas-j-watson-3",
-    "type": "quote",
-    "text_en": "If you want to achieve excellence, you can get there today. As of this second, quit doing less than excellent work.",
-    "text_zh": "如果你想追求卓越，你今天就可以做到。从这一秒开始，停止做不够卓越的工作。",
-    "author": "Thomas J. Watson",
-    "work": "",
-    "source": "Attributed to Watson in: William G. Dickerson (1995) In search of the ultimate practice. p. 19.",
-    "year": 1995,
-    "tags": [
-      "management"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-thomas-j-watson-4",
-    "type": "quote",
-    "text_en": "Follow the path of the unsafe, independent thinker. Expose your ideas to the danger of controversy. Speak your mind and fear less the label of \"crackpot\" than the stigma of conformity.",
-    "text_zh": "走那条不安全、独立思考者的道路。把你的想法暴露在争议的危险中。说出你的想法，比起被贴上“怪人”的标签，更少害怕从众的污名。",
-    "author": "Thomas J. Watson",
-    "work": "",
-    "source": "Attributed to Watson in: Georg Blair, Sandy Meadows (1996) A Real-Life Guide to Organizational Change. p. 117.",
-    "year": 1996,
     "tags": [
       "management"
     ],
@@ -15625,22 +15496,6 @@
     "author": "Friedrich Hayek",
     "work": "",
     "source": "Chapter 6: Planning and the Rule of Law",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-friedrich-hayek-3",
-    "type": "quote",
-    "text_en": "The mechanism by which the interaction of democratic decisions and their implementation by the experts often produces results which nobody has desired is a subject which would deserve much more careful attention than it usually receives.",
-    "text_zh": "民主决策与其由专家实施之间的相互作用，往往产生无人期望的结果，这一机制值得比通常所受到的更为仔细的关注。",
-    "author": "Friedrich Hayek",
-    "work": "",
-    "source": "Lecture I. Freedom and the Rule of Law: A Historical Survey - 1. Principles and Drift in Democratic Process",
     "year": null,
     "tags": [
       "uncertainty"
@@ -19026,42 +18881,10 @@
     "provenance": "wikiquote"
   },
   {
-    "id": "wq-thomas-piketty-11",
-    "type": "quote",
-    "text_en": "Let it be said at once: Trump’s victory is primarily due to the explosion in economic and geographic inequality in the United States over several decades and the inability of successive governments to deal with this.",
-    "text_zh": "不妨立刻说明：特朗普的胜利主要归因于美国数十年来经济和不平等的地理爆炸性加剧，以及历届政府无力应对这一点。",
-    "author": "Thomas Piketty",
-    "work": "",
-    "source": "Wikiquote（未标注出处）",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
     "id": "wq-thomas-piketty-12",
     "type": "quote",
     "text_en": "Both the Clinton and the Obama administrations frequently went along with the market liberalization launched under Reagan and both Bush presidencies. At times they even outdid them.",
     "text_zh": "克林顿政府和奥巴马政府都经常顺应里根及两任布什总统任内启动的市场自由化。有时他们甚至做得更过。",
-    "author": "Thomas Piketty",
-    "work": "",
-    "source": "Wikiquote（未标注出处）",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-thomas-piketty-13",
-    "type": "quote",
-    "text_en": "The tragedy is that Trump’s program will only strengthen the trend towards inequality.",
-    "text_zh": "悲剧在于，特朗普的纲领只会加强走向不平等的趋势。",
     "author": "Thomas Piketty",
     "work": "",
     "source": "Wikiquote（未标注出处）",
@@ -19490,246 +19313,6 @@
     "provenance": "wikiquote"
   },
   {
-    "id": "wq-jared-diamond-1",
-    "type": "quote",
-    "text_en": "The gorilla must have branched off from our family tree slightly before we separated from the common and pygmy chimpanzees. The chimpanzees, not the gorilla, are our closest relatives. Put another way, the chimpanzees' closest relative is not the gorilla but humans.",
-    "text_zh": "大猩猩必定是在我们与普通黑猩猩和侏儒黑猩猩分离之前不久，从我们这棵家族树上分支出去的。我们最近的亲属是黑猩猩，而不是大猩猩。换句话说，黑猩猩最近的亲属不是大猩猩，而是人类。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Pt. 1, Ch. 1: A Tale of Three Chimps",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-2",
-    "type": "quote",
-    "text_en": "How can we explain simultaneously this general pattern of female parental care and also its numerous exceptions?The answer comes from the realization that genes for behavior, as well as for malaria resistance and teeth, are subject to natural selection.",
-    "text_zh": "我们如何同时解释这种雌性亲代抚育的普遍模式及其众多例外？答案来自这样一种认识：行为基因与疟疾抗性基因和牙齿基因一样，都受自然选择的作用。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Chapter 2, “The Battle of the Sexes” (p. 16)",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-3",
-    "type": "quote",
-    "text_en": "Though seemingly remote from human sexuality, shorebird sexuality is instructive because it illustrates the main message of this book: a species’ sexuality is molded by other aspects of the species’ biology. It’s easier for us to acknowledge this conclusion about shorebirds, to which we don’t apply moral standards, than about ourselves.",
-    "text_zh": "尽管看似与人类性行为相距甚远，涉禽的性行为却很有启发性，因为它阐明了本书的主旨：一个物种的性行为是由该物种生物学的其他方面所塑造的。对我们来说，承认关于涉禽的这一结论比承认关于我们自身的结论更容易，因为我们不对涉禽施加道德标准。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Chapter 2, “The Battle of the Sexes” (p. 29)",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-4",
-    "type": "quote",
-    "text_en": "Our sex is ultimately laid down by our genes.",
-    "text_zh": "我们的性别最终是由我们的基因决定的。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Chapter 3, “Why Don’t Men Breast-feed Their Babies?” (p. 43)",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-5",
-    "type": "quote",
-    "text_en": "Perhaps our greatest distinction as a species is our capacity, unique among animals, to make counter-evolutionary choices.",
-    "text_zh": "也许我们作为一个物种最伟大的特质，是我们拥有动物中独一无二的能力，即做出反进化选择的能力。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Chapter 3, “Why Don’t Men Breast-feed Their Babies?” (p. 62)",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-6",
-    "type": "quote",
-    "text_en": "Behavior evolves through natural selection, just as anatomy does. Hence if sex is enjoyable, natural selection must have been responsible for that outcome.",
-    "text_zh": "行为通过自然选择进化，正如解剖结构一样。因此，如果性行为令人愉悦，自然选择必定是造成这一结果的原因。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Chapter 4, “Wrong Time for Love” (p. 66)",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-7",
-    "type": "quote",
-    "text_en": "Physiologists and molecular biologists regularly fall into the trap of overlooking this distinction, which is fundamental to biology, history, and human behavior. Physiology and molecular biology can do no more than identify proximate mechanisms; only evolutionary biology can provide ultimate causal explanations.",
-    "text_zh": "生理学家和分子生物学家经常落入忽视这一区分的陷阱，而这一区分对生物学、历史和人类行为都是根本性的。生理学和分子生物学只能识别近因机制；只有进化生物学才能提供终极因果解释。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Chapter 6, “Making More by Making Less” (pp. 108-109)",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-8",
-    "type": "quote",
-    "text_en": "History, as well as life itself, is complicated; neither life nor history is an enterprise for those who seek simplicity and consistency.",
-    "text_zh": "历史如同生命本身一样复杂；无论是生命还是历史，都不是追求简单性和一致性的人所能从事的事业。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Page 349",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-9",
-    "type": "quote",
-    "text_en": "People often ask, \"What is the single most important environmental/population problem facing the world today?\" A flip answer would be, \"The single most important problem is our misguided focus on identifying the single most important problem!\"",
-    "text_zh": "人们常问：“当今世界面临的最重要的单一环境/人口问题是什么？”一个轻率的回答是：“最重要的单一问题就是我们错误地专注于找出最重要的单一问题！”",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Page 498",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-10",
-    "type": "quote",
-    "text_en": "Two types of choices seem to me to have been crucial in tipping their outcomes towards success or failure: long-term planning, and willingness to reconsider core values. On reflection, we can also recognize the crucial role of these same two choices for the outcomes of our individual lives.",
-    "text_zh": "在我看来，有两类选择对于将结果推向成功或失败至关重要：长期规划，以及重新审视核心价值的意愿。回想起来，我们也能认识到同样这两类选择对我们个人生活结果的關鍵作用。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "On the fates of past societies facing problems of sustainability, page 522",
-    "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-11",
-    "type": "quote",
-    "text_en": "[..] the values to which people cling most stubbornly under inappropriate conditions are those values that were previously the source of their greatest triumphs.",
-    "text_zh": "[..] 人们在不当条件下最顽固坚持的价值观，恰恰是那些先前带给他们最大成功的价值观。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Cited by Tim Flannery, \"Learning from the past to change our future\", Science, volume 307, 7 January 2005, page 45.",
-    "year": 2005,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-12",
-    "type": "quote",
-    "text_en": "Businesses have changed when the public came to expect and require different behavior, to reward businesses for behavior that the public wanted, and to make things difficult for businesses practising behaviors that the public didn't want. I predict that in the future, just as in the past, changes in public attitudes will be essential for changes in businesses' environmental practices.",
-    "text_zh": "当公众开始期望和要求不同的行为、奖励企业采取公众想要的行为、并让采取公众不想要的行为的企业日子难过时，企业就发生了变化。我预测，未来正如过去一样，公众态度的变化对于企业环境实践的变化至关重要。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Chapter \"Big businesses and the environment: different conditions, different outcomes\", section \"Businesses and the public\" (Penguin Books, 2011, page 485, .",
-    "year": 2011,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-13",
-    "type": "quote",
-    "text_en": "Those numbers may not sound like a big deal until one reflects that average global temperatures were \"only\" 5 degrees cooler at the height of the last Ice Age.",
-    "text_zh": "这些数字听起来可能没什么大不了，直到人们想到上一个冰河期鼎盛时期全球平均气温也“仅仅”低了5度。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "About global warming. Chapter \"The world as a polder: what does it all mean to us today?\", section \"The most serious problems\" (Penguin Books, 2011, page 493, .",
-    "year": 2011,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-14",
-    "type": "quote",
-    "text_en": "Remember that impact is the product of two factors: population multiplied times impact per person.",
-    "text_zh": "记住，影响是两个因素的乘积：人口乘以人均影响。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Chapter \"The world as a polder: what does it all mean to us today?\", section \"Reasons for hope\" (Penguin Books, 2011, page 524, .",
-    "year": 2011,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-jared-diamond-15",
-    "type": "quote",
-    "text_en": "My hope in writing this book has been that enough people will choose to profit from that opportunity to make a difference.",
-    "text_zh": "我写这本书的希望是，会有足够多的人选择从这一机会中获益，从而带来改变。",
-    "author": "Jared Diamond",
-    "work": "",
-    "source": "Chapter \"The world as a polder: what does it all mean to us today?\", section \"Reasons for hope\" (Penguin Books, 2011, page 525, .",
-    "year": 2011,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
     "id": "wq-philip-tetlock-1",
     "type": "quote",
     "text_en": "How you think matters more than what you think.",
@@ -19802,22 +19385,6 @@
     "work": "",
     "source": "Wikiquote（未标注出处）",
     "year": null,
-    "tags": [
-      "uncertainty"
-    ],
-    "note": "",
-    "verified": false,
-    "provenance": "wikiquote"
-  },
-  {
-    "id": "wq-nate-silver-4",
-    "type": "quote",
-    "text_en": "One of the reasons why I was initially skeptical about Trump is that America has a history of not nominating candidates, and electing candidates, rightly, who are blatantly unfit for office.",
-    "text_zh": "我最初对特朗普持怀疑态度的原因之一是，美国有不让明显不适合任职的候选人获得提名、并正确地不选举他们上台的历史。",
-    "author": "Nate Silver",
-    "work": "",
-    "source": "2016 https://conversationswithtyler.com/episodes/nate-silver/",
-    "year": 2016,
     "tags": [
       "uncertainty"
     ],
@@ -19904,6 +19471,452 @@
     "tags": [
       "long-term",
       "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-27",
+    "type": "quote",
+    "text_en": "Our performance, relatively, is likely to be better in a bear market than in a bull market ... in a year when the general market had a substantial advance, I would be well satisfied to match the advance of the averages.",
+    "text_zh": "相对而言，我们在熊市中的表现很可能比在牛市中更好……在市场普遍大幅上涨的年份，我能与平均指数的涨幅持平就已经很满意了。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "Second annual letter to Limited Partners (1957)",
+    "year": 1957,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-28",
+    "type": "quote",
+    "text_en": "I make no attempt to forecast the general market — my efforts are devoted to finding undervalued securities. However, I do believe that widespread public belief in the Inevitability of profits from investments in stocks will lead to eventual trouble. Should this occur, prices, but not intrinsic values in my opinion, of even undervalued securities can be expected to be substantially affected.",
+    "text_zh": "我不试图预测大盘——我的精力都用于寻找被低估的证券。然而，我确实相信，公众普遍认为股票投资必然获利，这最终会带来麻烦。如果这种情况发生，即使是低估证券的价格——但在我看来不是内在价值——也可能受到重大影响。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "2 November 1959",
+    "year": 1959,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-29",
+    "type": "quote",
+    "text_en": "Management's objective is to achieve a return on capital over the long term which averages somewhat higher than that of American industry generally — while utilizing sound accounting and debt policies.",
+    "text_zh": "管理层的目标是实现长期资本回报率，平均略高于美国工业的整体水平——同时采用稳健的会计和债务政策。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "29 March 1974",
+    "year": 1974,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-30",
+    "type": "quote",
+    "text_en": "An irresistible footnote: in 1971, pension fund managers invested a record 122% of net funds available in equities — at full prices they couldn't buy enough of them. In 1974, after the bottom had fallen out, they committed a then record low of 21% to stocks.",
+    "text_zh": "一个不可抗拒的脚注：1971年，养老基金经理将可用净资金中创纪录的122%投资于股票——在充分定价的情况下他们怎么买都嫌不够。1974年，在底部崩塌之后，他们投入股票的比例降至当时创纪录的低点21%。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "1978 Chairman's Letter",
+    "year": 1978,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-31",
+    "type": "quote",
+    "text_en": "It's simply to say that managers and investors alike must understand that accounting numbers is the beginning, not the end, of business valuation.",
+    "text_zh": "这只是说，管理者和投资者都必须明白，会计数字是商业估值的起点，而不是终点。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "1982 Chairman's Letter",
+    "year": 1982,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-32",
+    "type": "quote",
+    "text_en": "Over the years, Charlie [Munger, Berkshire Hathaway Vice Chairman] and I have observed many accounting-based frauds of staggering size. Few of the perpetrators have been punished; many have not even been censured. It has been far safer to steal large sums with pen than small sums with a gun.",
+    "text_zh": "多年来，查理[芒格，伯克希尔·哈撒韦副董事长]和我观察了许多规模惊人的会计造假。很少有作案者受到惩罚；许多人甚至没有被谴责。用笔偷大钱远比用枪偷小钱安全得多。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "1988 Chairman's Letter",
+    "year": 1988,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-33",
+    "type": "quote",
+    "text_en": "After 25 years of buying and supervising a great variety of businesses, Charlie and I have not learned how to solve difficult business problems. What we have learned is to avoid them. To the extent we have been successful, it is because we concentrated on identifying one-foot hurdles that we could step over because we acquired any ability to clear seven-footers.",
+    "text_zh": "在25年购买和管理各种企业之后，查理和我并没有学会如何解决困难的商业问题。我们学到的是避开它们。如果说我们取得了成功，那是因为我们专注于识别我们能跨过的一英尺高的栏杆，因为我们从未获得过跨越七英尺栏杆的能力。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "1989 Chairman's Letter",
+    "year": 1989,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-34",
+    "type": "quote",
+    "text_en": "The most common cause of low prices is pessimism — some times pervasive, some times specific to a company or industry. We want to do business in such an environment, not because we like pessimism but because we like the prices it produces. It's optimism that is the enemy of the rational buyer.",
+    "text_zh": "低价格最常见的原因是悲观情绪——有时是普遍性的，有时是特定于某家公司或某个行业的。我们想在这种环境中做生意，不是因为我们喜欢悲观主义，而是因为我们喜欢它所产生的价格。乐观主义才是理性买家的敌人。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "1990 Chairman's Letter",
+    "year": 1990,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-35",
+    "type": "quote",
+    "text_en": "Our stay-put behavior reflects our view that the stock market serves as a relocation center at which money is moved from the active to the patient.",
+    "text_zh": "我们按兵不动的行为反映了我们的观点：股票市场是一个搬迁中心，资金从这里从活跃者手中转移到耐心者手中。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "1991 Chairman's Letter",
+    "year": 1991,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-36",
+    "type": "quote",
+    "text_en": "We've long felt that the only value of stock forecasters is to make fortune tellers look good. Even now, Charlie and I continue to believe that short-term market forecasts are poison and should be kept locked up in a safe place, away from children and also from grown-ups who behave in the market like children.",
+    "text_zh": "我们长期以来一直认为，股票预测者的唯一价值就是让算命先生显得好看。即使是现在，查理和我仍然相信，短期市场预测是毒药，应该锁在安全的地方，远离儿童，也远离那些在市场上表现得像孩子一样的大人。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "1992 Chairman's Letter",
+    "year": 1992,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-37",
+    "type": "quote",
+    "text_en": "Just because Charlie and I can clearly see dramatic growth ahead for an industry does not mean we can judge what its profit margins and returns on capital will be as a host of competitors battle for supremacy. At Berkshire we will stick with businesses whose profit picture for decades to come seems reasonably predictable. Even then, we will make plenty of mistakes.",
+    "text_zh": "仅仅因为查理和我能清楚地看到某个行业未来的急剧增长，并不意味着我们能判断在众多竞争者争夺霸主地位时，它的利润率和资本回报率会是多少。在伯克希尔，我们将坚持那些未来几十年利润前景看起来相当可预测的企业。即便如此，我们也会犯很多错误。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "1994 Chairman's Letter",
+    "year": 1994,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-38",
+    "type": "quote",
+    "text_en": "In a bull market, one must avoid the error of the preening duck that quacks boastfully after a torrential rainstorm, thinking that its paddling skills have caused it to rise in the world. A right-thinking duck would instead compare its position after the downpour to that of the other ducks on the pond.",
+    "text_zh": "在牛市中，一个人必须避免犯那种洋洋自得的鸭子的错误——它在暴雨过后得意地嘎嘎叫，以为是自己划水的本领让它在世界上地位上升了。一只思维正确的鸭子会把自己在暴雨后的位置与池塘里其他鸭子的位置进行比较。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "1997 Chairman's Letter",
+    "year": 1997,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-39",
+    "type": "quote",
+    "text_en": "Our future rates of gain will fall far short of those achieved in the past. Berkshire's capital base is now simply too large to allow us to earn truly outsized returns. If you believe otherwise, you should consider a career in sales but avoid one in mathematics (bearing in mind that there are really only three kinds of people in the world: those who can count and those who can't).",
+    "text_zh": "我们未来的收益率将远远低于过去所取得的水平。伯克希尔的资本基数现在实在太大了，无法让我们赚取真正超常的回报。如果你不这么认为，你应该考虑从事销售职业，但要避开数学职业（请记住，世界上实际上只有三种人：会数数的人和不会数数的人）。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "1998 Chairman's Letter",
+    "year": 1998,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-warren-buffett-40",
+    "type": "quote",
+    "text_en": "We will reject interesting opportunities rather than over-leverage our balance sheet.",
+    "text_zh": "我们将拒绝有趣的机会，而不是过度杠杆化我们的资产负债表。",
+    "author": "Warren Buffett",
+    "work": "",
+    "source": "Berkshire Hathaway Inc.: An Owner's Manual (1999)",
+    "year": 1999,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-23",
+    "type": "quote",
+    "text_en": "Capitalism, wisely managed, can probably be made more efficient for attaining economic ends than any alternative system yet in sight, but... in itself it is in many ways extremely objectionable. Our problem is to work out a social organisation which shall be as efficient as possible without offending our notions of a satisfactory way of life.",
+    "text_zh": "资本主义，如果管理得当，在实现经济目标方面可能比目前可见的任何替代制度都更有效率，但是……它本身在许多方面是极其令人反感的。我们的问题是设计出一种社会组织，它既要尽可能高效，又不违背我们对满意生活方式的理念。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "Wikiquote（未标注出处）",
+    "year": null,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-24",
+    "type": "quote",
+    "text_en": "There is no party in the world... pursuing right aims by right methods. Material Poverty provides the incentive to change... where there is very little margin for experiments. Material Prosperity removes the incentive just when it might be safe to take a chance.",
+    "text_zh": "世界上没有任何一个政党……在通过正确的方法追求正确的目标。物质贫困提供了改变的动力……在那里几乎没有实验的余地。物质繁荣恰恰在冒险可能是安全的时候消除了这种动力。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "Wikiquote（未标注出处）",
+    "year": null,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-25",
+    "type": "quote",
+    "text_en": "Marxian Socialism must always remain a portent to the historians of Opinion—how a doctrine so illogical and so dull can have exercised so powerful and enduring an influence over the minds of men, and, through them, the events of history.",
+    "text_zh": "马克思式的社会主义必须始终是对思想史学家的一个警示——一种如此不合逻辑、如此沉闷的学说，竟能对人类的心灵、并通过心灵对历史事件产生如此强大而持久的影响。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "pp. 47-48",
+    "year": null,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-26",
+    "type": "quote",
+    "text_en": "There is... no so-called important political question so really unimportant, so irrelevant to the re-organization of the economic life of Great Britain, as the Nationalisation of the Railways.",
+    "text_zh": "没有哪个所谓重要的政治问题，像铁路国有化这样，对英国经济生活的重组来说真正如此不重要、如此无关紧要。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "p. 64",
+    "year": null,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-27",
+    "type": "quote",
+    "text_en": "How can I accept a doctrine which sets up as its bible, above and beyond criticism, an obsolete economic textbook which I know to be not only scientifically erroneous but without interest or application for the modern world?",
+    "text_zh": "我怎么能接受一种学说，它把一本过时的经济学教科书奉为它的圣经，置于一切批评之上，而我知道这本书不仅在科学上是错误的，而且对现代世界既无趣味也无适用性？",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "pp. 99",
+    "year": null,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-28",
+    "type": "quote",
+    "text_en": "On the economic side I cannot perceive that Russian Communism has made any contribution to our economic problems of intellectual interest or scientific value. I do not think that it contains, or is likely to contain, any piece of useful economic technique which we could not apply, if we chose, with equal or greater success in a society which retained all the marks... of British bourgeois ideals.",
+    "text_zh": "在经济方面，我看不出俄国共产主义对我们的经济问题作出了任何具有思想趣味或科学价值的贡献。我认为它不包含、也不太可能包含任何有用的经济技术，是我们在一个保留着英国资产阶级理想全部标志的社会中，只要愿意，就不能以同等或更大成功加以运用的。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "p. 130",
+    "year": null,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-29",
+    "type": "quote",
+    "text_en": "Capitalism... is absolutely irreligious, without internal union, without much public spirit, often... a mere congeries of possessors and pursuers. Such a system has to be immensely, not merely moderately, successful to survive.",
+    "text_zh": "资本主义……是绝对不敬神的，没有内部团结，没有多少公共精神，往往……只是占有者和追逐者的单纯集合体。这样一个制度必须取得巨大而非仅仅适度的成功，才能存续下去。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "p. 131",
+    "year": null,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-30",
+    "type": "quote",
+    "text_en": "The decadent international but individualistic capitalism in the hands of which we found ourselves after the war is not a success. It is not intelligent. It is not beautiful. It is not just. It is not virtuous. And it doesn't deliver the goods. In short we dislike it, and we are beginning to despise it. But when we wonder what to put in its place, we are extremely perplexed.",
+    "text_zh": "战后我们发现自己所置身其中的那种颓废的国际性但个人主义的资本主义并不成功。它不智慧。它不美好。它不公正。它不有德。而且它交付不了货物。简言之，我们不喜欢它，而且我们开始鄙视它。但当我们思忖该用什么来取代它时，我们又极其困惑。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "\"National Self-Sufficiency\", Finlay Lecture at University College Dublin (19 April 1933), quoted in The Collected Writings of John Maynard Keynes, Volume 21: Activities, 1931–1939:",
+    "year": 1933,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-31",
+    "type": "excerpt",
+    "text_en": "Words ought to be a little wild, for they are the assault of thoughts on the unthinking.",
+    "text_zh": "言辞应当略带野性，因为它们是思想对不思之人的 assault。",
+    "author": "John Maynard Keynes",
+    "work": "National self-sufficiency",
+    "source": "National self-sufficiency, New Statesman and Nation (15 July 1933)",
+    "year": 1933,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-32",
+    "type": "quote",
+    "text_en": "Nothing mattered except states of mind, chiefly our own.",
+    "text_zh": "除了心境，别无重要之事，主要是我们自己的心境。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "On the Cambridge Apostles of Cambridge University, in Essays in Biography (1933) Ch. 39; also later used in My Early Beliefs, a memoir he read to the Bloomsbury Group's Memoir Club",
+    "year": 1933,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-33",
+    "type": "quote",
+    "text_en": "It seems to me that today's news about Germany cannot be taken too seriously. The hideous dilemma is presented – allowing them to call our bluff, and re-arm as and when they choose, with what results one can imagine, or the horror of a preventive war.",
+    "text_zh": "在我看来，今天关于德国的消息再怎么严肃对待都不为过。一个可怕的两难摆在面前——要么让他们识破我们的虚张声势，随其意愿重新武装，后果可想而知；要么承受预防性战争的恐怖。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "Letter to Kingsley Martin (15 November 1933), quoted in Kingsley Martin, Editor: A Second Volume of Autobiography, 1931–45 (1968), p. 255",
+    "year": 1933,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-34",
+    "type": "quote",
+    "text_en": "Marxists are ready to sacrifice the political liberties of individuals in order to change the existing economic order. So are Fascists and Nazis. That is why I said that those who had toyed with Marxist ideas could not have a clear conscience in defending the political liberties of individuals from reactionary attacks.",
+    "text_zh": "马克思主义者准备牺牲个人的政治自由，以改变现存的经济秩序。法西斯主义者和纳粹分子也是如此。这就是为什么我说，那些曾玩弄马克思主义观念的人，在捍卫个人政治自由免受反动攻击时，不可能问心无愧。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "Letter to the Editor of The New Statesman and Nation (11 August 1934)",
+    "year": 1934,
+    "tags": [
+      "uncertainty"
+    ],
+    "note": "",
+    "verified": false,
+    "provenance": "wikiquote"
+  },
+  {
+    "id": "wq-john-maynard-keynes-35",
+    "type": "quote",
+    "text_en": "In economics you cannot convict your opponent of error; you can only convince him of it. And, even if you are right, you cannot convince him, if there is a defect in your own powers of persuasion and exposition or if his head is already so filled with contrary notions that he cannot catch the clues to your thought which you are trying to throw to him.",
+    "text_zh": "在经济学中，你无法判定对手有错；你只能说服他认识到错误。而且，即使你是对的，如果你自己的说服和阐述能力有缺陷，或者他的头脑中已塞满相反的观念，以至于接不住你试图抛给他的思想线索，你也无法说服他。",
+    "author": "John Maynard Keynes",
+    "work": "",
+    "source": "Drafts of chapters 8, and 9 of the draft of the General Theory for the summer of 1934. published in The General Theory and After. Part I: Preparation. Collected Writings vol. XIII ",
+    "year": 1934,
+    "tags": [
+      "uncertainty"
     ],
     "note": "",
     "verified": false,
