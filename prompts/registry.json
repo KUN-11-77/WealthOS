@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "updated": "2026-12-06",
+  "prompts": [
+    { "id": "global.research", "version": 1, "layer": "global", "file": "v1/global.md", "schema": null },
+    { "id": "news.research", "version": 1, "layer": "task", "file": "v1/news-research.md", "schema": "ResearchPacket" },
+    { "id": "market.analysis", "version": 1, "layer": "task", "file": "v1/market-analysis.md", "schema": "MarketObservation" },
+    { "id": "equity.fundamental", "version": 1, "layer": "task", "file": "v1/fundamental-analysis.md", "schema": "FundamentalReview" },
+    { "id": "knowledge.tutor", "version": 1, "layer": "task", "file": "v1/knowledge-tutor.md", "schema": "Lesson" },
+    { "id": "editorial.managing", "version": 1, "layer": "task", "file": "v1/managing-editor.md", "schema": "EditorialArticle" },
+    { "id": "review.redteam", "version": 1, "layer": "task", "file": "v1/red-team.md", "schema": "ReviewVerdict" }
+  ]
+}
