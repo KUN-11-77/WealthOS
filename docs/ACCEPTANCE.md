@@ -27,7 +27,7 @@
 | 事件聚类，合并报道但保留各篇 | 已实现（规则式） | `clusterArticles` + `rebuildEvents`；测试 `cluster: near-duplicate…` |
 | Reader：阅读、收藏、原文跳转 | 已实现 | `news.get` / `news.setState`；界面“打开原文 ↗” |
 | Today 精选有来源、有理由、无模拟内容 | 已实现 | 来源 + `reason`（n 篇报道 · 重要性 · 类型）+ 空状态文案 |
-| Explore：来源/主题发现与订阅 | 已实现 | `news.explore` / `news.setSource`；11 个来源（6 个 news feed）带 Tier、许可、抓取状态；主题按规则归类 |
+| Explore：来源/主题发现与订阅 | 已实现 | `news.explore` / `news.setSource`；18 个来源（13 个 news feed）带 Tier、许可、抓取状态；主题按规则归类 |
 | Event View：多来源对照与独立性 | 已实现 | `news.event` 返回 `sourceCount` 与 `independentReports`（标题相似度识别转载） |
 | Library：稍后读 / 历史 / 高亮 | 已实现 | `news.save` / `news.library` / `news.addHighlight`；测试 `library: saved, read history…` |
 | Reader：许可、作者、阅读时长、高亮、笔记 | 已实现 | 阅读面板显示许可与摘要；选中文本高亮；「记笔记」写入 note 并回链原文 |
@@ -57,14 +57,15 @@
 | 估值模型（DCF/Comps/Scenario） | 部分 | DCF 已实现：输入来自最新年报，确定性计算 + 3×3 敏感性（测试 `dcf: deterministic…`）；Comps/Scenario 未实现 |
 | Red Team | 部分 | 确定性覆盖率清单（6 项）与待补项；不是模型生成的风险列表 |
 | Obsidian 单向导出、冲突保护 | 已实现（基础） | 时间戳目录、绝不覆盖；URI 跳转与增量同步未实现 |
-| Knowledge 检索 | 部分 | 命令面板 `search.query`（LIKE）；FTS5 表已建，尚未接入查询 |
+| Knowledge 检索 | 已实现 | 命令面板 `search.query` 走 FTS5（文章 + 笔记触发器同步），短词回退 LIKE |
 
 ## 5. AI（Phase 5）
 
 | 要求 | 状态 | 证据 |
 | --- | --- | --- |
-| Intelligence Gateway / Prompt Registry / 成本监控 | 未实现 | 明确不做：蓝图要求先有引用校验与黄金测试集（README 已声明） |
-| 引用校验、拒答行为 | 未实现 | 同上 |
+| Intelligence Gateway / Prompt Registry / 成本监控 | 已实现 | `intelligence.*`；提示词 `article.summary@1`、`event.compare@1`；token 计费写入 `settings.ai.spend_usd` |
+| 引用校验、拒答行为 | 已实现 | 引用逐字匹配来源标题/摘要，不匹配即丢弃；无有效引用→`insufficient`；证据不足在调用前拒答；测试 7 项 |
+| 黄金测试集 / 人工校准 | 部分 | 单元级黄金样本（伪造引用、非法 JSON、证据不足）；无人工评分集 |
 
 ## 6. 安全与质量
 

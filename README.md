@@ -85,12 +85,12 @@ core/tests/      纯本地测试（临时 SQLite，不访问网络）
 
 所有行情都带 `freshness`（realtime / delayed / eod / stale）与 `marketStatus`；缺失时显示“无报价”，不做插值，不用模拟数据填充。事件由确定性聚类产生（标题 token 相似度 + 时间窗 + 重要性规则），可在测试中复核。
 
-## 与蓝图的偏差（ADR）
+## 与蓝图的取舍（ADR）
 
-- **桌面壳**：蓝图默认 Tauri 2 + Rust。本机无 Rust 工具链，且沙箱禁止加载未签名原生扩展（Rollup 等）。当前以 Node 核心 + 静态 SPA 交付，进程边界、命令契约与权限模型按 Tauri Command 设计，便于后续迁移。见 `docs/adr/ADR-001-desktop-shell.md`。
-- **图表**：使用自绘 SVG 折线与面积图，而非 Lightweight Charts；理由与替换路径见 ADR-001。
-- **AI**：本版未接入生成式 AI。蓝图要求“先有引用校验与黄金测试集”，因此骨架只保留 Provider/评测位置，不展示未经验证的 AI 输出。
-- **Windows**：仅在 macOS 验证；CI/Windows 构建未建立，见验收记录中的未完成项。
+- **桌面壳**：已落地 Tauri 2 壳（`apps/desktop/src-tauri`），启动时拉起本地核心并打开原生窗口；尚未打包 `.app`/`.dmg`、未签名、未做 Windows 构建。见 `docs/adr/ADR-001-desktop-shell.md`。
+- **图表**：使用自绘 SVG 折线/蜡烛/面积图，而非 Lightweight Charts；理由与替换路径见 ADR-001。
+- **AI**：已接入任务型智能层（单篇摘要、多来源对比），但必须通过逐字引用校验，证据不足即拒答；不提供“无引用的生成”。见 `docs/adr/ADR-004-intelligence-engine.md`。
+- **Windows**：仅在 macOS 验证；CI 有 macOS `cargo check`，但没有 Windows 运行测试。
 
 ## 验收记录
 

@@ -16,17 +16,27 @@ jobs:
       - name: Core tests
         run: node --test core/tests/*.test.ts
       - name: Install frontend deps
-        working-directory: frontend
         run: |
           corepack enable
-          pnpm install --frozen-lockfile || pnpm install
+          pnpm install --frozen-lockfile
       - name: Typecheck frontend
         working-directory: frontend
         run: pnpm exec tsc --noEmit
       - name: Build frontend
         run: node scripts/build-frontend.mjs
-      - name: CLI smoke
-        run: node core/src/cli/sync.ts --help || true
+      - name: Core boot smoke (offline)
+        run: |
+          export WEALTHOS_DATA_DIR="$(mktemp -d)"
+          export WEALTHOS_PORT=8799
+          node core/src/main.ts --no-bootstrap-sync --no-scheduler &
+          pid=$!
+          ok=0
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:8799/api/health >/dev/null; then ok=1; break; fi
+            sleep 0.25
+          done
+          kill $pid || true
+          test "$ok" = "1"
 
   desktop-shell:
     runs-on: macos-14

@@ -14,7 +14,7 @@ server.listen(port, host, () => {
   log('info', 'core.started', { url: `http://${host}:${port}`, db: dbPath() });
   const articles = (db.prepare('SELECT COUNT(*) AS n FROM articles').get() as { n: number }).n;
   const quotes = (db.prepare('SELECT COUNT(*) AS n FROM quotes').get() as { n: number }).n;
-  if (articles === 0 || quotes === 0) {
+  if ((articles === 0 || quotes === 0) && !process.argv.includes('--no-bootstrap-sync')) {
     log('info', 'core.bootstrap_sync.start', {});
     runSync(db, ['news', 'quotes', 'macro', 'filings', 'facts'])
       .then((results) => log('info', 'core.bootstrap_sync.done', { results }))
