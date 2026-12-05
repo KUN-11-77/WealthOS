@@ -1,5 +1,6 @@
 packages:
   - frontend
 
-onlyBuiltDependencies:
-  - esbuild
+# pnpm 11: build scripts must be explicitly allowed here (onlyBuiltDependencies is gone).
+allowBuilds:
+  esbuild: true

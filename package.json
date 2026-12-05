@@ -2,7 +2,7 @@
   "name": "wealthos",
   "version": "1.0.0",
   "private": true,
-  "description": "WealthOS — local-first personal business & investment intelligence workstation",
+  "description": "WealthOS \u2014 local-first personal business & investment intelligence workstation",
   "type": "module",
   "engines": {
     "node": ">=22.6"
@@ -17,5 +17,6 @@
     "test": "node --test core/tests/*.test.ts",
     "sync": "node core/src/cli/sync.ts",
     "migrate": "node core/src/cli/migrate.ts"
-  }
+  },
+  "packageManager": "pnpm@11.28.5"
 }

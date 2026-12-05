@@ -10,15 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: 'pnpm'
       - name: Core tests
         run: node --test core/tests/*.test.ts
       - name: Install frontend deps
-        run: |
-          corepack enable
-          pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: Typecheck frontend
         working-directory: frontend
         run: pnpm exec tsc --noEmit
