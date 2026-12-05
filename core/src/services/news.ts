@@ -1,5 +1,7 @@
 import type { Db } from '../infrastructure/db.ts';
 import type { Article, ArticleListItem, TodayDigest } from '../contracts/types.ts';
+import { newId } from '../infrastructure/log.ts';
+import { clusterArticles } from '../domain/cluster.ts';
 import { getCompanyBySymbol, getQuote, getWatchlist } from './market.ts';
 
 export const EVENT_TYPE_LABEL: Record<string, string> = {
@@ -34,6 +36,9 @@ function toListItem(db: Db, r: Row): ArticleListItem {
     publishedAt: r.published_at ? String(r.published_at) : null,
     read: Boolean(r.read_state),
     starred: Boolean(r.starred),
+    saved: Boolean(r.saved_at),
+    topic: r.topic ? String(r.topic) : null,
+    readingMinutes: r.reading_minutes === null || r.reading_minutes === undefined ? null : Number(r.reading_minutes),
     eventId: event?.entity_id ?? null,
   };
 }
@@ -44,6 +49,8 @@ export type ArticleQuery = {
   hours?: number;
   unreadOnly?: boolean;
   starredOnly?: boolean;
+  savedOnly?: boolean;
+  topic?: string;
   limit?: number;
   offset?: number;
 };
@@ -65,6 +72,8 @@ export function listArticles(db: Db, q: ArticleQuery): { items: ArticleListItem[
   }
   if (q.unreadOnly) where.push('a.read_state = 0');
   if (q.starredOnly) where.push('a.starred = 1');
+  if (q.savedOnly) where.push('a.saved_at IS NOT NULL');
+  if (q.topic) where.push('a.topic = ?'), params.push(q.topic);
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const limit = Math.min(Math.max(q.limit ?? 40, 1), 200);
   const offset = Math.max(q.offset ?? 0, 0);
@@ -114,12 +123,82 @@ export function setArticleState(db: Db, articleId: string, patch: { read?: boole
     | { read_state: number; starred: number }
     | undefined;
   if (!current) return false;
-  db.prepare('UPDATE articles SET read_state = ?, starred = ? WHERE article_id = ?').run(
-    patch.read === undefined ? current.read_state : Number(patch.read),
+  const nextRead = patch.read === undefined ? current.read_state : Number(patch.read);
+  db.prepare('UPDATE articles SET read_state = ?, starred = ?, read_at = ? WHERE article_id = ?').run(
+    nextRead,
     patch.starred === undefined ? current.starred : Number(patch.starred),
+    nextRead ? new Date().toISOString() : null,
     articleId,
   );
   return true;
+}
+
+export function setArticleSaved(db: Db, articleId: string, saved: boolean): boolean {
+  const exists = db.prepare('SELECT 1 FROM articles WHERE article_id = ?').get(articleId);
+  if (!exists) return false;
+  db.prepare('UPDATE articles SET saved_at = ? WHERE article_id = ?').run(saved ? new Date().toISOString() : null, articleId);
+  return true;
+}
+
+/** First-visit Explore: registered sources with tier, licence and article counts, plus topics. */
+export function explore(db: Db) {
+  const sources = db
+    .prepare(
+      `SELECT s.source_id, s.name, s.kind, s.tier, s.language, s.topics, s.enabled, s.license_note,
+              s.last_fetch_at, s.last_status, p.name AS provider,
+              (SELECT COUNT(*) FROM articles a WHERE a.source_id = s.source_id) AS article_count
+       FROM sources s JOIN providers p ON p.provider_id = s.provider_id
+       WHERE s.kind = 'rss' ORDER BY s.tier, s.name`,
+    )
+    .all() as Array<Record<string, unknown>>;
+  const topics = db
+    .prepare(
+      `SELECT topic, COUNT(*) AS n FROM articles WHERE topic IS NOT NULL GROUP BY topic ORDER BY n DESC`,
+    )
+    .all() as Array<{ topic: string; n: number }>;
+  return {
+    sources: sources.map((r) => ({
+      sourceId: String(r.source_id),
+      name: String(r.name),
+      provider: String(r.provider),
+      tier: Number(r.tier),
+      language: String(r.language),
+      topics: String(r.topics ?? ''),
+      enabled: Boolean(r.enabled),
+      licenseNote: r.license_note ? String(r.license_note) : null,
+      lastFetchAt: r.last_fetch_at ? String(r.last_fetch_at) : null,
+      lastStatus: r.last_status ? String(r.last_status) : null,
+      articleCount: Number(r.article_count),
+    })),
+    topics,
+  };
+}
+
+export function setSourceEnabled(db: Db, sourceId: string, enabled: boolean): boolean {
+  const res = db.prepare('UPDATE sources SET enabled = ? WHERE source_id = ?').run(Number(enabled), sourceId);
+  return res.changes > 0;
+}
+
+export type Highlight = { highlightId: string; quote: string; comment: string | null; createdAt: string };
+
+export function listHighlights(db: Db, articleId: string): Highlight[] {
+  const rows = db
+    .prepare('SELECT highlight_id, quote, comment, created_at FROM highlights WHERE article_id = ? ORDER BY created_at DESC')
+    .all(articleId) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    highlightId: String(r.highlight_id),
+    quote: String(r.quote),
+    comment: r.comment ? String(r.comment) : null,
+    createdAt: String(r.created_at),
+  }));
+}
+
+export function addHighlight(db: Db, articleId: string, quote: string, comment?: string): Highlight {
+  const highlightId = newId('hl');
+  db.prepare('INSERT INTO highlights (highlight_id, article_id, quote, comment) VALUES (?,?,?,?)').run(
+    highlightId, articleId, quote.slice(0, 1000), comment ?? null,
+  );
+  return { highlightId, quote, comment: comment ?? null, createdAt: new Date().toISOString() };
 }
 
 export function listEvents(db: Db, hours = 168, limit = 30) {
@@ -145,6 +224,16 @@ export function listEvents(db: Db, hours = 168, limit = 30) {
   }));
 }
 
+/** Syndication-aware independence: 5 copies of one wire story are 1 independent report. */
+export function independenceOf(articles: Array<{ title: string; source: string }>): { sourceCount: number; independentReports: number } {
+  const sourceCount = new Set(articles.map((a) => a.source)).size;
+  const clusters = clusterArticles(
+    articles.map((a, i) => ({ articleId: String(i), title: a.title, publishedAt: null })),
+    { threshold: 0.8, windowHours: 24 * 30, includeSingletons: true },
+  );
+  return { sourceCount, independentReports: clusters.length };
+}
+
 export function getEvent(db: Db, eventId: string) {
   const e = db.prepare('SELECT * FROM events WHERE event_id = ?').get(eventId) as Row | undefined;
   if (!e) return null;
@@ -154,13 +243,15 @@ export function getEvent(db: Db, eventId: string) {
        JOIN sources s ON s.source_id = a.source_id WHERE ea.event_id = ? ORDER BY a.published_at DESC`,
     )
     .all(eventId) as Row[];
+  const items = rows.map((r) => toListItem(db, r));
   return {
     eventId,
     type: String(e.type),
     title: String(e.title),
     occurredAt: String(e.occurred_at),
     importance: Number(e.importance),
-    articles: rows.map((r) => toListItem(db, r)),
+    ...independenceOf(items.map((a) => ({ title: a.title, source: a.source }))),
+    articles: items,
   };
 }
 
@@ -233,6 +324,40 @@ export function companyArticles(db: Db, companyId: string, limit = 8): ArticleLi
     )
     .all(companyId, limit) as Row[];
   return rows.map((r) => toListItem(db, r));
+}
+
+export function library(db: Db) {
+  const saved = db
+    .prepare(
+      `SELECT a.*, s.name AS source FROM articles a JOIN sources s ON s.source_id = a.source_id
+       WHERE a.saved_at IS NOT NULL ORDER BY a.saved_at DESC LIMIT 100`,
+    )
+    .all() as Row[];
+  const read = db
+    .prepare(
+      `SELECT a.*, s.name AS source FROM articles a JOIN sources s ON s.source_id = a.source_id
+       WHERE a.read_state = 1 ORDER BY COALESCE(a.read_at, a.published_at) DESC LIMIT 100`,
+    )
+    .all() as Row[];
+  const highlights = db
+    .prepare(
+      `SELECT h.highlight_id, h.quote, h.comment, h.created_at, a.title, a.article_id
+       FROM highlights h JOIN articles a ON a.article_id = h.article_id
+       ORDER BY h.created_at DESC LIMIT 100`,
+    )
+    .all() as Array<Record<string, unknown>>;
+  return {
+    saved: saved.map((r) => toListItem(db, r)),
+    read: read.map((r) => toListItem(db, r)),
+    highlights: highlights.map((h) => ({
+      highlightId: String(h.highlight_id),
+      quote: String(h.quote),
+      comment: h.comment ? String(h.comment) : null,
+      createdAt: String(h.created_at),
+      articleId: String(h.article_id),
+      articleTitle: String(h.title),
+    })),
+  };
 }
 
 export function resolveCompany(db: Db, symbolOrId: string) {

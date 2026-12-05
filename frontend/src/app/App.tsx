@@ -139,9 +139,15 @@ export function App() {
         </header>
 
         {section === 'today' ? <TodayPage navigate={navigate} /> : null}
-        {section === 'news' ? <NewsPage initialArticle={query.get('article') ?? undefined} /> : null}
-        {section === 'markets' ? <MarketsPage navigate={navigate} initialSymbol={param} /> : null}
-        {section === 'research' ? <ResearchPage symbol={param ?? 'AAPL'} navigate={navigate} /> : null}
+        {section === 'news' ? (
+          <NewsPage initialArticle={query.get('article') ?? undefined} initialTab={query.get('tab') ?? undefined} />
+        ) : null}
+        {section === 'markets' ? (
+          <MarketsPage navigate={navigate} initialSymbol={param} initialTab={query.get('tab') ?? undefined} />
+        ) : null}
+        {section === 'research' ? (
+          <ResearchPage symbol={param ?? 'AAPL'} navigate={navigate} initialTab={query.get('tab') ?? undefined} />
+        ) : null}
         {section === 'knowledge' ? <KnowledgePage initialNote={query.get('note') ?? undefined} /> : null}
         {section === 'settings' ? <SettingsPage /> : null}
       </main>

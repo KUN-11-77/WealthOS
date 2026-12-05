@@ -2,6 +2,7 @@ import { openDb, dbPath } from './infrastructure/db.ts';
 import { createCoreServer } from './http/server.ts';
 import { log } from './infrastructure/log.ts';
 import { runSync } from './infrastructure/sync.ts';
+import { startScheduler } from './infrastructure/scheduler.ts';
 
 const port = Number(process.env.WEALTHOS_PORT ?? 8787);
 const host = '127.0.0.1';
@@ -19,6 +20,7 @@ server.listen(port, host, () => {
       .then((results) => log('info', 'core.bootstrap_sync.done', { results }))
       .catch((error: Error) => log('error', 'core.bootstrap_sync.fail', { error: error.message }));
   }
+  if (!process.argv.includes('--no-scheduler')) startScheduler(db);
 });
 
 function shutdown(signal: string): void {

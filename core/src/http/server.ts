@@ -66,14 +66,24 @@ export function createCoreServer(db: Db, opts: { staticDir?: string } = {}) {
     if (url.pathname === '/api/cmd' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        const parsed = JSON.parse(body) as { name?: string; payload?: Record<string, unknown> };
-        const name = parsed.name ?? '';
+        let parsed: { name?: string; payload?: Record<string, unknown> };
+        try {
+          parsed = JSON.parse(body) as { name?: string; payload?: Record<string, unknown> };
+        } catch {
+          json(res, 400, { ok: false, error: { code: 'VALIDATION', message: 'Request body must be valid JSON: { name, payload }' } });
+          return;
+        }
+        if (!parsed || typeof parsed !== 'object' || typeof parsed.name !== 'string' || !parsed.name) {
+          json(res, 400, { ok: false, error: { code: 'VALIDATION', message: 'Missing command name' } });
+          return;
+        }
+        const name = parsed.name;
         const handler = handlers[name];
         if (!handler) {
           json(res, 404, { ok: false, error: { code: 'NOT_FOUND', message: `Unknown command: ${name}` } });
           return;
         }
-        const payload = parsed.payload ?? {};
+        const payload = parsed.payload && typeof parsed.payload === 'object' ? parsed.payload : {};
         const data = await handler(db, payload);
         if (data && typeof data === 'object' && (data as { ok?: boolean }).ok === false && 'error' in (data as object)) {
           json(res, 400, data);

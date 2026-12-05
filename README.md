@@ -11,9 +11,9 @@
 | 模块 | 能力 | 数据来源 |
 | --- | --- | --- |
 | 今日 | 事件排序后的编辑精选、关注列表快照、数据状态说明 | 由 News / Markets 派生 |
-| 资讯 | 搜索、时间窗、未读/收藏筛选、阅读面板、实体关联、原文跳转 | RSS（Fed、CNBC，可扩展） |
-| 市场 | 关注列表报价与 30 日走线、1 年日线图、7 条宏观序列 | Nasdaq（延迟）、FRED |
-| 研究 | 公司档案：身份、XBRL 财务事实、SEC 申报、相关报道、Thesis / 证据 / Memo | SEC EDGAR |
+| 资讯 | 信息流（搜索/时间窗/未读/稍后读/主题）、发现（来源 Tier 与订阅）、事件对照（独立报道计数）、文库（稍后读/历史/高亮）、Reader（高亮与笔记） | 9 个来源：SEC/Fed/ECB/BIS/CNBC/MarketWatch |
+| 市场 | 总览（指数/广度/利率/VIX/美元/原油）、关注列表、蜡烛/折线+成交量、筛选器、热力图、价格提醒、11 条宏观序列 | Nasdaq（延迟）、FRED |
+| 研究 | 公司档案、五期三表与比率、DCF 估值（可复算 + 敏感性）、SEC 申报、Thesis / 证据 / Red Team / Memo | SEC EDGAR |
 | 知识 | Markdown 笔记、研究备忘录、Vault 单向导出（新目录，不覆盖） | 本地 |
 | 设置 | 每个来源的许可、最近抓取、错误、同步日志 | 本地 registry |
 
@@ -26,7 +26,7 @@
 ```bash
 pnpm install                 # 安装前端依赖（react / esbuild / typescript）
 pnpm --prefix frontend build # 或 node scripts/build-frontend.mjs
-node core/src/main.ts        # http://127.0.0.1:8787
+node core/src/main.ts        # http://127.0.0.1:8787（本机已安装的服务运行在 8765）
 ```
 
 首次启动若数据库为空，会在后台执行一次真实同步（新闻、行情、宏观、SEC 申报与财务事实）。也可手动：
@@ -39,7 +39,7 @@ node core/src/cli/sync.ts news quotes  # 指定种类
 其他命令：
 
 ```bash
-node --test core/tests/*.test.ts   # 16 项测试，不需要网络
+node --test core/tests/*.test.ts   # 30 项测试，不需要网络
 node core/src/cli/migrate.ts       # 仅应用迁移
 WEALTHOS_PORT=8790 WEALTHOS_DATA_DIR=/tmp/wos node core/src/main.ts
 ```
@@ -85,7 +85,11 @@ core/tests/      纯本地测试（临时 SQLite，不访问网络）
 
 ## 验收记录
 
-`docs/ACCEPTANCE.md` 按蓝图 §24.1 逐项标注“已实现 / 部分 / 未实现”并附证据（测试名、截图、命令）。未实现项不会被写成已完成。
+- `docs/SPEC-MATRIX.md` — 逐章对照 128 页蓝图，标注已实现 / 部分 / 未实现。
+- `docs/ACCEPTANCE.md` — 按 §24.1 发布验收总表逐项附证据（测试名、截图、命令）。
+- `docs/QA-REPORT.md` — 独立 QA 的缺陷与复核记录。
+
+未实现项不会被写成已完成；界面上也不提供半成品入口。
 
 ## 版本
 

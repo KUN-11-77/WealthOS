@@ -78,6 +78,15 @@ export const CORE_CONCEPTS = [
   'Liabilities',
   'StockholdersEquity',
   'NetCashProvidedByUsedInOperatingActivities',
+  'CostOfRevenue',
+  'OperatingExpenses',
+  'ResearchAndDevelopmentExpense',
+  'IncomeTaxExpenseBenefit',
+  'CashAndCashEquivalentsAtCarryingValue',
+  'LongTermDebtNoncurrent',
+  'DepreciationDepletionAndAmortization',
+  'PaymentsToAcquirePropertyPlantAndEquipment',
+  'WeightedAverageNumberOfDilutedSharesOutstanding',
 ] as const;
 
 type FactsResponse = {
@@ -100,7 +109,7 @@ export async function fetchCoreFacts(cik: string): Promise<SecFact[]> {
           .filter((v) => typeof v.val === 'number' && typeof v.end === 'string')
           .filter((v) => v.form === '10-K' || v.form === '10-Q')
           .sort((a, b) => String(b.end).localeCompare(String(a.end)))
-          .slice(0, 8);
+          .slice(0, 32);
         for (const v of filtered) {
           facts.push({
             concept: `${taxonomy}:${concept}`,

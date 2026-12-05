@@ -10,6 +10,10 @@ const EVENT_LABEL: Record<string, string> = {
 
 export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
   const { data, error, loading, reload } = useCommand<TodayDigest>('today.digest');
+  const alerts = useCommand<{ items: Array<{ alertId: string; symbol: string; direction: 'above' | 'below'; threshold: number; lastState: string | null; price: number | null }> }>(
+    'markets.alerts',
+  );
+  const triggered = alerts.data?.items.filter((a) => a.lastState === 'triggered') ?? [];
 
   return (
     <div className="page">
@@ -144,6 +148,23 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
                   )}
                 </div>
               </Card>
+
+              {triggered.length ? (
+                <Card>
+                  <CardHead title="已触发提醒" meta={`${triggered.length} 条`} />
+                  <div className="card-pad" style={{ paddingTop: 6 }}>
+                    {triggered.map((a) => (
+                      <div key={a.alertId} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
+                        <span className="small">{a.symbol} {a.direction === 'above' ? '≥' : '≤'} {a.threshold}</span>
+                        <span className="num small">{a.price?.toFixed(2)}</span>
+                      </div>
+                    ))}
+                    <button className="btn ghost sm" style={{ paddingLeft: 0, marginTop: 4 }} onClick={() => navigate('#/markets?tab=alerts')}>
+                      管理提醒 →
+                    </button>
+                  </div>
+                </Card>
+              ) : null}
 
               <Card>
                 <CardHead title="数据状态" />

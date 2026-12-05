@@ -11,8 +11,13 @@ export type Db = DatabaseSync;
 
 let db: DatabaseSync | null = null;
 
+/** User-scoped data directory; the repo never holds runtime data. */
 export function dataDir(): string {
-  return process.env.WEALTHOS_DATA_DIR || join(REPO_ROOT, 'data');
+  if (process.env.WEALTHOS_DATA_DIR) return process.env.WEALTHOS_DATA_DIR;
+  const home = process.env.HOME ?? '.';
+  if (process.platform === 'darwin') return join(home, 'Library', 'Application Support', 'WealthOS', 'data');
+  if (process.platform === 'win32') return join(process.env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'WealthOS', 'data');
+  return join(process.env.XDG_DATA_HOME ?? join(home, '.local', 'share'), 'wealthos', 'data');
 }
 
 export function dbPath(): string {

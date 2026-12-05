@@ -72,7 +72,9 @@ export function clusterArticles(
       clusters.push({
         seedArticleId: item.articleId,
         title: item.title,
-        occurredAt: item.publishedAt ?? new Date().toISOString(),
+        // Must stay consistent with `at` above: undated items cluster on the epoch, not "now",
+        // otherwise every undated article lands in its own cluster.
+        occurredAt: item.publishedAt ?? new Date(at).toISOString(),
         articleIds: [item.articleId],
         tokens,
       });
@@ -85,19 +87,42 @@ export function clusterArticles(
 }
 
 const TYPE_RULES: Array<[RegExp, string]> = [
-  [/\b(earnings|revenue|quarter|guidance|forecast|eps)\b/i, 'earnings'],
-  [/\b(acquire|acquisition|merger|buyout|deal)\b/i, 'mna'],
-  [/\b(lawsuit|probe|investigation|antitrust|fine|settlement|charge)\b/i, 'legal'],
-  [/\b(tariff|sanction|regulation|ruling|court|bill|policy)\b/i, 'regulation'],
-  [/\b(launch|unveil|product|chip|model|release)\b/i, 'product'],
-  [/\b(ceo|resign|hire|layoff|board)\b/i, 'personnel'],
-  [/\b(buyback|dividend|offering|ipo|capital raise)\b/i, 'capital'],
+  // Legal first: "SEC charges ... CEO" is a legal event, not a personnel move.
+  [/\b(lawsuit|probe|investigation|antitrust|fine|penalt|settlement|charge[sd]?|fraud|indict|convict)\b/i, 'legal'],
+  [/\b(acquire|acquisition|merger|buyout|takeover|to buy)\b/i, 'mna'],
+  [/\b(rate cut|rate hike|holds rates|raises rates|cuts rates|rate decision|fomc)\b/i, 'rates'],
+  [/\b(ipo|buyback|dividend|offering|capital raise|share sale)\b/i, 'capital'],
+  [/\b(earnings|quarterly results|results beat|revenue|eps|profit (fall|rise|jump|drop)|outlook cut|outlook raise)\b/i, 'earnings'],
+  [/\b(tariff|sanction|regulation|rule[s]?|ruling|court|bill|policy|guidance)\b/i, 'regulation'],
+  [/\b(launch|unveil|product|chip|model|release|rollout)\b/i, 'product'],
+  [/\b(resign|step down|appoint|hire[sd]?|layoff|board|ceo (exit|depart|leave))\b/i, 'personnel'],
 ];
 
 export function classifyEvent(title: string): { type: string; importance: number } {
   for (const [re, type] of TYPE_RULES) if (re.test(title)) return { type, importance: type === 'earnings' || type === 'mna' ? 4 : 3 };
   // Material headlines without a specific rule still outrank noise.
-  return isMaterial(title) ? { type: 'news', importance: 3 } : { type: 'news', importance: 2 };
+  if (isMaterial(title)) {
+    if (/\b(ceo|chief executive|cfo|founder)\b/i.test(title)) return { type: 'personnel', importance: 3 };
+    return { type: 'news', importance: 3 };
+  }
+  return { type: 'news', importance: 2 };
+}
+
+const TOPIC_RULES: Array<[RegExp, string]> = [
+  [/\b(ai|artificial intelligence|model|llm|chip|semiconductor|gpu)\b/i, 'ai-chips'],
+  [/\b(rate|fed|inflation|cpi|treasury|yield|central bank|ecb)\b/i, 'rates'],
+  [/\b(earnings|revenue|guidance|quarter|results)\b/i, 'earnings'],
+  [/\b(merger|acquisition|buyout|deal|takeover)\b/i, 'mna'],
+  [/\b(oil|gas|energy|opec|crude|renewable)\b/i, 'energy'],
+  [/\b(regulat|lawsuit|antitrust|court|sec |doj|probe|tariff|sanction)\b/i, 'policy-legal'],
+  [/\b(dollar|currency|euro|yen|forex)\b/i, 'fx'],
+  [/\b(stock|market|index|s&p|nasdaq|dow|equit)\b/i, 'markets'],
+];
+
+/** Coarse topic tagging for Explore/Feed filters; rule-based so it is explainable. */
+export function classifyTopic(title: string): string {
+  for (const [re, topic] of TOPIC_RULES) if (re.test(title)) return topic;
+  return 'general';
 }
 
 /** Canonical URL key: drop tracking params and fragments so duplicates collapse. */

@@ -1,5 +1,8 @@
 import type { Db } from '../infrastructure/db.ts';
 import type { Bar, Company, Quote, SourceHealth, SystemStatus } from '../contracts/types.ts';
+import { schedulerState } from '../infrastructure/scheduler.ts';
+import { evaluateAlerts } from '../infrastructure/alerts.ts';
+import { newId } from '../infrastructure/log.ts';
 
 export function getQuote(db: Db, symbol: string): Quote | null {
   const row = db
@@ -81,6 +84,163 @@ export function getWatchlist(db: Db): WatchRow[] {
   });
 }
 
+export function addToWatchlist(db: Db, symbol: string) {
+  const inst = db.prepare('SELECT instrument_id, symbol FROM instruments WHERE symbol = ?').get(symbol.toUpperCase()) as
+    | { instrument_id: string; symbol: string }
+    | undefined;
+  if (!inst) return null;
+  const max = db.prepare("SELECT COALESCE(MAX(position), -1) AS p FROM watchlist_items WHERE watchlist_id = 'wl-main'").get() as { p: number };
+  db.prepare("INSERT OR IGNORE INTO watchlist_items (watchlist_id, instrument_id, position) VALUES ('wl-main', ?, ?)").run(
+    inst.instrument_id,
+    max.p + 1,
+  );
+  return { symbol: inst.symbol };
+}
+
+export function removeFromWatchlist(db: Db, symbol: string) {
+  const inst = db.prepare('SELECT instrument_id FROM instruments WHERE symbol = ?').get(symbol.toUpperCase()) as
+    | { instrument_id: string }
+    | undefined;
+  if (!inst) return null;
+  const res = db.prepare("DELETE FROM watchlist_items WHERE watchlist_id = 'wl-main' AND instrument_id = ?").run(inst.instrument_id);
+  return { symbol: symbol.toUpperCase(), removed: res.changes > 0 };
+}
+
+export function listInstruments(db: Db) {
+  const rows = db
+    .prepare(
+      `SELECT i.symbol, i.type, i.company_id, COALESCE(c.name, i.symbol) AS name,
+              EXISTS(SELECT 1 FROM watchlist_items w WHERE w.instrument_id = i.instrument_id AND w.watchlist_id = 'wl-main') AS watched
+       FROM instruments i LEFT JOIN companies c ON c.company_id = i.company_id ORDER BY i.symbol`,
+    )
+    .all() as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    symbol: String(r.symbol),
+    type: String(r.type),
+    companyId: r.company_id ? String(r.company_id) : null,
+    name: String(r.name),
+    watched: Boolean(r.watched),
+  }));
+}
+
+/** Market overview: indices, breadth, rates, dollar, commodities — each with its own freshness. */
+export function getOverview(db: Db) {
+  const indexSymbols = ['SPY', 'QQQ', 'DIA'];
+  const indices = indexSymbols.map((sym) => ({ symbol: sym, quote: getQuote(db, sym) }));
+
+  const watch = getWatchlist(db);
+  const quoted = watch.filter((w) => w.quote?.changePct !== null && w.quote?.changePct !== undefined);
+  const breadth = {
+    advancers: quoted.filter((w) => (w.quote!.changePct ?? 0) > 0).length,
+    decliners: quoted.filter((w) => (w.quote!.changePct ?? 0) < 0).length,
+    unchanged: quoted.filter((w) => (w.quote!.changePct ?? 0) === 0).length,
+    total: quoted.length,
+  };
+
+  const macroValue = (seriesId: string) => {
+    const row = db
+      .prepare('SELECT date, value FROM macro_observations WHERE series_id = ? ORDER BY date DESC LIMIT 1')
+      .get(seriesId) as { date: string; value: number | null } | undefined;
+    return row ? { date: row.date, value: row.value } : null;
+  };
+
+  return {
+    indices,
+    breadth,
+    vix: macroValue('VIXCLS'),
+    rates: [
+      { label: '10Y', seriesId: 'DGS10', ...macroValue('DGS10') },
+      { label: '2Y', seriesId: 'DGS2', ...macroValue('DGS2') },
+      { label: '30Y', seriesId: 'DGS30', ...macroValue('DGS30') },
+    ],
+    dollar: { label: 'DXY (broad)', seriesId: 'DTWEXBGS', ...macroValue('DTWEXBGS') },
+    commodity: { label: 'WTI', seriesId: 'DCOILWTICO', ...macroValue('DCOILWTICO') },
+  };
+}
+
+function returnOver(db: Db, symbol: string, tradingDays: number): number | null {
+  const bars = getBars(db, symbol, tradingDays + 1);
+  if (bars.length < 2) return null;
+  const first = bars[0].close;
+  const last = bars[bars.length - 1].close;
+  if (!first) return null;
+  return Number((((last - first) / first) * 100).toFixed(2));
+}
+
+/** Screener rows: quote + trailing returns computed only from stored bars. */
+export function getScreener(db: Db) {
+  return getWatchlist(db).map((row) => ({
+    symbol: row.symbol,
+    name: row.type === 'etf' ? `${row.symbol} · ETF` : row.name,
+    type: row.type,
+    quote: row.quote,
+    spark: row.spark,
+    returns: {
+      w1: returnOver(db, row.symbol, 5),
+      m1: returnOver(db, row.symbol, 21),
+      m3: returnOver(db, row.symbol, 63),
+      ytd: (() => {
+        const bars = getBars(db, row.symbol, 400);
+        const year = new Date().getUTCFullYear();
+        const firstThisYear = bars.find((b) => new Date(b.ts).getUTCFullYear() === year);
+        const last = bars[bars.length - 1];
+        if (!firstThisYear || !last || !firstThisYear.close) return null;
+        return Number((((last.close - firstThisYear.close) / firstThisYear.close) * 100).toFixed(2));
+      })(),
+    },
+  }));
+}
+
+export type AlertRow = {
+  alertId: string;
+  symbol: string;
+  direction: 'above' | 'below';
+  threshold: number;
+  note: string | null;
+  enabled: boolean;
+  lastState: string | null;
+  lastTriggeredAt: string | null;
+  price: number | null;
+};
+
+export function listAlerts(db: Db): AlertRow[] {
+  const rows = db
+    .prepare(
+      `SELECT a.alert_id, a.direction, a.threshold, a.note, a.enabled, a.last_state, a.last_triggered_at, i.symbol
+       FROM alerts a JOIN instruments i ON i.instrument_id = a.instrument_id ORDER BY a.created_at DESC`,
+    )
+    .all() as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    alertId: String(r.alert_id),
+    symbol: String(r.symbol),
+    direction: String(r.direction) as 'above' | 'below',
+    threshold: Number(r.threshold),
+    note: r.note ? String(r.note) : null,
+    enabled: Boolean(r.enabled),
+    lastState: r.last_state ? String(r.last_state) : null,
+    lastTriggeredAt: r.last_triggered_at ? String(r.last_triggered_at) : null,
+    price: getQuote(db, String(r.symbol))?.price ?? null,
+  }));
+}
+
+export function createAlert(db: Db, input: { symbol: string; direction: 'above' | 'below'; threshold: number; note?: string }) {
+  const inst = db.prepare('SELECT instrument_id FROM instruments WHERE symbol = ?').get(input.symbol.toUpperCase()) as
+    | { instrument_id: string }
+    | undefined;
+  if (!inst) return null;
+  const alertId = newId('al');
+  db.prepare('INSERT INTO alerts (alert_id, instrument_id, direction, threshold, note) VALUES (?,?,?,?,?)').run(
+    alertId, inst.instrument_id, input.direction, input.threshold, input.note ?? null,
+  );
+  return { alertId };
+}
+
+export function deleteAlert(db: Db, alertId: string): boolean {
+  return db.prepare('DELETE FROM alerts WHERE alert_id = ?').run(alertId).changes > 0;
+}
+
+export { evaluateAlerts };
+
 export function getMacro(db: Db) {
   const series = db.prepare('SELECT series_id, title, unit, frequency FROM macro_series ORDER BY title').all() as Array<Record<string, unknown>>;
   return series.map((s) => {
@@ -102,7 +262,7 @@ export function getSystemStatus(db: Db): SystemStatus {
   const count = (table: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
   const sources = db
     .prepare(
-      `SELECT s.source_id, s.name, s.kind, p.name AS provider, s.license_note, s.enabled, s.last_fetch_at, s.last_status, s.last_error
+      `SELECT s.source_id, s.name, s.kind, s.tier, p.name AS provider, s.license_note, s.enabled, s.last_fetch_at, s.last_status, s.last_error
        FROM sources s JOIN providers p ON p.provider_id = s.provider_id ORDER BY s.kind, s.name`,
     )
     .all() as Array<Record<string, unknown>>;
@@ -124,6 +284,7 @@ export function getSystemStatus(db: Db): SystemStatus {
       sourceId: String(s.source_id),
       name: String(s.name),
       kind: String(s.kind),
+      tier: Number(s.tier ?? 3),
       provider: String(s.provider),
       licenseNote: s.license_note ? String(s.license_note) : null,
       enabled: Boolean(s.enabled),
@@ -131,6 +292,7 @@ export function getSystemStatus(db: Db): SystemStatus {
       lastStatus: s.last_status ? String(s.last_status) : null,
       lastError: s.last_error ? String(s.last_error) : null,
     })) as SourceHealth[],
+    scheduler: schedulerState(),
     lastSync: lastSync
       ? {
           jobId: String(lastSync.job_id),
@@ -162,26 +324,84 @@ export function getCompanyBySymbol(db: Db, symbol: string): Company | null {
   };
 }
 
+/**
+ * Search across articles, companies and notes. Uses FTS5 (bm25 ranking + snippets) when
+ * the query has indexable terms, and falls back to LIKE for very short or punctuation-only
+ * queries so the command never returns a confusing empty result.
+ */
 export function searchAll(db: Db, q: string, limit = 20) {
   const needle = q.trim();
   if (!needle) return { articles: [], companies: [], notes: [] };
   const like = `%${needle}%`;
-  const articles = db
-    .prepare(
-      `SELECT a.article_id, a.title, a.summary, a.url, a.published_at, s.name AS source
-       FROM articles a JOIN sources s ON s.source_id = a.source_id
-       WHERE a.title LIKE ? OR a.summary LIKE ? ORDER BY a.published_at DESC LIMIT ?`,
-    )
-    .all(like, like, limit) as Array<Record<string, unknown>>;
+  const tokens = needle
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
+
+  let articles: Array<Record<string, unknown>> = [];
+  let notes: Array<Record<string, unknown>> = [];
+
+  if (tokens.length) {
+    const match = tokens.map((t) => `"${t.replace(/"/g, '')}"*`).join(' AND ');
+    try {
+      articles = db
+        .prepare(
+          `SELECT a.article_id, a.title, a.summary, a.url, a.published_at, s.name AS source,
+                  snippet(articles_fts, 1, '', '', '…', 14) AS snippet
+           FROM articles_fts f
+           JOIN articles a ON a.rowid = f.rowid
+           JOIN sources s ON s.source_id = a.source_id
+           WHERE articles_fts MATCH ?
+           ORDER BY bm25(articles_fts) LIMIT ?`,
+        )
+        .all(match, limit) as Array<Record<string, unknown>>;
+      notes = db
+        .prepare(
+          `SELECT n.note_id, n.title, snippet(notes_fts, 1, '', '', '…', 12) AS snippet
+           FROM notes_fts f JOIN notes n ON n.rowid = f.rowid
+           WHERE notes_fts MATCH ? ORDER BY bm25(notes_fts) LIMIT ?`,
+        )
+        .all(match, limit) as Array<Record<string, unknown>>;
+    } catch {
+      articles = [];
+      notes = [];
+    }
+  }
+
+  if (!articles.length) {
+    articles = db
+      .prepare(
+        `SELECT a.article_id, a.title, a.summary, a.url, a.published_at, s.name AS source, NULL AS snippet
+         FROM articles a JOIN sources s ON s.source_id = a.source_id
+         WHERE a.title LIKE ? OR a.summary LIKE ? ORDER BY a.published_at DESC LIMIT ?`,
+      )
+      .all(like, like, limit) as Array<Record<string, unknown>>;
+  }
+  if (!notes.length) {
+    notes = db
+      .prepare(
+        `SELECT note_id, title, NULL AS snippet FROM notes
+         WHERE title LIKE ? OR body_md LIKE ? ORDER BY updated_at DESC LIMIT ?`,
+      )
+      .all(like, like, limit) as Array<Record<string, unknown>>;
+  }
+
   const companies = db
     .prepare('SELECT company_id, name, ticker FROM companies WHERE name LIKE ? OR ticker LIKE ? LIMIT ?')
     .all(like, like, limit) as Array<Record<string, unknown>>;
-  const notes = db
-    .prepare('SELECT note_id, title FROM notes WHERE title LIKE ? OR body_md LIKE ? LIMIT ?')
-    .all(like, like, limit) as Array<Record<string, unknown>>;
+
   return {
-    articles: articles.map((a) => ({ id: String(a.article_id), title: String(a.title), summary: a.summary ? String(a.summary) : null, source: String(a.source), publishedAt: a.published_at ? String(a.published_at) : null, url: String(a.url) })),
+    articles: articles.map((a) => ({
+      id: String(a.article_id),
+      title: String(a.title),
+      summary: a.summary ? String(a.summary) : null,
+      snippet: a.snippet ? String(a.snippet) : null,
+      source: String(a.source),
+      publishedAt: a.published_at ? String(a.published_at) : null,
+      url: String(a.url),
+    })),
     companies: companies.map((c) => ({ id: String(c.company_id), name: String(c.name), ticker: c.ticker ? String(c.ticker) : null })),
-    notes: notes.map((n) => ({ id: String(n.note_id), title: String(n.title) })),
+    notes: notes.map((n) => ({ id: String(n.note_id), title: String(n.title), snippet: n.snippet ? String(n.snippet) : null })),
   };
 }

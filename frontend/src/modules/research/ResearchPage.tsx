@@ -15,7 +15,31 @@ type Dossier = {
   dataGaps: string[];
 };
 
+type Statements = {
+  company: { name: string; ticker: string | null };
+  periodType: 'FY' | 'Q';
+  periods: string[];
+  statements: {
+    income: Array<{ label: string; unit: string; values: Array<number | null> }>;
+    balance: Array<{ label: string; unit: string; values: Array<number | null> }>;
+    cash: Array<{ label: string; unit: string; values: Array<number | null> }>;
+  };
+  ratios: Array<{ period: string; grossMargin: number | null; operatingMargin: number | null; netMargin: number | null; roe: number | null; debtToEquity: number | null; fcf: number | null }>;
+};
+
+type Valuation = {
+  defaults: { baseFcf: number | null; cash: number; debt: number; shares: number | null; price: number | null; gaps: string[] };
+  result: null | {
+    projections: Array<{ year: number; fcf: number; pv: number }>;
+    pvExplicit: number; terminalValue: number; pvTerminal: number; enterpriseValue: number; equityValue: number;
+    perShare: number | null; warnings: string[];
+    sensitivity: Array<{ discount: number; growth: number; perShare: number | null }>;
+  };
+  blocked: string[];
+};
+
 const SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN', 'TSLA'];
+type Tab = 'overview' | 'statements' | 'valuation' | 'projects';
 
 const FACT_LABELS: Record<string, string> = {
   'us-gaap:Assets': '总资产',
@@ -30,8 +54,12 @@ const FACT_LABELS: Record<string, string> = {
   'us-gaap:NetCashProvidedByUsedInOperatingActivities': '经营现金流',
 };
 
-export function ResearchPage({ symbol = 'AAPL', navigate }: { symbol?: string; navigate: (to: string) => void }) {
+export function ResearchPage({ symbol = 'AAPL', navigate, initialTab }: { symbol?: string; navigate: (to: string) => void; initialTab?: string }) {
   const [active, setActive] = useState(symbol);
+  const [tab, setTab] = useState<Tab>(() => {
+    const allowed: Tab[] = ['overview', 'statements', 'valuation', 'projects'];
+    return allowed.includes(initialTab as Tab) ? (initialTab as Tab) : 'overview';
+  });
   useEffect(() => setActive(symbol), [symbol]);
   const { data, error, loading, reload } = useCommand<Dossier>('research.dossier', { symbol: active }, [active]);
 
@@ -41,10 +69,10 @@ export function ResearchPage({ symbol = 'AAPL', navigate }: { symbol?: string; n
         <div>
           <div className="page-kicker">Research</div>
           <h1 className="page-title">研究</h1>
-          <p className="page-sub">公司档案由身份、财务事实、监管申报、相关报道与研究项目组成；每个结论都回到证据。</p>
+          <p className="page-sub">身份、财务事实、申报、报道与判断连成一条证据链；估值只做确定性计算，不生成未经核验的结论。</p>
         </div>
         <div className="row">
-          <select className="input" style={{ width: 130 }} value={active} onChange={(e) => { setActive(e.target.value); navigate(`#/research/${e.target.value}`); }} aria-label="选择公司">
+          <select className="input" style={{ width: 120 }} value={active} onChange={(e) => { setActive(e.target.value); navigate(`#/research/${e.target.value}`); }} aria-label="选择公司">
             {SYMBOLS.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
           <button className="btn" onClick={reload} disabled={loading}>刷新</button>
@@ -56,7 +84,7 @@ export function ResearchPage({ symbol = 'AAPL', navigate }: { symbol?: string; n
 
       {data?.company ? (
         <>
-          <Card style={{ marginBottom: 16 }}>
+          <Card style={{ marginBottom: 14 }}>
             <div className="card-pad row wrap" style={{ alignItems: 'flex-end', gap: 24 }}>
               <div>
                 <div className="row" style={{ gap: 8 }}>
@@ -64,9 +92,7 @@ export function ResearchPage({ symbol = 'AAPL', navigate }: { symbol?: string; n
                   <Badge>{data.company.industry ?? '行业未标注'}</Badge>
                 </div>
                 <h2 className="serif" style={{ fontSize: 26, margin: '4px 0 2px', fontWeight: 500 }}>{data.company.name}</h2>
-                <div className="small muted">
-                  {data.company.ticker} · CIK {data.company.cik ?? '—'}
-                </div>
+                <div className="small muted">{data.company.ticker} · CIK {data.company.cik ?? '—'}</div>
               </div>
               <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
                 <div className="num" style={{ fontSize: 28 }}>{fmtPrice(data.quote?.price)}</div>
@@ -76,57 +102,53 @@ export function ResearchPage({ symbol = 'AAPL', navigate }: { symbol?: string; n
             </div>
           </Card>
 
+          <div className="row" style={{ marginBottom: 14 }}>
+            <div className="seg" role="tablist" aria-label="研究视图">
+              {([['overview', '概览'], ['statements', '财务报表'], ['valuation', '估值'], ['projects', '项目']] as Array<[Tab, string]>).map(([key, label]) => (
+                <button key={key} role="tab" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
+              ))}
+            </div>
+          </div>
+
           {data.dataGaps.length ? (
-            <div className="err" style={{ marginBottom: 16 }}>
+            <div className="err" style={{ marginBottom: 14 }}>
               <strong>数据缺口（不填补，只标注）</strong>
               <div className="tiny" style={{ marginTop: 4 }}>{data.dataGaps.join(' · ')}</div>
             </div>
           ) : null}
 
-          <div className="grid two" style={{ marginBottom: 16 }}>
-            <Card>
-              <CardHead title="财务事实" meta="SEC XBRL · 最新年度" />
-              <div className="card-pad" style={{ paddingTop: 4 }}>
-                {data.facts.length ? (
-                  <table className="data">
-                    <thead>
-                      <tr><th>指标</th><th className="right">数值</th><th className="right">期间</th></tr>
-                    </thead>
-                    <tbody>
-                      {data.facts.slice(0, 10).map((f) => (
-                        <tr key={f.concept + f.periodEnd}>
-                          <td>{FACT_LABELS[f.concept] ?? f.label}</td>
-                          <td className="right num">
-                            {f.unit === 'USD/shares' ? fmtNum(f.value) : fmtCompact(f.value)}
-                          </td>
-                          <td className="right num faint">{f.periodEnd}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <Empty title="暂无财务事实" hint="运行 SEC 事实同步。" />
-                )}
-              </div>
-            </Card>
-
-            <Card>
-              <CardHead title="价格结构" meta="1 年日线" />
-              <div className="card-pad">
-                <PriceChart points={data.bars} height={220} label={`${active} 价格`} />
-              </div>
-            </Card>
-          </div>
-
-          <div className="grid two">
-            <div className="stack" style={{ gap: 16 }}>
+          {tab === 'overview' ? (
+            <div className="grid two">
+              <Card>
+                <CardHead title="财务事实" meta="SEC XBRL · 最新年度" />
+                <div className="card-pad" style={{ paddingTop: 4 }}>
+                  {data.facts.length ? (
+                    <table className="data">
+                      <thead><tr><th>指标</th><th className="right">数值</th><th className="right">期间</th></tr></thead>
+                      <tbody>
+                        {data.facts.slice(0, 10).map((f) => (
+                          <tr key={f.concept + f.periodEnd}>
+                            <td>{FACT_LABELS[f.concept] ?? f.label}</td>
+                            <td className="right num">{f.unit === 'USD/shares' ? fmtNum(f.value) : fmtCompact(f.value)}</td>
+                            <td className="right num faint">{f.periodEnd}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : <Empty title="暂无财务事实" hint="运行 SEC 事实同步。" />}
+                </div>
+              </Card>
+              <Card>
+                <CardHead title="价格结构" meta="1 年日线" />
+                <div className="card-pad"><PriceChart points={data.bars} height={220} label={`${active} 价格`} /></div>
+              </Card>
               <Card>
                 <CardHead title="监管申报" meta={`${data.filings.length} 条`} />
                 <div className="card-pad" style={{ paddingTop: 4 }}>
                   {data.filings.length ? (
                     <table className="data">
                       <tbody>
-                        {data.filings.map((f) => (
+                        {data.filings.slice(0, 8).map((f) => (
                           <tr key={f.filingId}>
                             <td style={{ width: 70 }}><Badge>{f.formType}</Badge></td>
                             <td className="num small">{fmtDate(f.filedAt)}</td>
@@ -136,12 +158,9 @@ export function ResearchPage({ symbol = 'AAPL', navigate }: { symbol?: string; n
                         ))}
                       </tbody>
                     </table>
-                  ) : (
-                    <Empty title="暂无申报记录" hint="运行申报同步。" />
-                  )}
+                  ) : <Empty title="暂无申报记录" hint="运行申报同步。" />}
                 </div>
               </Card>
-
               <Card>
                 <CardHead title="相关报道" meta={`${data.articles.length} 条`} />
                 <div className="card-pad" style={{ paddingTop: 4 }}>
@@ -154,18 +173,20 @@ export function ResearchPage({ symbol = 'AAPL', navigate }: { symbol?: string; n
                         </a>
                       ))}
                     </div>
-                  ) : (
-                    <Empty title="没有与该公司的关联报道" hint="新闻提到公司名称或代码时会自动关联。" />
-                  )}
+                  ) : <Empty title="没有与该公司的关联报道" hint="新闻提到公司名称或代码时会自动关联。" />}
                 </div>
               </Card>
             </div>
+          ) : null}
 
+          {tab === 'statements' ? <StatementsView symbol={active} /> : null}
+          {tab === 'valuation' ? <ValuationView symbol={active} /> : null}
+          {tab === 'projects' ? (
             <Card>
-              <CardHead title="研究项目" meta="Thesis · Evidence · Memo" />
+              <CardHead title="研究项目" meta="Thesis · Evidence · Red Team · Memo" />
               <div className="card-pad" style={{ paddingTop: 8 }}>
                 {data.projects.length ? (
-                  <div className="stack" style={{ gap: 14 }}>
+                  <div className="stack" style={{ gap: 18 }}>
                     {data.projects.map((p) => (
                       <ProjectPanel key={p.projectId} projectId={p.projectId} title={p.title} evidenceCount={p.evidenceCount} onChanged={reload} />
                     ))}
@@ -175,9 +196,185 @@ export function ResearchPage({ symbol = 'AAPL', navigate }: { symbol?: string; n
                 )}
               </div>
             </Card>
-          </div>
+          ) : null}
         </>
       ) : null}
+    </div>
+  );
+}
+
+function StatementsView({ symbol }: { symbol: string }) {
+  const [periodType, setPeriodType] = useState<'FY' | 'Q'>('FY');
+  const { data, error, loading } = useCommand<Statements>('research.statements', { symbol, periodType, periods: 5 }, [symbol, periodType]);
+
+  if (error) return <ErrorNote message={error.message} />;
+  if (loading && !data) return <Card className="card-pad"><Loading lines={8} /></Card>;
+  if (!data) return null;
+
+  const fmt = (v: number | null, unit: string) => {
+    if (v === null) return '—';
+    if (unit === 'USD/shares') return fmtNum(v);
+    return fmtCompact(v);
+  };
+
+  const Block = ({ title, lines }: { title: string; lines: Statements['statements']['income'] }) => (
+    <Card style={{ marginBottom: 14 }}>
+      <CardHead title={title} meta={data.periodType === 'FY' ? '年度' : '季度'} />
+      <div style={{ overflowX: 'auto' }}>
+        <table className="data">
+          <thead>
+            <tr><th>项目</th>{data.periods.map((p) => <th key={p} className="right">{p}</th>)}</tr>
+          </thead>
+          <tbody>
+            {lines.map((line) => (
+              <tr key={line.label}>
+                <td>{line.label}</td>
+                {line.values.map((v, i) => (
+                  <td key={i} className="right num">{fmt(v, line.unit)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+
+  return (
+    <div>
+      <div className="row" style={{ marginBottom: 10 }}>
+        <div className="seg">
+          <button aria-pressed={periodType === 'FY'} onClick={() => setPeriodType('FY')}>年度</button>
+          <button aria-pressed={periodType === 'Q'} onClick={() => setPeriodType('Q')}>季度</button>
+        </div>
+        <span className="tiny faint">口径：SEC XBRL 原始申报值，未做重述或调整；缺失期间显示 —。</span>
+      </div>
+
+      <Block title="利润表" lines={data.statements.income} />
+      <Block title="资产负债表" lines={data.statements.balance} />
+      <Block title="现金流与股本" lines={data.statements.cash} />
+
+      <Card>
+        <CardHead title="关键比率" meta="由上述原始值直接计算" />
+        <div style={{ overflowX: 'auto' }}>
+          <table className="data">
+            <thead>
+              <tr><th>期间</th><th className="right">毛利率</th><th className="right">营业利润率</th><th className="right">净利率</th><th className="right">ROE</th><th className="right">负债/权益</th><th className="right">自由现金流</th></tr>
+            </thead>
+            <tbody>
+              {data.ratios.map((r) => (
+                <tr key={r.period}>
+                  <td className="num">{r.period}</td>
+                  <td className="right num">{fmtPct(r.grossMargin)}</td>
+                  <td className="right num">{fmtPct(r.operatingMargin)}</td>
+                  <td className="right num">{fmtPct(r.netMargin)}</td>
+                  <td className="right num">{fmtPct(r.roe)}</td>
+                  <td className="right num">{r.debtToEquity === null ? '—' : `${fmtNum(r.debtToEquity / 100)}x`}</td>
+                  <td className="right num">{r.fcf === null ? '—' : fmtCompact(r.fcf)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function ValuationView({ symbol }: { symbol: string }) {
+  const [inputs, setInputs] = useState<Record<string, number>>({});
+  const [runKey, setRunKey] = useState(0);
+  const { data, error, loading } = useCommand<Valuation>('research.valuation', { symbol, ...inputs }, [symbol, runKey]);
+
+  useEffect(() => setInputs({}), [symbol]);
+
+  if (error) return <ErrorNote message={error.message} />;
+  if (loading && !data) return <Card className="card-pad"><Loading lines={6} /></Card>;
+  if (!data) return null;
+
+  const d = data.defaults;
+  const result = data.result;
+
+  return (
+    <div className="grid two">
+      <Card>
+        <CardHead title="DCF 假设" meta="基期数据来自最新年报" />
+        <div className="card-pad stack" style={{ gap: 8 }}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="small">基期自由现金流</span>
+            <span className="num small">{d.baseFcf === null ? '—' : fmtCompact(d.baseFcf)}</span>
+          </div>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="small">现金 / 长期债务</span>
+            <span className="num small">{fmtCompact(d.cash)} / {fmtCompact(d.debt)}</span>
+          </div>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="small">稀释股本</span>
+            <span className="num small">{d.shares ? fmtCompact(d.shares) : '—'}</span>
+          </div>
+
+          <label className="tiny faint">增长率（默认 8%）<input className="input" inputMode="decimal" placeholder="0.08" onChange={(e) => setInputs((v) => ({ ...v, growth: Number(e.target.value) }))} /></label>
+          <label className="tiny faint">折现率（默认 9%）<input className="input" inputMode="decimal" placeholder="0.09" onChange={(e) => setInputs((v) => ({ ...v, discount: Number(e.target.value) }))} /></label>
+          <label className="tiny faint">永续增长率（默认 2.5%）<input className="input" inputMode="decimal" placeholder="0.025" onChange={(e) => setInputs((v) => ({ ...v, terminalGrowth: Number(e.target.value) }))} /></label>
+          <label className="tiny faint">预测年数（默认 5）<input className="input" inputMode="numeric" placeholder="5" onChange={(e) => setInputs((v) => ({ ...v, years: Number(e.target.value) }))} /></label>
+
+          <button className="btn primary" onClick={() => setRunKey((k) => k + 1)}>重新计算</button>
+          <p className="tiny faint" style={{ margin: 0 }}>
+            计算是确定性的：EV = Σ PV(FCF) + PV(终值)，股权价值 = EV + 现金 − 债务。结果不是投资建议。
+          </p>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHead title="估值结果" meta={result?.perShare ? `每股 ${result.perShare}` : undefined} />
+        <div className="card-pad">
+          {data.blocked.length ? (
+            <Empty title="缺少估值所需数据" hint={data.blocked.join(' ')} />
+          ) : result ? (
+            <>
+              {result.warnings.length ? (
+                <div className="err" style={{ marginBottom: 10 }}>{result.warnings.map((w) => <div key={w} className="tiny">{w}</div>)}</div>
+              ) : null}
+              <table className="data">
+                <tbody>
+                  <tr><td>显式期现值</td><td className="right num">{fmtCompact(result.pvExplicit)}</td></tr>
+                  <tr><td>终值 / 现值</td><td className="right num">{fmtCompact(result.terminalValue)} / {fmtCompact(result.pvTerminal)}</td></tr>
+                  <tr><td>企业价值</td><td className="right num">{fmtCompact(result.enterpriseValue)}</td></tr>
+                  <tr><td>股权价值</td><td className="right num">{fmtCompact(result.equityValue)}</td></tr>
+                  <tr><td><strong>每股价值</strong></td><td className="right num"><strong>{result.perShare === null ? '—' : fmtPrice(result.perShare)}</strong></td></tr>
+                  {d.price ? <tr><td>当前价格</td><td className="right num">{fmtPrice(d.price)}</td></tr> : null}
+                </tbody>
+              </table>
+
+              <div className="kicker" style={{ margin: '14px 0 6px' }}>敏感性（折现率 × 增长率）</div>
+              <table className="data">
+                <thead><tr><th>折现率 \ 增长</th>{[...new Set(result.sensitivity.map((s) => s.growth))].map((g) => <th key={g} className="right">{fmtPct(g * 100)}</th>)}</tr></thead>
+                <tbody>
+                  {[...new Set(result.sensitivity.map((s) => s.discount))].map((disc) => (
+                    <tr key={disc}>
+                      <td className="num">{fmtPct(disc * 100)}</td>
+                      {[...new Set(result.sensitivity.map((s) => s.growth))].map((g) => {
+                        const cell = result.sensitivity.find((s) => s.discount === disc && s.growth === g);
+                        return <td key={g} className="right num">{cell?.perShare === null || cell === undefined ? '—' : fmtPrice(cell.perShare)}</td>;
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="kicker" style={{ margin: '14px 0 6px' }}>显式期现金流</div>
+              <table className="data">
+                <thead><tr><th>年</th><th className="right">FCF</th><th className="right">现值</th></tr></thead>
+                <tbody>
+                  {result.projections.map((p) => (
+                    <tr key={p.year}><td>第 {p.year} 年</td><td className="right num">{fmtCompact(p.fcf)}</td><td className="right num">{fmtCompact(p.pv)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          ) : null}
+        </div>
+      </Card>
     </div>
   );
 }
@@ -187,25 +384,21 @@ function ProjectPanel({ projectId, title, evidenceCount, onChanged }: { projectI
     projectId: string; title: string; question: string | null; thesis: { statement: string; stance: string; confidence: number; version: number; invalidation: string | null } | null;
     evidence: Array<{ evidenceId: string; kind: string; snippet: string | null; stance: string; url: string | null }>;
   }>('research.project', { projectId }, [projectId]);
+  const red = useCommand<{ checks: Array<{ key: string; label: string; passed: boolean; detail: string }>; score: number; nextActions: string[] }>('research.redTeam', { projectId }, [projectId]);
   const [statement, setStatement] = useState('');
   const [invalidation, setInvalidation] = useState('');
-  const [saving, setSaving] = useState(false);
   const [memo, setMemo] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
 
   const saveThesis = async () => {
     if (!statement.trim()) return;
-    setSaving(true);
-    try {
-      await cmd('research.saveThesis', { projectId, statement, stance: 'long', confidence: 3, invalidation });
-      setStatement('');
-      setInvalidation('');
-      setNote('已保存新版本 Thesis');
-      reload();
-      onChanged();
-    } finally {
-      setSaving(false);
-    }
+    await cmd('research.saveThesis', { projectId, statement, stance: 'long', confidence: 3, invalidation });
+    setStatement('');
+    setInvalidation('');
+    setStatus('已保存新版本 Thesis');
+    reload();
+    red.reload();
+    onChanged();
   };
 
   const showMemo = async () => {
@@ -218,6 +411,7 @@ function ProjectPanel({ projectId, title, evidenceCount, onChanged }: { projectI
       <div className="row" style={{ gap: 8 }}>
         <strong className="serif" style={{ fontSize: 17, fontWeight: 500 }}>{data?.title ?? title}</strong>
         <Badge>{evidenceCount} 证据</Badge>
+        {red.data ? <Badge tone={red.data.score >= 70 ? 'ok' : 'warn'}>Red Team {red.data.score}%</Badge> : null}
       </div>
       {data?.question ? <p className="small muted" style={{ margin: '4px 0 8px' }}>{data.question}</p> : null}
       {error ? <ErrorNote message={error.message} /> : null}
@@ -232,19 +426,31 @@ function ProjectPanel({ projectId, title, evidenceCount, onChanged }: { projectI
           <p className="small" style={{ margin: '6px 0 0' }}>{data.thesis.statement}</p>
           {data.thesis.invalidation ? <p className="tiny faint" style={{ margin: '6px 0 0' }}>失效条件：{data.thesis.invalidation}</p> : null}
         </div>
-      ) : (
-        <p className="small muted" style={{ margin: '4px 0 8px' }}>尚未记录 Thesis。没有判断的备忘录只是笔记。</p>
-      )}
+      ) : <p className="small muted" style={{ margin: '4px 0 8px' }}>尚未记录 Thesis。没有判断的备忘录只是笔记。</p>}
 
       <div className="stack" style={{ gap: 6, marginTop: 8 }}>
-        <textarea className="input" rows={2} placeholder="写下或修订你的判断（会保存为新版本）" value={statement} onChange={(e) => setStatement(e.target.value)} />
+        <textarea className="input" rows={2} placeholder="写下或修订判断（保存为新版本）" value={statement} onChange={(e) => setStatement(e.target.value)} />
         <input className="input" placeholder="失效条件（什么证据会推翻它）" value={invalidation} onChange={(e) => setInvalidation(e.target.value)} />
         <div className="row">
-          <button className="btn primary sm" onClick={saveThesis} disabled={saving || !statement.trim()}>{saving ? '保存中…' : '保存 Thesis'}</button>
+          <button className="btn primary sm" onClick={saveThesis} disabled={!statement.trim()}>保存 Thesis</button>
           <button className="btn sm" onClick={showMemo}>生成 Memo</button>
-          {note ? <span className="tiny pos">{note}</span> : null}
+          {status ? <span className="tiny pos">{status}</span> : null}
         </div>
       </div>
+
+      {red.data ? (
+        <div style={{ marginTop: 12 }}>
+          <div className="kicker" style={{ marginBottom: 4 }}>Red Team 检查</div>
+          {red.data.checks.map((c) => (
+            <div key={c.key} className="row" style={{ gap: 6, padding: '2px 0' }}>
+              <span style={{ color: c.passed ? 'var(--positive)' : 'var(--negative)', width: 12 }}>{c.passed ? '✓' : '✗'}</span>
+              <span className="small">{c.label}</span>
+              <span className="tiny faint">{c.detail}</span>
+            </div>
+          ))}
+          {red.data.nextActions.length ? <p className="tiny faint" style={{ marginTop: 4 }}>待补：{red.data.nextActions.join('、')}</p> : null}
+        </div>
+      ) : null}
 
       {data?.evidence.length ? (
         <div style={{ marginTop: 10 }}>

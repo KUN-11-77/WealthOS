@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 export function Badge({ children, tone }: { children: ReactNode; tone?: 'accent' | 'ok' | 'warn' | 'bad' }) {
   return <span className={`badge${tone ? ` ${tone}` : ''}`}>{children}</span>;
@@ -94,7 +94,7 @@ export function Sparkline({ values, width = 96, height = 26 }: { values: number[
 
 export type SeriesPoint = { ts: string; close: number };
 
-/** Area chart with crosshair readout; currency/units live in the caption, not the chart. */
+/** Area chart with a precise cursor readout; currency/units live in the caption, not the chart. */
 export function PriceChart({
   points,
   height = 300,
@@ -104,6 +104,9 @@ export function PriceChart({
   height?: number;
   label?: string;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<{ index: number; x: number; y: number } | null>(null);
+
   if (points.length < 2) {
     return <Empty title="没有足够的历史数据" hint="运行一次行情同步以获取日线。" />;
   }
@@ -126,9 +129,24 @@ export function PriceChart({
   const stroke = rising ? 'var(--positive)' : 'var(--negative)';
   const ticks = [0, 0.5, 1].map((f) => min + span * f);
 
+  const onMove = (event: React.MouseEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const ratio = (event.clientX - box.left) / box.width;
+    const index = Math.max(0, Math.min(points.length - 1, Math.round(ratio * (points.length - 1))));
+    setHover({ index, x: x(index), y: y(points[index].close) });
+  };
+
   return (
-    <div>
-      <svg className="chart-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label ?? '价格历史'} preserveAspectRatio="none">
+    <div className="chart-shell" ref={ref}>
+      <svg
+        className="chart-svg"
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={label ?? '价格历史'}
+        preserveAspectRatio="none"
+        onMouseMove={onMove}
+        onMouseLeave={() => setHover(null)}
+      >
         <defs>
           <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={stroke} stopOpacity="0.14" />
@@ -140,13 +158,128 @@ export function PriceChart({
         ))}
         <polygon points={area} fill="url(#areaFill)" />
         <polyline points={line} fill="none" stroke={stroke} strokeWidth="1.5" strokeLinejoin="round" />
+        {hover ? (
+          <g pointerEvents="none">
+            <line x1={hover.x} x2={hover.x} y1={padT} y2={height - padB} stroke="var(--faint)" strokeWidth="1" strokeDasharray="3 3" />
+            <circle cx={hover.x} cy={hover.y} r="3.5" fill={stroke} stroke="var(--surface)" strokeWidth="1.5" />
+          </g>
+        ) : null}
       </svg>
+      {hover ? (
+        <div
+          className="chart-tip"
+          style={{
+            left: `${(hover.x / width) * 100}%`,
+            top: `${(hover.y / height) * 100}%`,
+          }}
+        >
+          {new Date(points[hover.index].ts).toLocaleDateString('zh-CN')} · {points[hover.index].close.toFixed(2)}
+        </div>
+      ) : null}
       <div className="row tiny faint" style={{ justifyContent: 'space-between', marginTop: 6 }}>
         <span>{new Date(points[0].ts).toLocaleDateString('zh-CN')}</span>
         <span className="num">
           {min.toFixed(2)} – {max.toFixed(2)}
         </span>
         <span>{new Date(points[points.length - 1].ts).toLocaleDateString('zh-CN')}</span>
+      </div>
+    </div>
+  );
+}
+
+export type Candle = { ts: string; open?: number; high?: number; low?: number; close: number; volume?: number };
+
+/** Candlestick + volume view; falls back to a line when OHLC is missing. */
+export function CandleChart({ bars, height = 320, label }: { bars: Candle[]; height?: number; label?: string }) {
+  const [hover, setHover] = useState<number | null>(null);
+  if (bars.length < 2) return <Empty title="没有足够的历史数据" hint="运行一次行情同步以获取日线。" />;
+
+  const width = 900;
+  const padL = 8;
+  const padR = 8;
+  const padT = 10;
+  const priceH = height - 86;
+  const volTop = priceH + 22;
+  const volH = height - volTop - 10;
+  const highs = bars.map((b) => b.high ?? b.close);
+  const lows = bars.map((b) => b.low ?? b.close);
+  const max = Math.max(...highs);
+  const min = Math.min(...lows);
+  const span = max - min || 1;
+  const maxVol = Math.max(...bars.map((b) => b.volume ?? 0), 1);
+  const slot = (width - padL - padR) / bars.length;
+  const bodyW = Math.max(1.5, Math.min(9, slot * 0.62));
+  const y = (v: number) => padT + (1 - (v - min) / span) * (priceH - padT);
+
+  const onMove = (event: React.MouseEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const ratio = (event.clientX - box.left) / box.width;
+    const idx = Math.max(0, Math.min(bars.length - 1, Math.floor(ratio * bars.length)));
+    setHover(idx);
+  };
+
+  const hovered = hover !== null ? bars[hover] : null;
+
+  return (
+    <div className="chart-shell">
+      <svg
+        className="chart-svg"
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={label ?? 'K 线图'}
+        preserveAspectRatio="none"
+        onMouseMove={onMove}
+        onMouseLeave={() => setHover(null)}
+      >
+        {[0, 0.5, 1].map((f, i) => (
+          <line key={i} x1={padL} x2={width - padR} y1={y(min + span * f)} y2={y(min + span * f)} stroke="var(--line)" strokeDasharray={i === 1 ? '2 4' : ''} />
+        ))}
+        {bars.map((b, i) => {
+          const cx = padL + slot * i + slot / 2;
+          const open = b.open ?? b.close;
+          const high = b.high ?? Math.max(open, b.close);
+          const low = b.low ?? Math.min(open, b.close);
+          const rising = b.close >= open;
+          const color = rising ? 'var(--positive)' : 'var(--negative)';
+          const top = y(Math.max(open, b.close));
+          const bottom = y(Math.min(open, b.close));
+          return (
+            <g key={b.ts}>
+              <line x1={cx} x2={cx} y1={y(high)} y2={y(low)} stroke={color} strokeWidth="1" />
+              <rect x={cx - bodyW / 2} y={top} width={bodyW} height={Math.max(1, bottom - top)} fill={color} opacity={rising ? 0.95 : 0.9} />
+              {b.volume ? (
+                <rect
+                  x={cx - bodyW / 2}
+                  y={volTop + (1 - b.volume / maxVol) * volH}
+                  width={bodyW}
+                  height={Math.max(1, (b.volume / maxVol) * volH)}
+                  fill={color}
+                  opacity="0.28"
+                />
+              ) : null}
+            </g>
+          );
+        })}
+        {hover !== null ? (
+          <line
+            x1={padL + slot * hover + slot / 2}
+            x2={padL + slot * hover + slot / 2}
+            y1={padT}
+            y2={height - 10}
+            stroke="var(--faint)"
+            strokeDasharray="3 3"
+          />
+        ) : null}
+      </svg>
+      {hovered ? (
+        <div className="chart-tip" style={{ left: '50%', top: 0 }}>
+          {new Date(hovered.ts).toLocaleDateString('zh-CN')} · O {hovered.open?.toFixed(2) ?? '—'} H {hovered.high?.toFixed(2) ?? '—'} L {hovered.low?.toFixed(2) ?? '—'} C {hovered.close.toFixed(2)}
+        </div>
+      ) : null}
+      <div className="row tiny faint" style={{ justifyContent: 'space-between', marginTop: 4 }}>
+        <span>{new Date(bars[0].ts).toLocaleDateString('zh-CN')}</span>
+        <span className="num">{min.toFixed(2)} – {max.toFixed(2)} · 成交量在下</span>
+        <span>{new Date(bars[bars.length - 1].ts).toLocaleDateString('zh-CN')}</span>
       </div>
     </div>
   );

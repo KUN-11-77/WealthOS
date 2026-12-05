@@ -27,7 +27,11 @@
 | 事件聚类，合并报道但保留各篇 | 已实现（规则式） | `clusterArticles` + `rebuildEvents`；测试 `cluster: near-duplicate…` |
 | Reader：阅读、收藏、原文跳转 | 已实现 | `news.get` / `news.setState`；界面“打开原文 ↗” |
 | Today 精选有来源、有理由、无模拟内容 | 已实现 | 来源 + `reason`（n 篇报道 · 重要性 · 类型）+ 空状态文案 |
-| 来源数量 20+ | 未实现 | 当前 2 个新闻源；新增需登记许可（ADR-003） |
+| Explore：来源/主题发现与订阅 | 已实现 | `news.explore` / `news.setSource`；9 个来源带 Tier、许可、抓取状态；主题按规则归类 |
+| Event View：多来源对照与独立性 | 已实现 | `news.event` 返回 `sourceCount` 与 `independentReports`（标题相似度识别转载） |
+| Library：稍后读 / 历史 / 高亮 | 已实现 | `news.save` / `news.library` / `news.addHighlight`；测试 `library: saved, read history…` |
+| Reader：许可、作者、阅读时长、高亮、笔记 | 已实现 | 阅读面板显示许可与摘要；选中文本高亮；「记笔记」写入 note 并回链原文 |
+| 来源数量 20+ | 部分 | 当前 9 个来源（6 个新闻 feed）；新增需登记许可（ADR-003） |
 | 断网恢复 / 连续运行 | 部分 | 单源失败不影响其他源，状态写入 `sources.last_error`；未做长时间守护测试 |
 
 ## 3. Markets（Phase 3 核心）
@@ -36,17 +40,22 @@
 | --- | --- | --- |
 | 报价、历史日线、状态标签 | 已实现 | Nasdaq info + historical；`bars` 260 日 × 8 标的 |
 | 图表周期、十字光标、缩放 | 部分 | 3M/6M/1Y 切换与范围标注已实现；十字光标/缩放未实现 |
-| Watchlist 分组、持久化 | 部分 | 单一 watchlist + 顺序持久化；分组与列配置未实现 |
-| Screener / Heatmap / Alerts | 未实现 | 蓝图列为 Phase 3 后续 |
+| Watchlist 分组、持久化 | 部分 | 单一 watchlist，可增删并持久化顺序；分组与列配置未实现 |
+| Screener | 已实现（基础） | 1 周/1 月/3 月/年初至今收益，点击表头排序（`getScreener`） |
+| Heatmap | 已实现 | 方向色条 + 箭头 + 数值三重编码（颜色非唯一标识） |
+| Alerts | 已实现（本地） | 阈值规则、边沿触发、状态与检查时间落库；不发送外部通知 |
+| Market Overview | 已实现 | 指数、广度、10Y/2Y/30Y、VIX、美元指数、WTI |
 | 行情质量监控 | 部分 | freshness/marketStatus 落库；无自动异常检测 |
 
 ## 4. Research / Knowledge（Phase 4–5 核心）
 
 | 要求 | 状态 | 证据 |
 | --- | --- | --- |
-| Company Dossier、财务事实与口径 | 已实现 | XBRL 核心 10 个概念；过期口径自动剔除（测试 `research: dossier drops retired concepts`） |
+| Company Dossier、财务事实与口径 | 已实现 | XBRL 18 个概念；过期口径剔除；五期报表锚定资产负债/净利润期间（测试 `statements: periods anchor…`） |
+| 财务报表与比率 | 已实现 | 利润表/资产负债表/现金流 + 毛利率/营业利润率/净利率/ROE/负债权益/FCF，年度与季度切换 |
 | 研究项目、证据、Thesis、Memo | 已实现 | 版本化 Thesis、证据分 support/counter/context、Markdown Memo |
-| 估值模型（DCF/Comps/Scenario） | 未实现 | 未实现即不展示 |
+| 估值模型（DCF/Comps/Scenario） | 部分 | DCF 已实现：输入来自最新年报，确定性计算 + 3×3 敏感性（测试 `dcf: deterministic…`）；Comps/Scenario 未实现 |
+| Red Team | 部分 | 确定性覆盖率清单（6 项）与待补项；不是模型生成的风险列表 |
 | Obsidian 单向导出、冲突保护 | 已实现（基础） | 时间戳目录、绝不覆盖；URI 跳转与增量同步未实现 |
 | Knowledge 检索 | 部分 | 命令面板 `search.query`（LIKE）；FTS5 表已建，尚未接入查询 |
 
@@ -63,14 +72,17 @@
 | --- | --- | --- |
 | 仅本机监听 + Host 校验 | 已实现 | `server.ts`（127.0.0.1 + Host 白名单） |
 | 日志脱敏 | 已实现 | `redact()`；单测覆盖于 `log.ts` 调用路径（未单独断言） |
-| 自动化测试 | 已实现 | 16 项，`node --test core/tests/*.test.ts`，全部通过，无需网络 |
+| 自动化测试 | 已实现 | 30 项，`node --test core/tests/*.test.ts`，全部通过，无需网络 |
+| 操作审计 | 已实现 | `audit_events` + `system.audit`；笔记、提醒、订阅、高亮、导出均记录 |
+| 定时刷新（OS Worker 语义） | 已实现 | `scheduler.ts` 按来源 `refresh_secs` 到期运行，设置页可见下次到期时间 |
+| 全文检索 | 已实现 | FTS5（文章 + 笔记，触发器同步），命令面板返回片段 |
 | 打包与签名、更新机制 | 未实现 | 见 ADR-001 |
 | Windows 构建与运行 | 未实现 | 仅在 macOS 验证 |
 | 无障碍（键盘、对比度） | 部分 | 键盘可达、焦点样式、状态以文字表达；未做屏幕阅读器与对比度实测 |
 
 ## 7. 已知风险与下一步
 
-1. 新闻源仅 2 个，覆盖不足；扩展前必须完成许可登记。
+1. 新闻源 9 个（6 个 feed），仍低于 Phase 2 的 20 个目标；扩展前必须完成许可登记。
 2. 事件聚类为词面规则，跨语言/改写会漏；需要评测集后再考虑模型辅助。
 3. Nasdaq 公开接口无 SLA，可能限流或改结构；适配器已做多级兜底（Yahoo/Stooq）。
 4. 无桌面壳与更新机制，不适合直接分发给非技术用户。

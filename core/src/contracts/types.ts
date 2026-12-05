@@ -59,6 +59,9 @@ export type ArticleListItem = {
   publishedAt: string | null;
   read: boolean;
   starred: boolean;
+  saved: boolean;
+  topic: string | null;
+  readingMinutes: number | null;
   eventId: string | null;
 };
 
@@ -146,6 +149,7 @@ export type SourceHealth = {
   sourceId: string;
   name: string;
   kind: string;
+  tier: number;
   provider: string;
   licenseNote: string | null;
   enabled: boolean;
@@ -160,6 +164,13 @@ export type SystemStatus = {
   counts: Record<string, number>;
   sources: SourceHealth[];
   lastSync: { jobId: string; kind: string; startedAt: string; finishedAt: string | null; status: string; items: number } | null;
+  scheduler: {
+    enabled: boolean;
+    running: boolean;
+    lastTickAt: string | null;
+    lastRun: { kinds: string[]; at: string; ok: boolean; items: number } | null;
+    nextDueAt: string | null;
+  };
 };
 
 export type TodayDigest = {

@@ -17,6 +17,7 @@ export function SettingsPage() {
   const { data, error, loading, reload } = useCommand<SystemStatus>('system.status');
   const [busy, setBusy] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
+  const audit = useCommand<{ items: Array<{ id: number; ts: string; action: string; objectType: string | null; objectId: string | null }> }>('system.audit', { limit: 20 });
 
   const runSync = async (kinds: string[]) => {
     setBusy(kinds.join(','));
@@ -69,7 +70,7 @@ export function SettingsPage() {
               <div style={{ overflowX: 'auto' }}>
                 <table className="data">
                   <thead>
-                    <tr><th>来源</th><th>类型</th><th>许可</th><th>最近抓取</th><th>状态</th></tr>
+                    <tr><th>来源</th><th>类型</th><th>许可</th><th>最近抓取</th><th>状态</th><th>层级</th></tr>
                   </thead>
                   <tbody>
                     {data.sources.map((s) => (
@@ -85,6 +86,7 @@ export function SettingsPage() {
                           {s.lastStatus === 'ok' ? <Badge tone="ok">正常</Badge> : s.lastStatus === 'error' ? <Badge tone="bad">失败</Badge> : <Badge>未运行</Badge>}
                           {s.lastError ? <div className="tiny" style={{ color: 'var(--negative)', maxWidth: 220 }}>{s.lastError}</div> : null}
                         </td>
+                        <td className="tiny muted">{s.kind === 'rss' ? `Tier ${s.tier}` : '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -108,12 +110,42 @@ export function SettingsPage() {
               </Card>
 
               <Card>
+                <CardHead title="自动刷新" meta={data.scheduler?.enabled ? '运行中' : '已停用'} />
+                <div className="card-pad tiny muted stack" style={{ gap: 5 }}>
+                  <span>最后检查：{data.scheduler?.lastTickAt ? timeAgo(data.scheduler.lastTickAt) : '—'}</span>
+                  <span>下次到期：{data.scheduler?.nextDueAt ? timeAgo(data.scheduler.nextDueAt).replace('前', '后') : '—'}</span>
+                  <span>
+                    最近运行：{data.scheduler?.lastRun ? `${data.scheduler.lastRun.kinds.join(', ')} · ${data.scheduler.lastRun.items} 项 · ${data.scheduler.lastRun.ok ? '成功' : '有失败'}` : '尚未运行'}
+                  </span>
+                  <span>仅在应用进程存活时运行（Local + OS Worker），关闭应用即停止。</span>
+                </div>
+              </Card>
+
+              <Card>
                 <CardHead title="运行信息" />
                 <div className="card-pad tiny muted stack" style={{ gap: 5 }}>
                   <span>版本 {data.version} · 本地单机（Local-first）</span>
                   <span>数据库：{data.dbPath}</span>
+                  <span>来源共 {data.sources.length} 个，其中已订阅 {data.sources.filter((s) => s.enabled).length} 个。</span>
                   <span>服务只监听 127.0.0.1；端口由 WEALTHOS_PORT 控制。</span>
                   <span>凭据不写入数据库；AI Key 通过环境变量或系统钥匙串提供。</span>
+                </div>
+              </Card>
+
+              <Card>
+                <CardHead title="操作审计" meta="最近 20 条" />
+                <div className="card-pad" style={{ maxHeight: 200, overflow: 'auto' }}>
+                  {audit.data?.items.length ? (
+                    audit.data.items.map((row) => (
+                      <div key={row.id} className="row" style={{ gap: 8, padding: '3px 0' }}>
+                        <span className="tiny faint mono" style={{ width: 92 }}>{row.ts.slice(5, 16).replace('T', ' ')}</span>
+                        <span className="small">{row.action}</span>
+                        <span className="tiny faint">{row.objectType ?? ''} {row.objectId ?? ''}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <span className="tiny faint">还没有用户操作记录。保存笔记、创建提醒或导出 Vault 后会出现在这里。</span>
+                  )}
                 </div>
               </Card>
 

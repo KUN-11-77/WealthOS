@@ -10,8 +10,9 @@ import { parseFeed } from './providers/rss.ts';
 import { fetchFilings, fetchCoreFacts } from './providers/sec.ts';
 import { fetchNasdaqQuote, fetchNasdaqHistory, fetchYahooChart, fetchStooqDaily, type MarketBar, type MarketQuote } from './providers/market.ts';
 import { fetchFredSeries } from './providers/fred.ts';
-import { canonicalizeUrl, classifyEvent, clusterArticles, contentHash, isMaterial } from '../domain/cluster.ts';
+import { canonicalizeUrl, classifyEvent, classifyTopic, clusterArticles, contentHash, isMaterial, jaccard, titleTokens } from '../domain/cluster.ts';
 import { matchEntities } from '../domain/entity.ts';
+import { evaluateAlerts } from './alerts.ts';
 
 export type SyncKind = 'news' | 'filings' | 'facts' | 'quotes' | 'macro';
 
@@ -57,11 +58,31 @@ export function insertArticle(
     .get(canonical, hash) as { article_id: string } | undefined;
   if (existing) return { inserted: false, articleId: existing.article_id };
 
+  // Syndicated copies (same story, rewrapped URL on another source) are the most common
+  // duplicate shape in RSS. Compare title tokens against the last 7 days before inserting.
+  const tokens = titleTokens(input.title);
+  const recent = db
+    .prepare(
+      `SELECT article_id, title, source_id FROM articles
+       WHERE published_at >= datetime('now','-7 days') LIMIT 500`,
+    )
+    .all() as Array<{ article_id: string; title: string; source_id: string }>;
+  for (const row of recent) {
+    if (row.source_id === input.sourceId) continue;
+    if (jaccard(tokens, titleTokens(row.title)) >= 0.85) {
+      return { inserted: false, articleId: row.article_id };
+    }
+  }
+
   const articleId = newId('ar');
   db.prepare(
-    `INSERT INTO articles (article_id, source_id, url, canonical_url, content_hash, title, summary, author, published_at, license_status, body_status)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-  ).run(articleId, input.sourceId, input.url, canonical, hash, input.title, input.summary, input.author ?? null, input.publishedAt, 'link-only', 'pointer');
+    `INSERT INTO articles (article_id, source_id, url, canonical_url, content_hash, title, summary, author, published_at, license_status, body_status, topic, reading_minutes)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+  ).run(
+    articleId, input.sourceId, input.url, canonical, hash, input.title, input.summary, input.author ?? null,
+    input.publishedAt, 'link-only', 'pointer', classifyTopic(input.title),
+    Math.max(1, Math.round((input.summary?.length ?? 0) / 220) + 1),
+  );
 
   const ftsRow = db.prepare('SELECT rowid FROM articles WHERE article_id = ?').get(articleId) as { rowid: number } | undefined;
   if (ftsRow) {
@@ -135,7 +156,7 @@ export function rebuildEvents(db: Db): number {
     const exists = db.prepare('SELECT 1 FROM events WHERE event_id = ?').get(eventId);
     db.prepare(
       `INSERT INTO events (event_id, type, title, occurred_at, importance, summary) VALUES (?,?,?,?,?,?)
-       ON CONFLICT(event_id) DO UPDATE SET importance = excluded.importance, summary = excluded.summary`,
+       ON CONFLICT(event_id) DO UPDATE SET type = excluded.type, importance = excluded.importance, summary = excluded.summary`,
     ).run(eventId, type, cluster.title, cluster.occurredAt, importance, `${cluster.articleIds.length} reports clustered`);
     for (const articleId of cluster.articleIds) {
       db.prepare('INSERT OR IGNORE INTO event_articles (event_id, article_id) VALUES (?,?)').run(eventId, articleId);
@@ -150,6 +171,8 @@ export function rebuildEvents(db: Db): number {
     }
     if (!exists) created += 1;
   }
+  // Events whose articles were re-clustered away (title/type changed) would otherwise linger.
+  db.prepare('DELETE FROM events WHERE event_id NOT IN (SELECT DISTINCT event_id FROM event_articles)').run();
   return created;
 }
 
@@ -247,10 +270,9 @@ export async function syncQuotes(db: Db, symbols?: string[]): Promise<SyncResult
   const jobId = startJob(db, 'quotes', 'p-nasdaq');
   const list = symbols?.length
     ? symbols
-    : ((db.prepare(
-        `SELECT i.symbol FROM instruments i JOIN watchlist_items w ON w.instrument_id = i.instrument_id
-         JOIN watchlists l ON l.watchlist_id = w.watchlist_id WHERE l.watchlist_id = 'wl-main' ORDER BY w.position`,
-      ).all() as Array<{ symbol: string }>).map((r) => r.symbol));
+    : (db.prepare('SELECT symbol FROM instruments WHERE active = 1 ORDER BY symbol').all() as Array<{ symbol: string }>).map(
+        (r) => r.symbol,
+      );
   let items = 0;
   const failures: string[] = [];
   for (const symbol of list) {
@@ -272,6 +294,8 @@ export async function syncQuotes(db: Db, symbols?: string[]): Promise<SyncResult
     if (!saved) failures.push(`${symbol}: no quote source responded`);
     else items += 1;
   }
+  const alerts = evaluateAlerts(db);
+  if (alerts.triggered) log('info', 'alerts.triggered', { count: alerts.triggered });
   touchSource(db, 's-nasdaq', failures.length === list.length ? 'error' : 'ok', failures[0]);
   finishJob(db, jobId, failures.length === list.length && list.length > 0 ? 'error' : 'ok', items, failures[0]);
   return { kind: 'quotes', ok: failures.length < list.length || list.length === 0, items, error: failures[0] };

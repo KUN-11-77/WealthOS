@@ -1,9 +1,50 @@
 import type { Db } from '../infrastructure/db.ts';
 import { runSync, type SyncKind } from '../infrastructure/sync.ts';
-import { getBars, getMacro, getQuote, getSystemStatus, getWatchlist, searchAll } from '../services/market.ts';
-import { buildToday, getArticle, getEvent, listArticles, listEvents, setArticleState } from '../services/news.ts';
-import { addEvidence, createProject, getDossier, getProject, listProjects, renderMemo, saveThesis } from '../services/research.ts';
+import {
+  addToWatchlist,
+  getBars,
+  getMacro,
+  getQuote,
+  getSystemStatus,
+  createAlert,
+  deleteAlert,
+  getOverview,
+  getScreener,
+  getWatchlist,
+  listAlerts,
+  listInstruments,
+  removeFromWatchlist,
+  searchAll,
+} from '../services/market.ts';
+import {
+  addHighlight,
+  buildToday,
+  explore,
+  getArticle,
+  getEvent,
+  library,
+  listArticles,
+  listEvents,
+  listHighlights,
+  setArticleSaved,
+  setArticleState,
+  setSourceEnabled,
+} from '../services/news.ts';
+import {
+  addEvidence,
+  computeDcf,
+  createProject,
+  getDossier,
+  getProject,
+  getStatements,
+  getValuationDefaults,
+  listProjects,
+  redTeam,
+  renderMemo,
+  saveThesis,
+} from '../services/research.ts';
 import { exportVault, getNote, listNotes, saveNote } from '../services/knowledge.ts';
+import { audit, listAudit } from '../infrastructure/audit.ts';
 
 export class CommandFailure extends Error {
   code: string;
@@ -43,6 +84,8 @@ export const handlers: Record<string, Handler> = {
       hours: typeof payload.hours === 'number' ? payload.hours : undefined,
       unreadOnly: payload.unreadOnly === true,
       starredOnly: payload.starredOnly === true,
+      savedOnly: payload.savedOnly === true,
+      topic: typeof payload.topic === 'string' ? payload.topic : undefined,
       limit: typeof payload.limit === 'number' ? payload.limit : undefined,
       offset: typeof payload.offset === 'number' ? payload.offset : undefined,
     }),
@@ -54,13 +97,46 @@ export const handlers: Record<string, Handler> = {
   },
 
   'news.setState': (db, payload) => {
-    const ok = setArticleState(db, need(payload, 'articleId'), {
+    const articleId = need(payload, 'articleId');
+    const ok = setArticleState(db, articleId, {
       read: typeof payload.read === 'boolean' ? payload.read : undefined,
       starred: typeof payload.starred === 'boolean' ? payload.starred : undefined,
     });
     if (!ok) throw new CommandFailure('NOT_FOUND', 'Article not found');
+    audit(db, 'news.setState', 'article', articleId, { read: payload.read, starred: payload.starred });
     return { updated: true };
   },
+
+  'news.explore': (db) => explore(db),
+
+  'news.setSource': (db, payload) => {
+    const sourceId = need(payload, 'sourceId');
+    const enabled = payload.enabled !== false;
+    if (!setSourceEnabled(db, sourceId, enabled)) throw new CommandFailure('NOT_FOUND', 'Source not found');
+    audit(db, 'news.setSource', 'source', sourceId, { enabled });
+    return { sourceId, enabled };
+  },
+
+  'news.save': (db, payload) => {
+    const articleId = need(payload, 'articleId');
+    const saved = payload.saved !== false;
+    if (!setArticleSaved(db, articleId, saved)) throw new CommandFailure('NOT_FOUND', 'Article not found');
+    audit(db, 'news.save', 'article', articleId, { saved });
+    return { articleId, saved };
+  },
+
+  'news.highlights': (db, payload) => ({ items: listHighlights(db, need(payload, 'articleId')) }),
+
+  'news.addHighlight': (db, payload) => {
+    const articleId = need(payload, 'articleId');
+    const article = getArticle(db, articleId);
+    if (!article) throw new CommandFailure('NOT_FOUND', 'Article not found');
+    const highlight = addHighlight(db, articleId, need(payload, 'quote'), typeof payload.comment === 'string' ? payload.comment : undefined);
+    audit(db, 'news.addHighlight', 'highlight', highlight.highlightId, { articleId });
+    return highlight;
+  },
+
+  'news.library': (db) => library(db),
 
   'news.events': (db, payload) => ({ items: listEvents(db, typeof payload.hours === 'number' ? payload.hours : 168) }),
 
@@ -85,6 +161,53 @@ export const handlers: Record<string, Handler> = {
 
   'markets.macro': (db) => ({ items: getMacro(db) }),
 
+  'markets.instruments': (db) => ({ items: listInstruments(db) }),
+
+  'markets.overview': (db) => getOverview(db),
+
+  'markets.screener': (db) => ({ items: getScreener(db) }),
+
+  'markets.alerts': (db) => ({ items: listAlerts(db) }),
+
+  'markets.createAlert': (db, payload) => {
+    const direction = String(payload.direction ?? 'above');
+    if (!['above', 'below'].includes(direction)) throw new CommandFailure('VALIDATION', 'direction must be above|below');
+    const threshold = Number(payload.threshold);
+    if (!Number.isFinite(threshold) || threshold <= 0) throw new CommandFailure('VALIDATION', 'threshold must be a positive number');
+    const result = createAlert(db, {
+      symbol: need(payload, 'symbol'),
+      direction: direction as 'above' | 'below',
+      threshold,
+      note: typeof payload.note === 'string' ? payload.note : undefined,
+    });
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Unknown instrument');
+    audit(db, 'markets.createAlert', 'alert', result.alertId, { symbol: payload.symbol, direction, threshold });
+    return result;
+  },
+
+  'markets.deleteAlert': (db, payload) => {
+    const alertId = need(payload, 'alertId');
+    if (!deleteAlert(db, alertId)) throw new CommandFailure('NOT_FOUND', 'Alert not found');
+    audit(db, 'markets.deleteAlert', 'alert', alertId);
+    return { alertId, deleted: true };
+  },
+
+  'markets.addInstrument': (db, payload) => {
+    const symbol = need(payload, 'symbol').toUpperCase();
+    const result = addToWatchlist(db, symbol);
+    if (!result) throw new CommandFailure('NOT_FOUND', `Unknown instrument: ${symbol}`);
+    audit(db, 'markets.addInstrument', 'instrument', symbol);
+    return result;
+  },
+
+  'markets.removeInstrument': (db, payload) => {
+    const symbol = need(payload, 'symbol').toUpperCase();
+    const result = removeFromWatchlist(db, symbol);
+    if (!result) throw new CommandFailure('NOT_FOUND', `Unknown instrument: ${symbol}`);
+    audit(db, 'markets.removeInstrument', 'instrument', symbol);
+    return result;
+  },
+
   'research.dossier': (db, payload) => {
     const dossier = getDossier(db, need(payload, 'symbol'));
     if (!dossier) throw new CommandFailure('NOT_FOUND', 'Company not found');
@@ -101,11 +224,13 @@ export const handlers: Record<string, Handler> = {
 
   'research.createProject': (db, payload) => {
     const title = need(payload, 'title');
-    return createProject(db, {
+    const result = createProject(db, {
       title,
       symbol: typeof payload.symbol === 'string' ? payload.symbol : undefined,
       question: typeof payload.question === 'string' ? payload.question : undefined,
     });
+    audit(db, 'research.createProject', 'project', result.projectId, { title });
+    return result;
   },
 
   'research.saveThesis': (db, payload) => {
@@ -121,6 +246,7 @@ export const handlers: Record<string, Handler> = {
       invalidation: typeof payload.invalidation === 'string' ? payload.invalidation : undefined,
     });
     if (!result) throw new CommandFailure('NOT_FOUND', 'Project not found');
+    audit(db, 'research.saveThesis', 'thesis', result.thesisId, { projectId: payload.projectId, version: result.version });
     return result;
   },
 
@@ -133,6 +259,40 @@ export const handlers: Record<string, Handler> = {
       snippet: typeof payload.snippet === 'string' ? payload.snippet : undefined,
       stance: (payload.stance as 'support' | 'counter' | 'context' | undefined) ?? 'support',
     });
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Project not found');
+    audit(db, 'research.addEvidence', 'evidence', result.evidenceId, { projectId: payload.projectId, stance: payload.stance });
+    return result;
+  },
+
+  'research.statements': (db, payload) => {
+    const periodType = payload.periodType === 'Q' ? 'Q' : 'FY';
+    const result = getStatements(db, need(payload, 'symbol'), periodType, typeof payload.periods === 'number' ? payload.periods : 5);
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Company not found');
+    return result;
+  },
+
+  'research.valuation': (db, payload) => {
+    const defaults = getValuationDefaults(db, need(payload, 'symbol'));
+    if (!defaults) throw new CommandFailure('NOT_FOUND', 'Company not found');
+    const num = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
+    if (defaults.baseFcf === null || !defaults.shares) {
+      return { defaults, result: null, blocked: defaults.gaps };
+    }
+    const result = computeDcf({
+      baseFcf: num(payload.baseFcf, defaults.baseFcf),
+      growth: num(payload.growth, 0.08),
+      years: Math.min(Math.max(num(payload.years, 5), 1), 15),
+      discount: num(payload.discount, 0.09),
+      terminalGrowth: num(payload.terminalGrowth, 0.025),
+      cash: num(payload.cash, defaults.cash),
+      debt: num(payload.debt, defaults.debt),
+      shares: num(payload.shares, defaults.shares),
+    });
+    return { defaults, result, blocked: [] };
+  },
+
+  'research.redTeam': (db, payload) => {
+    const result = redTeam(db, need(payload, 'projectId'));
     if (!result) throw new CommandFailure('NOT_FOUND', 'Project not found');
     return result;
   },
@@ -159,10 +319,15 @@ export const handlers: Record<string, Handler> = {
       projectId: typeof payload.projectId === 'string' ? payload.projectId : undefined,
     });
     if (!result) throw new CommandFailure('NOT_FOUND', 'Note not found');
+    audit(db, 'knowledge.saveNote', 'note', result.noteId, { new: !payload.noteId });
     return result;
   },
 
   'knowledge.export': (db, payload) => exportVault(db, { targetDir: typeof payload.targetDir === 'string' ? payload.targetDir : undefined }),
 
   'search.query': (db, payload) => searchAll(db, need(payload, 'q')),
+
+  'system.audit': (db, payload) => ({
+    items: listAudit(db, typeof payload.limit === 'number' ? Math.min(payload.limit, 200) : 50),
+  }),
 };

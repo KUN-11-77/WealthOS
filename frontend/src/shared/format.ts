@@ -75,3 +75,10 @@ export function fmtQuoteTime(asOf: string | null | undefined): string {
   if (Number.isNaN(ts)) return '—';
   return new Date(ts).toLocaleString('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false });
 }
+
+/** Date-only quotes read as "12月4日收盘"; timestamped quotes read as relative age. */
+export function quoteAge(asOf: string | null | undefined): string {
+  if (!asOf) return '—';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return fmtQuoteTime(asOf);
+  return timeAgo(asOf);
+}
