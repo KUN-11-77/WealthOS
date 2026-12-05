@@ -26,7 +26,7 @@ test('migrations: apply once, seed reference data, stay idempotent', () => {
     const providers = db.prepare('SELECT COUNT(*) AS n FROM providers').get() as { n: number };
     assert.equal(providers.n, 6);
     const sources = db.prepare('SELECT COUNT(*) AS n FROM sources').get() as { n: number };
-    assert.equal(sources.n, 18);
+    assert.equal(sources.n, 25);
   } finally {
     cleanup();
   }
@@ -169,7 +169,7 @@ test('system status reports counts and source health', () => {
   try {
     const status = getSystemStatus(db);
     assert.equal(status.version, '1.0.0');
-    assert.equal(status.sources.length, 18);
+    assert.equal(status.sources.length, 25);
     assert.ok(status.counts.articles === 0);
   } finally {
     cleanup();

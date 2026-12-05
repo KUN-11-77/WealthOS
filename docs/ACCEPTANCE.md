@@ -8,7 +8,7 @@
 
 | 蓝图要求 | 状态 | 证据 / 说明 |
 | --- | --- | --- |
-| 可安装桌面壳（mac/Win 构建可启动） | 部分 | Tauri 2 壳已构建并启动（原生窗口加载 127.0.0.1:8765）；未生成 `.app`/`.dmg`，Windows 未验证（ADR-001） |
+| 可安装桌面壳（mac/Win 构建可启动） | 部分 | macOS：`scripts/bundle-macos.sh` 产出 `dist/WealthOS.app`（ad-hoc 签名，可启动，4.2 MB）；未公证、无 DMG、无自动更新；Windows 未验证（ADR-001） |
 | SQLite Schema、迁移、日志、凭据存储 | 已实现 | `migrations/001..003`，`migrate()` 幂等测试；日志正则脱敏 `infrastructure/log.ts`；凭据不入库（ADR-003） |
 | Provider Registry 与统一数据合同 | 已实现 | `providers/sources` 表 + `seedReferenceData`；`contracts/types.ts` 前后端共用 |
 | Entity Engine：Company / Instrument 身份映射 | 已实现 | `domain/entity.ts`，内部 ID + CIK/ticker 映射；测试 `entity: company tokens…` |
@@ -31,7 +31,7 @@
 | Event View：多来源对照与独立性 | 已实现 | `news.event` 返回 `sourceCount` 与 `independentReports`（标题相似度识别转载） |
 | Library：稍后读 / 历史 / 高亮 | 已实现 | `news.save` / `news.library` / `news.addHighlight`；测试 `library: saved, read history…` |
 | Reader：许可、作者、阅读时长、高亮、笔记 | 已实现 | 阅读面板显示许可与摘要；选中文本高亮；「记笔记」写入 note 并回链原文 |
-| 来源数量 20+ | 部分 | 当前 18 个来源（13 个新闻 feed）；新增需登记许可（ADR-003） |
+| 来源数量 20+ | 已实现 | 25 个来源、20 个新闻 feed（含同机构主题 feed）；新增需登记许可（ADR-003） |
 | 断网恢复 / 连续运行 | 部分 | 单源失败不影响其他源；`scripts/soak.mjs` 45s/177 次请求 0 失败、p95 4.3ms；尚无 24h 守护测试 |
 
 ## 3. Markets（Phase 3 核心）
@@ -84,7 +84,7 @@
 
 ## 7. 已知风险与下一步
 
-1. 新闻源 18 个（13 个 feed），仍低于 Phase 2 的 20 个目标；扩展前必须完成许可登记。
+1. 新闻源已达 20 个 feed（含同机构主题 feed），但独立机构约 12 家；继续扩展前必须完成许可登记，并注意同源主题 feed 会带来重复。
 2. 事件聚类为词面规则，跨语言/改写会漏；需要评测集后再考虑模型辅助。
 3. Nasdaq 公开接口无 SLA，可能限流或改结构；适配器已做多级兜底（Yahoo/Stooq）。
 4. 无桌面壳与更新机制，不适合直接分发给非技术用户。

@@ -32,8 +32,9 @@ mapping process and mapped file (non-platform) have different Team IDs
 | Rust 1.100.1 + Tauri 2.13 构建 | 通过（`cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml`） |
 | 原生窗口加载本地工作台 | 通过（进程稳定运行，无错误输出） |
 | 核心服务自动拉起 | 实现（`WEALTHOS_HOME` / `WEALTHOS_NODE` 可覆盖） |
-| `.app` / `.dmg` / `.msi` 打包 | 未完成 |
-| 代码签名、公证、自动更新 | 未完成 |
+| `.app` 打包 | 完成（`scripts/bundle-macos.sh`，ad-hoc 签名，约 4.2 MB） |
+| `.dmg` / `.msi` 打包 | 未完成 |
+| 公证（notarization）与自动更新 | 未完成（当前为 ad-hoc 签名，仅本机可运行） |
 | Windows 构建 | 未验证 |
 
 ## 后果

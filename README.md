@@ -11,7 +11,7 @@
 | 模块 | 能力 | 数据来源 |
 | --- | --- | --- |
 | 今日 | 事件排序后的编辑精选、关注列表快照、数据状态说明 | 由 News / Markets 派生 |
-| 资讯 | 信息流（缩略图/搜索/时间窗/未读/稍后读/主题）、发现（来源 Tier 与订阅）、事件对照（独立报道计数）、文库（稍后读/历史/高亮）、Reader（高亮与笔记） | 18 个来源（13 个新闻 feed：SEC/Fed/ECB/BIS/CNBC/MarketWatch/WSJ/EIA/EU Commission 等）；211 篇文章；报价 17 条、日线 2,340 根 |
+| 资讯 | 信息流（缩略图/搜索/时间窗/未读/稍后读/主题）、发现（来源 Tier 与订阅）、事件对照（独立报道计数）、文库（稍后读/历史/高亮）、Reader（高亮与笔记） | 25 个来源（20 个新闻 feed：SEC/Fed/ECB/BIS/CNBC/MarketWatch/WSJ/EIA/EU Commission 等）；365 篇文章；报价 17 条、日线 2,340 根 |
 | 市场 | 总览（指数/广度/利率/VIX/美元/原油）、关注列表、蜡烛/折线+成交量、筛选器、热力图、价格提醒、11 条宏观序列 | Nasdaq（延迟）、FRED |
 | 研究 | 公司档案、五期三表与比率、DCF 估值（可复算 + 敏感性）、SEC 申报、Thesis / 证据 / Red Team / Memo | SEC EDGAR |
 | 知识 | Markdown 笔记、标签、`[[wiki]]` 反向链接、研究备忘录、带 frontmatter 的 Vault 单向导出（新目录，不覆盖） | 本地 |
@@ -39,8 +39,8 @@ node core/src/cli/sync.ts news quotes  # 指定种类
 桌面壳（可选，需要 Rust 工具链与 Xcode CLT）：
 
 ```bash
-cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml
-WEALTHOS_HOME="$PWD" apps/desktop/src-tauri/target/debug/wealthos-desktop
+scripts/bundle-macos.sh                 # 产出 dist/WealthOS.app（ad-hoc 签名）
+open dist/WealthOS.app
 ```
 
 壳只负责拉起核心服务并打开原生窗口；尚未打包 `.app`/`.msi`（见 ADR-001）。
