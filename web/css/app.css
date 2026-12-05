@@ -169,6 +169,7 @@
 :root[data-theme="dark"] .quote-card .quote-nav button:hover { background: rgba(255, 255, 255, 0.07); }
 .quote-card .quote-nav button.btn { width: auto; padding: 3px 8px; border: 1px solid var(--border); font-size: 10.5px; }
 .quote-card .quote-nav svg { width: 12px; height: 12px; }
+.quote-count { font-size: 10px; color: var(--text-tertiary); padding: 0 5px; letter-spacing: 0.04em; }
 .quote-card .quote-note { font-size: 10.5px; color: var(--text-tertiary); line-height: 1.5; max-width: 34ch; }
 
 .tape { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 0; background: transparent; border-radius: 0; align-content: start; }
@@ -306,6 +307,17 @@ table.data .sub { display: block; font-size: 10px; color: var(--text-tertiary); 
 .matrix-item .check i { width: 4px; height: 4px; border-radius: 50%; background: var(--border-strong); }
 .matrix-item .check.ok i { background: var(--positive); }
 .matrix-item .check.bad i { background: var(--negative); }
+
+/* Quote library ---------------------------------------------------------- */
+.quote-filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.quote-filters .search-field { max-width: 320px; min-width: 200px; }
+.quote-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; padding: 16px 0; border-bottom: 1px solid var(--border); text-align: left; width: 100%; background: transparent; border-left: 0; border-right: 0; border-top: 0; }
+.quote-item:hover .qt { color: var(--accent-strong); }
+.quote-item .qt { font-family: var(--font-serif); font-size: 15px; line-height: 1.6; transition: color var(--speed); text-wrap: pretty; }
+.quote-item .qm { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline; font-size: 10.5px; color: var(--text-tertiary); flex-wrap: wrap; }
+.quote-item .qm b { color: var(--text-secondary); font-weight: 550; }
+.quote-item .side { font-size: 10px; color: var(--text-tertiary); text-align: right; white-space: nowrap; }
+.quote-item .tagline { display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* Applications ----------------------------------------------------------- */
 .app-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; }

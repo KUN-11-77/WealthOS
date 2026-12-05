@@ -25,7 +25,11 @@ let rendered = 0;
 
 const ctx = {
   state,
-  navigate(path) { location.hash = `#/${path}`; },
+  navigate(path) {
+    const next = `#/${path}`;
+    if (location.hash === next) renderRoute();
+    else location.hash = next;
+  },
   setTheme(mode) {
     state.theme = mode;
     localStorage.setItem('wealthos.theme', mode);
@@ -89,6 +93,8 @@ const COMMANDS = [
   {id: 'go-markets', label: '前往 市场', hint: '页面', icon: '▥', run: () => ctx.navigate('markets')},
   {id: 'go-library', label: '前往 文库', hint: '页面', icon: '▤', run: () => ctx.navigate('library/reports')},
   {id: 'go-apps', label: '前往 应用', hint: '页面', icon: '▦', run: () => ctx.navigate('apps')},
+  {id: 'quote-library', label: '浏览引言库', hint: '阅读', icon: '❝', run: () => ctx.navigate('library/quotes')},
+  {id: 'quote-random', label: '随机一条引言', hint: '指令', icon: '❝', run: async () => { const quotes = await api.get('/api/curated/quotes'); state.quoteIndex = Math.floor(Math.random() * quotes.length); state.quoteLang = 'zh'; ctx.navigate('today'); }},
   {id: 'gen-briefing', label: '生成今日研究简报', hint: '指令', icon: '✦', run: async () => { toast('正在生成简报…'); const r = await api.post('/api/reports/generate', {kind: 'daily'}); toast(r.ai_status === 'ok' ? '简报已生成' : `规则简报：${r.reason}`); openReport(r.id); }},
   {id: 'sync-all', label: '同步新闻、行情与宏观', hint: '指令', icon: '↻', run: async () => { toast('同步中…'); const r = await api.post('/api/collect', {scope: 'all'}); toast(`新闻 ${r.news?.inserted ?? 0} 条 · 报价 ${r.quotes?.items?.length ?? 0} 个`); renderRoute(); }},
   {id: 'sec', label: '打开 SEC EDGAR', hint: '工具', icon: 'SEC', run: () => window.open('https://www.sec.gov/edgar/search/', '_blank', 'noopener')},

@@ -20,6 +20,8 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.7 6.8-6.8 2.7 2.7-6.8z"/>',
+  shuffle: '<path d="M4 7h3l10 10h3"/><path d="M17 7h3v3"/><path d="M4 17h3L17 7h3"/>',
+  quote: '<path d="M9 7H5v6h4v4H5"/><path d="M19 7h-4v6h4v4h-4"/>',
 };
 
 export function icon(name, cls = '') {
@@ -73,6 +75,13 @@ export function relative(iso) {
 
 export function longDate(date = new Date()) {
   return new Intl.DateTimeFormat('zh-CN', {year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', timeZone: 'Asia/Shanghai'}).format(date);
+}
+
+export function sourceLine(item) {
+  const source = item.source || '';
+  const year = item.year ? String(item.year) : '';
+  if (!year || source.includes(year)) return source;
+  return `${source}, ${year}`;
 }
 
 export function domain(url) {

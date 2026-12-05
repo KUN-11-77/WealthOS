@@ -1,4 +1,4 @@
-import {esc, icon, price, pct, deltaClass, shortTime, relative, longDate, openSheet, markdown, toast} from '../dom.js';
+import {esc, icon, price, pct, deltaClass, shortTime, relative, longDate, openSheet, markdown, toast, sourceLine} from '../dom.js';
 import {api} from '../api.js';
 
 export const title = '今日';
@@ -65,13 +65,15 @@ function renderBody(body, data, ctx) {
         <div class="quote-label">每日引言</div>
         ${current ? `
           <blockquote class="${lang === 'zh' ? 'zh' : ''}">${esc(lang === 'zh' ? current.text_zh : current.text_en)}</blockquote>
-          <div class="attrib"><b>${esc(current.author)}</b><span class="sep">/</span><span>${esc(current.source)}${current.year ? `, ${current.year}` : ''}</span></div>
+          <div class="attrib"><b>${esc(current.author)}</b><span class="sep">/</span><span>${esc(sourceLine(current))}</span>${current.verified === false ? '<span class="badge">出处待核</span>' : ''}</div>
           <div class="quote-foot">
             <div class="quote-note">${esc(current.note || '')}</div>
             <div class="quote-nav">
               <button class="btn small" id="quoteLang">${lang === 'zh' ? 'EN' : '中文'}</button>
               <button id="quotePrev" aria-label="上一则">${icon('arrowLeft')}</button>
+              <span class="quote-count num">${Math.max(0, idx) + 1} / ${quotesCache.length}</span>
               <button id="quoteNext" aria-label="下一则">${icon('arrowRight')}</button>
+              <button id="quoteRandom" aria-label="随机一条" title="随机一条">${icon('shuffle')}</button>
             </div>
           </div>
         ` : `<div class="empty"><strong>暂无引言</strong>content/quotes.json 尚未就绪</div>`}
@@ -144,4 +146,5 @@ function renderBody(body, data, ctx) {
   body.querySelector('#quoteLang')?.addEventListener('click', () => { ctx.state.quoteLang = lang === 'zh' ? 'en' : 'zh'; renderBody(body, data, ctx); });
   body.querySelector('#quotePrev')?.addEventListener('click', () => { ctx.state.quoteIndex = (Math.max(0, idx) - 1 + quotesCache.length) % quotesCache.length; renderBody(body, data, ctx); });
   body.querySelector('#quoteNext')?.addEventListener('click', () => { ctx.state.quoteIndex = (Math.max(0, idx) + 1) % quotesCache.length; renderBody(body, data, ctx); });
+  body.querySelector('#quoteRandom')?.addEventListener('click', () => { ctx.state.quoteIndex = Math.floor(Math.random() * quotesCache.length); renderBody(body, data, ctx); });
 }
