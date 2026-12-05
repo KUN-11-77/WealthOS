@@ -6,6 +6,8 @@ import { startScheduler } from './infrastructure/scheduler.ts';
 import { ensureAnalysisCadence, ensureDailyBriefings } from './services/briefing.ts';
 import { ensureLessonCadence } from './services/lesson.ts';
 import { ensureEditions } from './services/edition.ts';
+import { claimNext, finishJob } from './services/jobs.ts';
+import { generateAnalysis } from './services/briefing.ts';
 
 const port = Number(process.env.WEALTHOS_PORT ?? 8787);
 const host = '127.0.0.1';
@@ -31,6 +33,27 @@ server.listen(port, host, () => {
     setTimeout(tick, 60_000).unref();
     setInterval(tick, 15 * 60_000).unref();
   }
+  let jobBusy = false;
+  setInterval(async () => {
+    if (jobBusy) return;
+    const job = claimNext(db);
+    if (!job) return;
+    jobBusy = true;
+    try {
+      if (job.kind === 'analysis') {
+        const p = job.payload as { ref: string; kind?: string; title?: string };
+        const result = await generateAnalysis(db, { kind: (p.kind ?? 'mover') as 'mover' | 'event' | 'sector' | 'macro', ref: p.ref, title: p.title ?? p.ref });
+        finishJob(db, job.jobId, result.status === 'ok' ? 'ok' : 'error', result, result.status === 'ok' ? undefined : result.message);
+      } else {
+        finishJob(db, job.jobId, 'error', null, `unknown job kind ${job.kind}`);
+      }
+    } catch (error) {
+      finishJob(db, job.jobId, 'error', null, (error as Error).message);
+    } finally {
+      jobBusy = false;
+    }
+  }, 5_000).unref();
+
   if (!process.argv.includes('--no-editions')) {
     const tick = () => ensureEditions(db).catch((error: Error) => log('warn', 'edition.failed', { error: error.message }));
     setInterval(tick, 10 * 60_000).unref();

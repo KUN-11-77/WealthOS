@@ -58,6 +58,7 @@ import { generateEdition, listEditions, type Slot } from '../services/edition.ts
 import { getProgress, listProgress, markProgress } from '../services/progress.ts';
 import { getWeeklyReview } from '../services/weekly.ts';
 import { buildPacket, decidePacket, editorialQueue, savePacket } from '../services/packet.ts';
+import { getJob, listJobs, submitJob } from '../services/jobs.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -173,6 +174,17 @@ export const handlers: Record<string, Handler> = {
     if (!['morning', 'closing', 'weekly'].includes(slot)) throw new CommandFailure('VALIDATION', 'slot must be morning|closing|weekly');
     return generateEdition(db, slot);
   },
+
+  'job.submit': (db, payload) => {
+    const kind = String(payload.kind ?? 'mover');
+    if (!['event', 'mover', 'sector', 'macro'].includes(kind)) throw new CommandFailure('VALIDATION', 'bad kind');
+    const result = submitJob(db, 'analysis', { kind, ref: need(payload, 'ref'), title: String(payload.title ?? payload.ref) });
+    audit(db, 'job.submit', 'job', result.jobId, { kind, ref: payload.ref });
+    return result;
+  },
+
+  'job.get': (db, payload) => getJob(db, need(payload, 'jobId')),
+  'job.list': (db, payload) => ({ items: listJobs(db, typeof payload.limit === 'number' ? payload.limit : 20) }),
 
   'editorial.queue': (db, payload) => ({ items: editorialQueue(db, typeof payload.limit === 'number' ? payload.limit : 10) }),
 
