@@ -39,9 +39,13 @@ jobs:
           test "$ok" = "1"
 
   desktop-shell:
-    runs-on: macos-14
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Tauri Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - name: Cargo check (Tauri shell)
         run: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
