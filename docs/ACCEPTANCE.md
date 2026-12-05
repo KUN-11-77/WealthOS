@@ -32,7 +32,7 @@
 | Library：稍后读 / 历史 / 高亮 | 已实现 | `news.save` / `news.library` / `news.addHighlight`；测试 `library: saved, read history…` |
 | Reader：许可、作者、阅读时长、高亮、笔记 | 已实现 | 阅读面板显示许可与摘要；选中文本高亮；「记笔记」写入 note 并回链原文 |
 | 来源数量 20+ | 部分 | 当前 18 个来源（13 个新闻 feed）；新增需登记许可（ADR-003） |
-| 断网恢复 / 连续运行 | 部分 | 单源失败不影响其他源，状态写入 `sources.last_error`；未做长时间守护测试 |
+| 断网恢复 / 连续运行 | 部分 | 单源失败不影响其他源；`scripts/soak.mjs` 45s/177 次请求 0 失败、p95 4.3ms；尚无 24h 守护测试 |
 
 ## 3. Markets（Phase 3 核心）
 
@@ -73,7 +73,7 @@
 | --- | --- | --- |
 | 仅本机监听 + Host 校验 | 已实现 | `server.ts`（127.0.0.1 + Host 白名单） |
 | 日志脱敏 | 已实现 | `redact()`，测试 `log redaction: tokens never reach the log line` |
-| 自动化测试 | 已实现 | 46 项（含 HTTP 硬化与日志脱敏），`node --test core/tests/*.test.ts`，全部通过，无需网络 |
+| 自动化测试 | 已实现 | 46 项（含 HTTP 硬化、日志脱敏、AI 引用校验），`node --test core/tests/*.test.ts` 全通过；GitHub Actions 两个 job 均 success |
 | 操作审计 | 已实现 | `audit_events` + `system.audit`；笔记、提醒、订阅、高亮、导出均记录 |
 | 定时刷新（OS Worker 语义） | 已实现 | `scheduler.ts` 按来源 `refresh_secs` 到期运行，设置页可见下次到期时间 |
 | 全文检索 | 已实现 | FTS5（文章 + 笔记，触发器同步），命令面板返回片段 |

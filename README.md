@@ -50,6 +50,7 @@ WEALTHOS_HOME="$PWD" apps/desktop/src-tauri/target/debug/wealthos-desktop
 ```bash
 node --test core/tests/*.test.ts   # 46 项测试，不需要网络
 node core/src/cli/migrate.ts       # 仅应用迁移
+node scripts/soak.mjs 60           # 60s 稳定性冒烟（离线、临时库）
 WEALTHOS_PORT=8790 WEALTHOS_DATA_DIR=/tmp/wos node core/src/main.ts
 ```
 
