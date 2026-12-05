@@ -110,7 +110,37 @@ export const handlers: Record<string, Handler> = {
     }
   },
 
-  'kb.books': (db) => ({ items: db.prepare('SELECT book_id,title,license,source_url FROM kb_books ORDER BY title').all() }),
+  'kb.books': (db) => ({ items: db.prepare('SELECT book_id,title,license,source_url,module_id,status FROM kb_books ORDER BY title').all() }),
+
+  'kb.coverage': (db) => {
+    const rows = db.prepare(
+      `SELECT c.concept_id, c.title, c.module_id, c.alias,
+              COUNT(DISTINCT s.book_id) AS books, COUNT(s.passage_id) AS passages
+       FROM curriculum_concepts c LEFT JOIN kb_concept_sources s ON s.concept_id = c.concept_id
+       GROUP BY c.concept_id ORDER BY c.module_id, c.chapter`,
+    ).all() as Array<Record<string, unknown>>;
+    return {
+      items: rows.map((r) => ({
+        conceptId: r.concept_id, title: r.title, moduleId: r.module_id, alias: r.alias,
+        books: Number(r.books), passages: Number(r.passages),
+        thin: Number(r.books) < 2 || Number(r.passages) < 3,
+      })),
+    };
+  },
+
+  'kb.retrieve': (db, payload) => {
+    const conceptId = need(payload, 'conceptId');
+    const limit = typeof payload.limit === 'number' ? Math.min(Math.max(payload.limit, 1), 8) : 3;
+    const rows = db.prepare(
+      `SELECT p.passage_id, p.book_id, p.page_no, p.text, p.hash, b.title AS book,
+              b.module_id
+       FROM kb_concept_sources s
+       JOIN kb_passages p ON p.passage_id = s.passage_id
+       JOIN kb_books b ON b.book_id = s.book_id
+       WHERE s.concept_id = ? ORDER BY s.score DESC, s.page_no LIMIT ?`,
+    ).all(conceptId, limit) as Array<Record<string, unknown>>;
+    return { items: rows };
+  },
 
   'kb.pages': (db, payload) => {
     const q = need(payload, 'q');

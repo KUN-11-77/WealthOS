@@ -114,4 +114,4 @@ citation: lesson → passage (quote, page, hash)
 | D3 | 发布门 + 指标 | 失败稿降级/空档可解释 |
 | UI | 教材库/日报/学习档案 | 最后做 |
 
-当前进度：K0 部分完成（10 本 PDF、7,009 页、FTS）；K1 只有 13 概念与别名；D1–D3 未开始。下一步应先做 K1+K2，再 D1。
+当前进度（2026-12-06）：K0 完成（10 本 PDF、7,009 页、46,574 passages、页级 FTS）；K1 完成（13 概念全部 ≥2 本书/≥3 段，模块映射，无 thin）；K2 完成（kb.coverage / kb.retrieve，模块加权，页码 + passage hash）；D1–D3 未开始。下一步：D1 syllabus + 复习队列。加书流程见 KB-OPERATIONS.md。

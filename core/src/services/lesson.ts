@@ -79,7 +79,16 @@ function notify(title: string, body: string): void {
   execFile('osascript', ['-e', `display notification ${JSON.stringify(body)} with title "WealthOS · 学习" subtitle ${JSON.stringify(title)}`], () => {});
 }
 
-function findPassage(db: Db, q: string): { book: string; page: number; text: string } | null {
+function findPassage(db: Db, q: string, conceptId?: string): { book: string; page: number; text: string } | null {
+  if (conceptId) {
+    const linked = db.prepare(
+      `SELECT b.title AS book, p.page_no AS page, substr(p.text,1,900) AS text
+       FROM kb_concept_sources s JOIN kb_passages p ON p.passage_id = s.passage_id
+       JOIN kb_books b ON b.book_id = p.book_id
+       WHERE s.concept_id = ? ORDER BY s.score DESC, p.page_no LIMIT 1`,
+    ).get(conceptId) as { book: string; page: number; text: string } | undefined;
+    if (linked) return linked;
+  }
   try {
     const row = db.prepare(
       `SELECT b.title AS book, f.page_no AS page, substr(p.text, 1, 900) AS text
@@ -121,7 +130,7 @@ export async function generateLesson(db: Db, input?: { conceptId?: string; caseI
   const gen = defaultGenerator(1800);
   if (!gen) return { status: 'unconfigured', lessonId: null, message: '未配置 DeepSeek API Key' };
 
-  const passage = findPassage(db, pair.concept.alias || pair.concept.title);
+  const passage = findPassage(db, pair.concept.alias || pair.concept.title, pair.concept.concept_id);
   const user = JSON.stringify(
     {
       concept: { title: pair.concept.title, plain: pair.concept.plain, textbook: pair.concept.textbook },

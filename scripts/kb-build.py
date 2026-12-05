@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Build passages + concept links + coverage from indexed pages. Idempotent."""
+import hashlib, json, os, re, sqlite3, time
+from datetime import datetime, timezone
+
+DB = os.path.expanduser('~/Library/Application Support/WealthOS/data/wealthos.sqlite')
+con = sqlite3.connect(DB, timeout=60)
+con.execute('PRAGMA busy_timeout=60000')
+con.execute('PRAGMA journal_mode=WAL')
+
+BOOK_MODULES = {
+    'pdf-principles-financial-accounting': 'm-accounting',
+    'pdf-principles-managerial-accounting': 'm-accounting',
+    'pdf-principles-finance': 'm-finance',
+    'pdf-principles-economics-3e': 'm-macro',
+    'pdf-introductiontobusiness': 'm-strategy',
+    'pdf-principles-management': 'm-strategy',
+    'pdf-business-ethics': 'm-strategy',
+    'pdf-entrepreneurship': 'm-strategy',
+    'pdf-principles-marketing': 'm-marketing',
+    'pdf-introductory-statistics-2e': 'm-ops',
+}
+for book, module in BOOK_MODULES.items():
+    con.execute('UPDATE kb_books SET module_id=? WHERE book_id=?', (module, book))
+con.commit()
+
+def chunks(text, size=480):
+    paras = [p.strip() for p in re.split(r'\n+', text) if p.strip()]
+    out, buf = [], ''
+    for p in paras:
+        if len(buf) + len(p) + 1 <= size:
+            buf = (buf + ' ' + p).strip()
+        else:
+            if buf: out.append(buf)
+            if len(p) > size:
+                for i in range(0, len(p), size): out.append(p[i:i+size])
+                buf = ''
+            else:
+                buf = p
+    if buf: out.append(buf)
+    return out
+
+pages = con.execute('SELECT book_id,page_no,text FROM kb_pages ORDER BY book_id,page_no').fetchall()
+print('pages', len(pages), flush=True)
+made = 0
+for book_id, page_no, text in pages:
+    for i, ch in enumerate(chunks(text)):
+        pid = f'{book_id}:{page_no}:{i}'
+        h = hashlib.sha1(ch.encode('utf-8')).hexdigest()[:16]
+        con.execute('INSERT OR REPLACE INTO kb_passages (passage_id,book_id,page_no,seq,heading,text,char_len,hash) VALUES (?,?,?,?,?,?,?,?)',
+                    (pid, book_id, page_no, i, None, ch, len(ch), h))
+        made += 1
+    if made % 2000 < 4:
+        con.commit(); print('passages', made, flush=True)
+con.commit()
+print('passages total', made, flush=True)
+
+# Concept -> passages via alias FTS, module-filtered to the concept's module first.
+con.execute('DELETE FROM kb_concept_sources')
+concepts = con.execute('SELECT concept_id,module_id,alias,title FROM curriculum_concepts').fetchall()
+linked = 0
+for cid, module, alias, title in concepts:
+    q = alias or title
+    try:
+        rows = con.execute('''SELECT f.book_id,f.page_no,f.text,b.module_id FROM kb_pages_fts f
+                              JOIN kb_books b ON b.book_id=f.book_id
+                              WHERE kb_pages_fts MATCH ? LIMIT 40''', (q,)).fetchall()
+    except Exception:
+        rows = []
+    # prefer same module, then others; cap 3 per book, 12 per concept
+    same = [r for r in rows if r[3] == module]
+    other = [r for r in rows if r[3] != module]
+    picked, per_book = [], {}
+    for book, page, text, _ in same + other:
+        if per_book.get(book, 0) >= 3: continue
+        per_book[book] = per_book.get(book, 0) + 1
+        picked.append((book, page, text))
+        if len(picked) >= 12: break
+    for book, page, text in picked:
+        # find a passage on that page containing the term
+        row = con.execute('SELECT passage_id,text FROM kb_passages WHERE book_id=? AND page_no=? ORDER BY seq LIMIT 20', (book, page)).fetchall()
+        target = next((r for r in row if q.lower() in r[1].lower()), row[0] if row else None)
+        if not target: continue
+        con.execute('INSERT OR REPLACE INTO kb_concept_sources (concept_id,passage_id,book_id,page_no,score) VALUES (?,?,?,?,?)',
+                    (cid, target[0], book, page, 1.0))
+        linked += 1
+con.commit()
+print('concept sources', linked, flush=True)
+print('done', flush=True)
