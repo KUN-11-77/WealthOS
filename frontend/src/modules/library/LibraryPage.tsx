@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useCommand } from '../../shared/api/useCommand.ts';
 import { cmd } from '../../shared/api/client.ts';
 import { timeAgo } from '../../shared/format.ts';
@@ -14,6 +15,14 @@ export function LibraryPage() {
   const lessons = useCommand<{ items: Lesson[] }>('lesson.list');
   const library = useCommand<{ saved: Article[]; read: Article[] }>('news.library');
   const views = useCommand<{ items: View[] }>('knowledge.viewpoints');
+  const jobs = useCommand<{ items: Array<{ jobId: string; kind: string; status: string; result: { title?: string } | null; error: string | null; createdAt: string }> }>('job.list', { limit: 6 });
+  const [symbol, setSymbol] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!jobs.data?.items.some((j) => j.status === 'queued' || j.status === 'running')) return;
+    const t = setInterval(() => jobs.reload(), 5000);
+    return () => clearInterval(t);
+  }, [jobs.data]);
   const queue = useCommand<{ items: Array<{ packetId: string; title: string; verdict: string | null; decision: string | null; qualityScore: number | null; issues: Array<{ severity: string; type: string }>; briefingId: string | null }> }>('editorial.queue', { limit: 8 });
   const weekly = useCommand<{ weekStart: string; weekEnd: string; concepts: Array<{ conceptId: string; title: string; status: string | null; lessonTitle: string | null }>; questions: string[]; stats: { concepts: number; mastered: number; studied: number; lessons: number }; nextWeek: string[] }>('weekly.review');
   const modules = useCommand<{ modules: Array<{ moduleId: string; title: string }> }>('curriculum.tree');
@@ -36,6 +45,37 @@ export function LibraryPage() {
           <span>{lessons.data?.items.length ?? 0} 节课</span>
         </div>
       </header>
+
+      <section className="weekly" style={{ borderTopColor: 'var(--ink)' }}>
+        <div className="weekly-head">
+          <h3 className="front-section">NEW ANALYSIS · 提交新稿</h3>
+          <span className="tiny faint">后台队列，单篇约 10–30 秒</span>
+        </div>
+        <div className="row" style={{ gap: 8, margin: '8px 0' }}>
+          <input className="input" placeholder="代码，如 NVDA / JPM / XOM" value={symbol}
+            onChange={(e) => setSymbol(e.target.value.toUpperCase())} style={{ maxWidth: 220 }} />
+          <button className="btn primary sm" disabled={!symbol.trim()} onClick={async () => {
+            setNote(null);
+            try {
+              await cmd('job.submit', { ref: symbol.trim(), title: `${symbol.trim()} 当日` });
+              setNote(`已提交 ${symbol.trim()}`);
+              setSymbol('');
+              jobs.reload();
+            } catch { setNote('提交失败'); }
+          }}>生成分析</button>
+          {note ? <span className="tiny" style={{ color: 'var(--accent)' }}>{note}</span> : null}
+        </div>
+        {jobs.data?.items.length ? (
+          <div>
+            {jobs.data.items.map((j) => (
+              <div key={j.jobId} className="lib-row">
+                <span>{j.result?.title ?? (j.error ? `失败：${j.error}` : `${j.kind} · ${j.status}`)}</span>
+                <span className="tiny faint">{j.status === 'ok' ? '完成' : j.status === 'running' ? '生成中…' : j.status === 'queued' ? '排队中' : '失败'}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </section>
 
       {queue.data?.items.length ? (
         <section className="weekly" style={{ borderTopColor: 'var(--accent)' }}>
