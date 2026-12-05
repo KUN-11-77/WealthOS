@@ -18,6 +18,8 @@ BOOKS = {
     'moneyandbanking': ('宏观 · Money and Banking', 'CC BY'),
     'kaplanintroeconometrics': ('计量 · Introductory Econometrics', '作者公开'),
     'usingpythonforeconometrics': ('计量 · Using Python for Econometrics', '作者公开'),
+    'strategicmanagement2e': ('战略 · Strategic Management 2e', 'CC BY'),
+    'introductiontofinancialanalysis': ('财报 · Introduction to Financial Analysis', 'CC BY'),
     'principles-financial-accounting': ('会计 · 财务会计（第 1 卷）', 'CC BY 4.0'),
     'principles-managerial-accounting': ('会计 · 管理会计（第 2 卷）', 'CC BY 4.0'),
     'principles-finance': ('金融 · 公司理财', 'CC BY 4.0'),

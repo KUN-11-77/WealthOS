@@ -21,6 +21,8 @@ BOOK_MODULES = {
     'pdf-damodaranvaluationpacket1': 'm-finance',
     'pdf-damodaranvaluationpacket2': 'm-finance',
     'pdf-moneyandbanking': 'm-macro',
+    'pdf-strategicmanagement2e': 'm-strategy',
+    'pdf-introductiontofinancialanalysis': 'm-accounting',
     'pdf-kaplanintroeconometrics': 'm-ops',
     'pdf-usingpythonforeconometrics': 'm-ops',
     'pdf-fama-ch1': 'm-finance', 'pdf-fama-ch2': 'm-finance', 'pdf-fama-ch3': 'm-finance',
