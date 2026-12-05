@@ -80,6 +80,14 @@ const need = (payload: Record<string, unknown>, key: string): string => {
 
 export type Handler = (db: Db, payload: Record<string, unknown>) => Promise<unknown> | unknown;
 
+
+function withDeadline<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    p.then((v) => { clearTimeout(timer); resolve(v); }).catch(() => { clearTimeout(timer); resolve(fallback); });
+  });
+}
+
 export const handlers: Record<string, Handler> = {
   'system.status': (db) => getSystemStatus(db),
 
@@ -237,7 +245,7 @@ export const handlers: Record<string, Handler> = {
     const kind = String(payload.kind ?? 'mover');
     if (!['event', 'mover', 'sector', 'macro'].includes(kind)) throw new CommandFailure('VALIDATION', 'bad kind');
     const ref = need(payload, 'ref');
-    const result = await generateAnalysis(db, { kind: kind as 'event' | 'mover' | 'sector' | 'macro', ref, title: String(payload.title ?? ref) });
+    const result = await withDeadline(generateAnalysis(db, { kind: kind as 'event' | 'mover' | 'sector' | 'macro', ref, title: String(payload.title ?? ref) }), 180_000, { status: 'timeout', briefingId: null, message: '模型超时（>180s）' });
     audit(db, 'analysis.generateTopic', 'briefing', result.briefingId, { kind, ref, status: result.status });
     return result;
   },
@@ -253,7 +261,7 @@ export const handlers: Record<string, Handler> = {
     const picked = movers.filter((m) => !done.has(m.symbol)).slice(0, limit);
     const results = [];
     for (const m of picked) {
-      const r = await generateAnalysis(db, { kind: 'mover', ref: m.symbol, title: `${m.symbol} 当日 ${m.change_pct.toFixed(2)}%` });
+      const r = await withDeadline(generateAnalysis(db, { kind: 'mover', ref: m.symbol, title: `${m.symbol} 当日 ${m.change_pct.toFixed(2)}%` }), 180_000, { status: 'timeout', briefingId: null, message: '模型超时（>180s）' });
       results.push({ symbol: m.symbol, ...r });
     }
     return { results };

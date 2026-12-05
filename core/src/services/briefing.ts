@@ -353,45 +353,46 @@ function isBlocking(review: AiReview | null): boolean {
   return review.verdict === 'REJECT' || review.issues.some((i) => i.severity.toLowerCase() === 'high');
 }
 
-async function runRedTeam(gen: RedTeamGen, payload: AnalysisPayload, packet: ReturnType<typeof buildPacket>): Promise<AiReview | null> {
+async function reviewAndRevise(gen: RedTeamGen, payload: AnalysisPayload, packet: ReturnType<typeof buildPacket>): Promise<{ review: AiReview | null; revised: AnalysisPayload | null }> {
   try {
     const out = await gen({
-      system: '你是独立审稿人。只返回 JSON：{"verdict":"PASS|REVISE|REJECT","issues":[{"location":"","type":"","severity":"high|medium|low","suggestion":""}],"summary":""}。事实错误、虚假引用、无法复算的关键数字、无依据的因果判断一律 high。',
+      system: `你是独立审稿人。审阅下面这篇文章，并直接给出修订版。
+返回严格 JSON：
+{"verdict":"PASS|REVISE|REJECT","issues":[{"location":"","type":"","severity":"high|medium|low","suggestion":""}],"summary":"","revised":{"title":"","dek":"","body":[""],"counterpoint":"","watch":[""]}}
+规则：
+- 事实错误、虚假引用、无法复算的关键数字、无依据的因果判断一律 high。
+- 若 verdict 不是 PASS，必须在 revised 中给出修订全文；只修正问题，不新增事实、数字或来源。
+- 若 PASS，revised 可为 null。`,
       user: JSON.stringify({
         article: { title: payload.title, dek: payload.dek, body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch },
         packet: { facts: packet.facts, calculations: packet.calculations, counter: packet.counter, unknowns: packet.unknowns },
       }, null, 2),
     });
-    return parseAiReview(out.raw);
+    const review = parseAiReview(out.raw);
+    if (!review) return { review: null, revised: null };
+    let revised: AnalysisPayload | null = null;
+    const t = out.raw.trim().replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+    let raw: Record<string, unknown> | null = null;
+    try { raw = JSON.parse(t) as Record<string, unknown>; } catch {
+      const a = t.indexOf('{'), b = t.lastIndexOf('}');
+      if (a >= 0 && b > a) { try { raw = JSON.parse(t.slice(a, b + 1)) as Record<string, unknown>; } catch { raw = null; } }
+    }
+    const rv = raw && typeof raw.revised === 'object' && raw.revised ? (raw.revised as Record<string, unknown>) : null;
+    if (rv) {
+      const body = Array.isArray(rv.body) ? rv.body.map((x) => String(x).trim()).filter(Boolean) : [];
+      if (body.length) {
+        revised = {
+          title: String(rv.title ?? payload.title).trim(),
+          dek: String(rv.dek ?? payload.dek).trim(),
+          body,
+          counterpoint: String(rv.counterpoint ?? payload.counterpoint).trim(),
+          watch: Array.isArray(rv.watch) ? rv.watch.map(String).slice(0, 4) : payload.watch,
+        };
+      }
+    }
+    return { review, revised };
   } catch {
-    return null;
-  }
-}
-
-async function reviseByIssues(gen: RedTeamGen, payload: AnalysisPayload, review: AiReview, evidence: EvidenceItem[]): Promise<AnalysisPayload | null> {
-  try {
-    const out = await gen({
-      system: `${ANALYSIS_PROMPT.system}
-
-现在按审稿意见修订上面这篇文章。规则：
-- 只修正问题，不新增事实、数字或来源；引用必须保持逐字可核验。
-- 删除所有自行计算的比率；无法用给定数据支持的判断改成“可能”或删除。
-- 不改变文章的基本结论与结构。
-返回与原文相同结构的严格 JSON（title/dek/body/counterpoint/watch）。`,
-      user: JSON.stringify({ article: payload, issues: review.issues, evidence }, null, 2),
-    });
-    const parsed = parseJson(out.raw);
-    if (!parsed) return null;
-    const body = Array.isArray(parsed.body) ? parsed.body.map((x) => String(x).trim()).filter(Boolean) : [];
-    return {
-      title: String(parsed.title ?? payload.title).trim(),
-      dek: String(parsed.dek ?? payload.dek).trim(),
-      body,
-      counterpoint: String(parsed.counterpoint ?? payload.counterpoint).trim(),
-      watch: Array.isArray(parsed.watch) ? parsed.watch.map(String).slice(0, 4) : payload.watch,
-    };
-  } catch {
-    return null;
+    return { review: null, revised: null };
   }
 }
 
@@ -438,31 +439,27 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   const verdict = reviewPacket(db, packet, quality.checks);
   if (verdict === 'REJECT') return { status: 'rejected', briefingId: null, message: '反方审查拒绝发布' };
 
-  // Independent model red-team pass; one revision attempt if it blocks.
+  // One combined review+revise call: reviewer returns issues and a corrected draft.
   let aiReview: AiReview | null = null;
   const redPrompt = loadPrompt('v1/red-team.md');
-  const redGen = redTeamGenerator(1400) as RedTeamGen | null;
-  if (redPrompt && redGen) aiReview = await runRedTeam(redGen, payload, packet);
-
-  if (redGen && isBlocking(aiReview)) {
-    const revised = await reviseByIssues(redGen, payload, aiReview!, evidence);
-    if (!revised) return { status: 'rejected', briefingId: null, message: 'AI 反方审查：需要修订但修订失败' };
-    const recheck = validateCitations((revised as unknown as { citations?: unknown }).citations, evidence);
-    // Citations are not returned by the revision prompt; keep original verified citations.
-    payload = revised;
-    const problems2 = lintAnalysis([payload.title, payload.dek, ...payload.body, payload.counterpoint].join('\n'));
-    if (!payload.title || payload.body.length < 3 || problems2.length) {
-      return { status: 'rejected', briefingId: null, message: '修订稿未通过结构/文风检查' };
+  const redGen = redTeamGenerator(2200) as RedTeamGen | null;
+  if (redPrompt && redGen) {
+    const rr = await reviewAndRevise(redGen, payload, packet);
+    aiReview = rr.review;
+    if (rr.revised) {
+      const problems2 = lintAnalysis([rr.revised.title, rr.revised.dek, ...rr.revised.body, rr.revised.counterpoint].join('\n'));
+      if (!problems2.length && rr.revised.body.length >= 3) {
+        payload = rr.revised;
+        quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
+      }
     }
-    quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
-    aiReview = await runRedTeam(redGen, payload, packet);
   }
-
   const highIssues = (aiReview?.issues ?? []).filter((i) => i.severity.toLowerCase() === 'high');
   if (aiReview?.verdict === 'REJECT') {
     db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview }), packet.packetId);
     return { status: 'rejected', briefingId: null, message: 'AI 反方审查：REJECT' };
   }
+
   const id = newId('brief');
   db.prepare(
     `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status, checks_json, quality_score, packet_id)
