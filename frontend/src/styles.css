@@ -640,3 +640,41 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .flip-colon { color: #E7BE6A; font-family: var(--mono); font-size: 22px; }
 .flip-meta { display: flex; gap: 8px; font-family: var(--mono); font-size: 9.5px; color: var(--faint); letter-spacing: .04em; }
 @keyframes flap { from { transform: rotateX(-70deg); opacity: .55; } to { transform: rotateX(0); opacity: 1; } }
+
+/* ---------- WSJ-style daily paper ---------- */
+.paper { max-width: 1180px; margin: 0 auto; padding: 6px 4px 30px; }
+.paper-masthead { text-align: center; border-bottom: 3px double var(--ink); padding: 6px 0 12px; margin-bottom: 18px; }
+.paper-meta { font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint); }
+.paper-name { font-family: var(--serif); font-size: 46px; letter-spacing: -0.02em; margin: 6px 0 2px; font-weight: 600; }
+.paper-date { font-size: 11px; letter-spacing: 0.12em; color: var(--muted); }
+.paper-grid { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr); gap: 26px; }
+.paper-kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 650; }
+.paper-headline { font-family: var(--serif); font-size: 40px; line-height: 1.16; letter-spacing: -0.02em; margin: 6px 0 8px; font-weight: 600; }
+.paper-dek { font-family: var(--serif); font-size: 17px; line-height: 1.55; color: var(--muted); font-style: italic; margin: 0 0 8px; }
+.paper-byline { font-size: 10.5px; letter-spacing: 0.06em; color: var(--faint); border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 14px; }
+.paper-body p { font-family: var(--serif); font-size: 15.5px; line-height: 1.9; margin: 0 0 12px; color: var(--ink-soft); }
+.paper-body p:first-child::first-letter { float: left; font-size: 44px; line-height: .85; padding: 6px 8px 0 0; color: var(--accent); font-weight: 600; }
+.paper-counter { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 0; margin: 14px 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
+.paper-counter b, .paper-watch b { display: block; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+.paper-watch { margin: 14px 0; font-size: 12.5px; line-height: 1.65; color: var(--muted); }
+.paper-watch ul { margin: 4px 0 0; padding-left: 16px; }
+.paper-sources { font-size: 10px; color: var(--faint); margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.paper-chart { margin-top: 24px; }
+.paper-section-rule { border-top: 1px solid var(--ink); padding-top: 4px; margin-bottom: 10px; }
+.paper-section-rule span { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; font-weight: 650; }
+.paper-subhead { font-family: var(--serif); font-size: 24px; line-height: 1.25; margin: 4px 0 6px; font-weight: 600; }
+.paper-standfirst { font-size: 12.5px; line-height: 1.7; color: var(--muted); margin: 0 0 10px; }
+.paper-rail section { margin-bottom: 20px; }
+.paper-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.paper-table td { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.paper-table .num { text-align: right; font-family: var(--mono); }
+.paper-note { font-size: 9.5px; color: var(--faint); margin-top: 5px; line-height: 1.5; }
+.paper-rot { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px dotted var(--line); }
+.paper-concept { font-family: var(--serif); font-size: 20px; margin: 4px 0 6px; }
+.paper-small { font-size: 12.5px; line-height: 1.7; color: var(--muted); margin: 0; }
+.paper-terms { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; color: var(--muted); }
+.paper-terms b { color: var(--ink); margin-right: 5px; }
+.paper-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10.5px; color: var(--faint); border-top: 1px solid var(--line); padding-top: 10px; }
+.paper-stats b { display: block; font-family: var(--serif); font-size: 20px; color: var(--ink); }
+.paper-footer { border-top: 3px double var(--ink); margin-top: 26px; padding-top: 8px; font-size: 9.5px; color: var(--faint); text-align: center; }
+@media (max-width: 900px) { .paper-grid { grid-template-columns: 1fr; } .paper-name { font-size: 34px; } .paper-headline { font-size: 30px; } }

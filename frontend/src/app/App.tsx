@@ -7,6 +7,7 @@ import { MarketsPage } from '../modules/markets/MarketsPage.tsx';
 import { ResearchPage } from '../modules/research/ResearchPage.tsx';
 import { KnowledgePage } from '../modules/knowledge/KnowledgePage.tsx';
 import { LearnPage } from '../modules/learn/LearnPage.tsx';
+import { PaperPage } from '../modules/paper/PaperPage.tsx';
 import { SettingsPage } from '../modules/settings/SettingsPage.tsx';
 import { useCommand } from '../shared/api/useCommand.ts';
 import { Icon, type IconName } from '../shared/design-system/icons.tsx';
@@ -15,13 +16,14 @@ import type { SystemStatus } from '../shared/api/types.ts';
 
 const NAV: Array<{ key: string; label: string; icon: IconName }> = [
   { key: 'today', label: '今日', icon: 'today' },
+  { key: 'paper', label: '日报', icon: 'today' },
   { key: 'news', label: '资讯', icon: 'news' },
   { key: 'learn', label: '学习', icon: 'bookmark' },
   { key: 'markets', label: '市场', icon: 'markets' },
 ];
 
 const TITLES: Record<string, string> = {
-  today: '今日', news: '资讯', learn: '学习', markets: '市场', research: '研究', knowledge: '知识', settings: '设置与数据源',
+  today: '今日', paper: '日报', news: '资讯', learn: '学习', markets: '市场', research: '研究', knowledge: '知识', settings: '设置与数据源',
 };
 
 export class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -54,7 +56,7 @@ export function App() {
     return localStorage.getItem('wealthos.theme') ?? 'light';
   });
 
-  const known = ['today', 'news', 'learn', 'markets', 'research', 'knowledge', 'settings'];
+  const known = ['today', 'paper', 'news', 'learn', 'markets', 'research', 'knowledge', 'settings'];
   const section = known.includes(segments[0] ?? '') ? segments[0] : 'today';
   const param = segments[1];
   const status = useCommand<SystemStatus>('system.status');
@@ -158,6 +160,7 @@ export function App() {
         {section === 'research' ? (
           <ResearchPage symbol={param ?? 'AAPL'} navigate={navigate} initialTab={query.get('tab') ?? undefined} />
         ) : null}
+        {section === 'paper' ? <PaperPage /> : null}
         {section === 'learn' ? <LearnPage initialId={param} initialMode={query.get('mode') ?? undefined} /> : null}
         {section === 'knowledge' ? <KnowledgePage initialNote={query.get('note') ?? undefined} /> : null}
         {section === 'settings' ? <SettingsPage /> : null}

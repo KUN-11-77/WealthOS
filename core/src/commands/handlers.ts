@@ -52,6 +52,7 @@ import {
 import { exportVault, getNote, listNotes, listTags, saveNote } from '../services/knowledge.ts';
 import { audit, listAudit } from '../infrastructure/audit.ts';
 import { curriculumTree, generateChartLesson, generateLesson, listLessons } from '../services/lesson.ts';
+import { getPaper } from '../services/paper.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -88,6 +89,8 @@ export const handlers: Record<string, Handler> = {
   },
 
   'today.digest': (db) => buildToday(db),
+
+  'paper.today': (db) => getPaper(db),
 
   'curriculum.tree': (db) => ({ modules: curriculumTree(db) }),
 
