@@ -665,7 +665,7 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .paper-sources { font-size: 10px; color: var(--faint); margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 .paper-chart { margin-top: 24px; }
 .paper-section-rule { border-top: 1px solid var(--ink); padding-top: 4px; margin-bottom: 10px; }
-.paper-section-rule span { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; font-weight: 650; }
+.paper-section-rule span { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; font-weight: 650; }
 .paper-subhead { font-family: var(--serif); font-size: 24px; line-height: 1.25; margin: 4px 0 6px; font-weight: 600; }
 .paper-standfirst { font-size: 12.5px; line-height: 1.7; color: var(--muted); margin: 0 0 10px; }
 .paper-rail section { margin-bottom: 20px; }
@@ -694,16 +694,16 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .front-motto { text-align: center; font-family: var(--serif); font-style: italic; font-size: 13px; color: var(--faint); margin: 8px 0 0; }
 .front-lead { cursor: pointer; }
 .front-kicker { font-size: 10px; letter-spacing: .16em; color: var(--accent); font-weight: 650; text-transform: uppercase; }
-.front-headline { font-family: var(--serif); font-size: 44px; line-height: 1.12; letter-spacing: -.02em; font-weight: 600; margin: 6px 0 10px; max-width: 900px; }
+.front-headline { font-family: var(--serif); font-size: 46px; line-height: 1.1; letter-spacing: -.025em; font-weight: 600; margin: 6px 0 10px; max-width: 880px; }
 .front-dek { font-family: var(--serif); font-size: 18px; line-height: 1.55; color: var(--muted); font-style: italic; margin: 0 0 8px; max-width: 780px; }
 .front-lead-meta { font-size: 10px; letter-spacing: .06em; color: var(--faint); border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 12px; }
 .front-lead-body { columns: 2; column-gap: 28px; }
-.front-lead-body p { font-family: var(--serif); font-size: 15.5px; line-height: 1.85; margin: 0 0 10px; color: var(--ink-soft); break-inside: avoid; }
+.front-lead-body p { font-family: var(--serif); font-size: 15.5px; line-height: 1.82; margin: 0 0 10px; color: var(--ink-soft); break-inside: avoid; }
 .front-lead-body p:first-child::first-letter { float: left; font-size: 44px; line-height: .82; padding: 6px 8px 0 0; color: var(--accent); font-weight: 600; }
 .front-readmore { display: inline-block; margin-top: 6px; font-size: 11px; letter-spacing: .1em; color: var(--accent); border-bottom: 1px solid var(--accent); padding-bottom: 2px; }
 .front-rule { border-top: 1px solid var(--ink); margin: 22px 0 16px; }
 .front-columns { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 30px; }
-.front-section { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; border-bottom: 1px solid var(--ink); padding-bottom: 5px; margin: 0 0 10px; font-weight: 650; }
+.front-section { font-size: 9.5px; letter-spacing: .18em; text-transform: uppercase; border-bottom: 1px solid var(--ink); padding-bottom: 5px; margin: 0 0 10px; font-weight: 650; }
 .brief-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .brief-item h4 { font-family: var(--serif); font-size: 20px; line-height: 1.3; margin: 2px 0 3px; font-weight: 600; }
 .brief-index { font-size: 9.5px; letter-spacing: .1em; color: var(--accent); text-transform: uppercase; }
@@ -727,10 +727,10 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .daily-toc-item.active { color: var(--ink); border-left: 2px solid var(--accent); padding-left: 8px; }
 .daily-toc-date { margin-top: 14px; font-family: var(--serif); font-size: 13px; color: var(--muted); }
 .daily-kicker { font-size: 10px; letter-spacing: .16em; color: var(--accent); font-weight: 650; }
-.daily-headline { font-family: var(--serif); font-size: 42px; line-height: 1.12; letter-spacing: -.02em; margin: 8px 0 10px; font-weight: 600; }
+.daily-headline { font-family: var(--serif); font-size: 43px; line-height: 1.1; letter-spacing: -.025em; margin: 8px 0 10px; font-weight: 600; max-width: 760px; }
 .daily-dek { font-family: var(--serif); font-size: 19px; line-height: 1.55; color: var(--muted); font-style: italic; margin: 0 0 10px; }
 .daily-byline { font-size: 10px; letter-spacing: .1em; color: var(--faint); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); padding: 6px 0; margin-bottom: 16px; }
-.daily-body p { font-family: var(--serif); font-size: 17px; line-height: 1.9; margin: 0 0 14px; color: var(--ink-soft); }
+.daily-body p { font-family: var(--serif); font-size: 16.5px; line-height: 1.86; margin: 0 0 15px; color: var(--ink-soft); max-width: 700px; }
 .daily-body p:first-child::first-letter { float: left; font-size: 52px; line-height: .8; padding: 8px 10px 0 0; color: var(--accent); font-weight: 600; }
 .daily-quote { margin: 20px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 12px 0; font-family: var(--serif); font-size: 16px; line-height: 1.7; color: var(--muted); }
 .daily-quote b { display: block; font-family: var(--sans); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
@@ -806,3 +806,8 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .daily-reviewnote { border: 1px solid var(--line); border-left: 3px solid var(--wine, #8c3b3b); padding: 8px 12px; margin: 0 0 14px; font-size: 11.5px; line-height: 1.7; color: var(--muted); background: var(--surface); }
 .daily-reviewnote summary { cursor: pointer; font-weight: 600; color: var(--wine, #8c3b3b); }
 .daily-reviewnote ul { margin: 6px 0 0; padding-left: 16px; }
+
+/* Typographic polish: tabular numerals everywhere numbers are compared */
+.num, .dossier-table .num, .front-table .num, .paper-table .num, .dossier-price { font-variant-numeric: tabular-nums lining-nums; }
+::selection { background: rgba(201,162,39,.22); }
+.front-lead:hover .front-headline { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
