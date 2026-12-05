@@ -142,6 +142,8 @@
 
 八大学科：Economics、Accounting、Corporate Finance、Investment & Valuation、Business Strategy、Capital Markets、Industry & Technology、Business History。
 
+**读者约束（浙大信电背景）**：以商业认知与投资判断为目标，不做精细化商科；课程权重、概念地图、必读/跳过章节见 [AUDIENCE-CURRICULUM.md](AUDIENCE-CURRICULUM.md)。
+
 每节课结构：Learning Objectives、Prerequisites、Core Theory、Key Formulas、Visual Explanation、Worked Example、Real-world Case、Common Mistakes、Practice、Further Reading。
 
 示例课程：*Understanding Financial Statements*（8 章，从三表到真实财报案例）。
