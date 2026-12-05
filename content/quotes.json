@@ -1,0 +1,368 @@
+[
+  {
+    "id": "buffett-price-value-2008",
+    "text_en": "Price is what you pay; value is what you get.",
+    "text_zh": "价格是你付出的，价值是你得到的。",
+    "author": "Warren Buffett",
+    "source": "2008 Letter to Shareholders",
+    "year": 2008,
+    "tags": [
+      "margin-of-safety",
+      "long-term"
+    ],
+    "note": "价格与价值的区别，是全部投资判断的起点。"
+  },
+  {
+    "id": "buffett-fear-greed-1986",
+    "text_en": "We simply attempt to be fearful when others are greedy and to be greedy only when others are fearful.",
+    "text_zh": "我们只是试图在别人贪婪时恐惧，在别人恐惧时贪婪。",
+    "author": "Warren Buffett",
+    "source": "1986 Letter to Shareholders",
+    "year": 1986,
+    "tags": [
+      "psychology",
+      "risk"
+    ],
+    "note": "情绪逆向不是技巧，而是纪律。"
+  },
+  {
+    "id": "buffett-holding-period-1988",
+    "text_en": "When we own portions of outstanding businesses with outstanding managements, our favorite holding period is forever.",
+    "text_zh": "当我们持有杰出企业的一部分、并由杰出管理层经营时，我们最喜欢的持有期限是永远。",
+    "author": "Warren Buffett",
+    "source": "1988 Letter to Shareholders",
+    "year": 1988,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "把交易频率降下来，让复利接管。"
+  },
+  {
+    "id": "graham-voting-machine-1949",
+    "text_en": "In the short run, the market is a voting machine but in the long run it is a weighing machine.",
+    "text_zh": "短期看，市场是一台投票机；长期看，它是一台称重机。",
+    "author": "Benjamin Graham",
+    "source": "The Intelligent Investor, Ch. 8",
+    "year": 1949,
+    "tags": [
+      "psychology",
+      "long-term"
+    ],
+    "note": "市场短期是情绪，长期是称重。"
+  },
+  {
+    "id": "munger-big-money-2005",
+    "text_en": "The big money is not in the buying and the selling, but in the waiting.",
+    "text_zh": "大钱不在买卖之中，而在等待之中。",
+    "author": "Charlie Munger",
+    "source": "Poor Charlie's Almanack",
+    "year": 2005,
+    "tags": [
+      "long-term",
+      "psychology"
+    ],
+    "note": "耐心持有，让优秀企业替你工作。"
+  },
+  {
+    "id": "marks-predict-prepare-2001",
+    "text_en": "You can't predict. You can prepare.",
+    "text_zh": "你无法预测，但你可以准备。",
+    "author": "Howard Marks",
+    "source": "Oaktree memo, 2001",
+    "year": 2001,
+    "tags": [
+      "uncertainty",
+      "risk"
+    ],
+    "note": "预测很难，准备可控。"
+  },
+  {
+    "id": "buffett-swimming-naked-2001",
+    "text_en": "You only find out who is swimming naked when the tide goes out.",
+    "text_zh": "只有退潮时，你才会发现谁在裸泳。",
+    "author": "Warren Buffett",
+    "source": "2001 Letter to Shareholders",
+    "year": 2001,
+    "tags": [
+      "risk",
+      "uncertainty"
+    ],
+    "note": "风险总在潮水退去后才显形。"
+  },
+  {
+    "id": "dalio-pain-reflection-2017",
+    "text_en": "Pain + Reflection = Progress.",
+    "text_zh": "痛苦 + 反思 = 进步。",
+    "author": "Ray Dalio",
+    "source": "Principles: Life and Work",
+    "year": 2017,
+    "tags": [
+      "psychology",
+      "management"
+    ],
+    "note": "把痛苦转成原则，才不白疼。"
+  },
+  {
+    "id": "graham-margin-of-safety-1949",
+    "text_en": "The margin of safety is always dependent on the price paid. It will be large at one price, small at some higher price, nonexistent at some still higher price.",
+    "text_zh": "安全边际始终取决于所支付的价格。在某个价格上它很大，在更高的价格上它变小，在再高的价格上它就不存在了。",
+    "author": "Benjamin Graham",
+    "source": "The Intelligent Investor, Ch. 20",
+    "year": 1949,
+    "tags": [
+      "margin-of-safety",
+      "risk"
+    ],
+    "note": "安全边际由价格决定，而非感觉。"
+  },
+  {
+    "id": "lynch-know-what-you-own-1989",
+    "text_en": "Know what you own, and know why you own it.",
+    "text_zh": "知道你拥有什么，也知道为什么拥有它。",
+    "author": "Peter Lynch",
+    "source": "One Up on Wall Street",
+    "year": 1989,
+    "tags": [
+      "circles-of-competence",
+      "reading"
+    ],
+    "note": "只投看得懂的，并持续做功课。"
+  },
+  {
+    "id": "kahneman-importance-2011",
+    "text_en": "Nothing in life is as important as you think it is, while you are thinking about it.",
+    "text_zh": "生活中没有哪件事，在你正想着它时，像你以为的那么重要。",
+    "author": "Daniel Kahneman",
+    "source": "Thinking, Fast and Slow",
+    "year": 2011,
+    "tags": [
+      "psychology"
+    ],
+    "note": "别把注意力当成重要性。"
+  },
+  {
+    "id": "bezos-day-one-2016",
+    "text_en": "Day 2 is stasis. Followed by irrelevance. Followed by excruciating, painful decline. Followed by death. And that is why it is always Day 1.",
+    "text_zh": "第二天是停滞，接着是被边缘化，接着是令人煎熬的衰退，接着是死亡。这就是为什么永远都是第一天。",
+    "author": "Jeff Bezos",
+    "source": "2016 Letter to Shareholders",
+    "year": 2016,
+    "tags": [
+      "management",
+      "innovation",
+      "long-term"
+    ],
+    "note": "组织衰亡始于停滞，故须永远保持第一天。"
+  },
+  {
+    "id": "porter-choosing-what-not-to-do-1996",
+    "text_en": "The essence of strategy is choosing what not to do.",
+    "text_zh": "战略的本质，是选择不做什么。",
+    "author": "Michael Porter",
+    "source": "What Is Strategy?, Harvard Business Review",
+    "year": 1996,
+    "tags": [
+      "competition",
+      "management"
+    ],
+    "note": "战略的本质，是敢于不做。"
+  },
+  {
+    "id": "drucker-create-customer-1954",
+    "text_en": "The purpose of a business is to create a customer.",
+    "text_zh": "企业的目的，是创造客户。",
+    "author": "Peter Drucker",
+    "source": "The Practice of Management",
+    "year": 1954,
+    "tags": [
+      "management",
+      "competition"
+    ],
+    "note": "企业存在的理由，是创造客户。"
+  },
+  {
+    "id": "christensen-good-management-1997",
+    "text_en": "Good management was the most powerful reason they failed to stay atop their industries.",
+    "text_zh": "优秀的管理，正是它们未能守住行业领先地位的最有力原因。",
+    "author": "Clayton Christensen",
+    "source": "The Innovator's Dilemma",
+    "year": 1997,
+    "tags": [
+      "innovation",
+      "management",
+      "competition"
+    ],
+    "note": "好管理也会成为被颠覆的原因。"
+  },
+  {
+    "id": "munger-invert-2005",
+    "text_en": "All I want to know is where I'm going to die so I'll never go there.",
+    "text_zh": "我只想知道我会死在哪里，这样我就永远不去那里。",
+    "author": "Charlie Munger",
+    "source": "Poor Charlie's Almanack",
+    "year": 2005,
+    "tags": [
+      "psychology",
+      "uncertainty"
+    ],
+    "note": "反过来想，先避免愚蠢。"
+  },
+  {
+    "id": "marks-forecasters-2011",
+    "text_en": "There are two kinds of forecasters: those who don't know, and those who don't know they don't know.",
+    "text_zh": "预测者有两类：一类是不懂的人，另一类是不懂却不知道自己不懂的人。",
+    "author": "Howard Marks",
+    "source": "The Most Important Thing",
+    "year": 2011,
+    "tags": [
+      "uncertainty",
+      "psychology"
+    ],
+    "note": "预测者常不知道自己不知道。"
+  },
+  {
+    "id": "keynes-long-run-1923",
+    "text_en": "The long run is a misleading guide to current affairs. In the long run we are all dead.",
+    "text_zh": "长期对当前事务而言是一种误导。从长期看，我们都已经死了。",
+    "author": "John Maynard Keynes",
+    "source": "A Tract on Monetary Reform",
+    "year": 1923,
+    "tags": [
+      "uncertainty",
+      "long-term"
+    ],
+    "note": "别用长期当借口，回避当下。"
+  },
+  {
+    "id": "taleb-wind-fire-2012",
+    "text_en": "Wind extinguishes a candle and energizes fire. Likewise with randomness, uncertainty, chaos: you want to use them, not hide from them.",
+    "text_zh": "风会熄灭蜡烛，却会让火更旺。随机性、不确定性与混乱也是如此：你要利用它们，而不是躲避它们。",
+    "author": "Nassim Taleb",
+    "source": "Antifragile",
+    "year": 2012,
+    "tags": [
+      "risk",
+      "uncertainty"
+    ],
+    "note": "拥抱波动，做火而非蜡烛。"
+  },
+  {
+    "id": "grove-paranoid-1996",
+    "text_en": "Only the paranoid survive.",
+    "text_zh": "只有偏执狂才能生存。",
+    "author": "Andy Grove",
+    "source": "Only the Paranoid Survive",
+    "year": 1996,
+    "tags": [
+      "risk",
+      "management",
+      "uncertainty"
+    ],
+    "note": "偏执不是病，是生存策略。"
+  },
+  {
+    "id": "klarman-contrarian-calculator-1991",
+    "text_en": "Value investing is at its core the marriage of a contrarian streak and a calculator.",
+    "text_zh": "价值投资的核心，是把逆向倾向与计算器结合起来。",
+    "author": "Seth Klarman",
+    "source": "Margin of Safety",
+    "year": 1991,
+    "tags": [
+      "psychology",
+      "margin-of-safety"
+    ],
+    "note": "逆向需要计算器，不只是勇气。"
+  },
+  {
+    "id": "damodaran-stories-numbers-2017",
+    "text_en": "You need to bring both stories and numbers into play in investing and business, and valuation is the bridge between the two.",
+    "text_zh": "在投资与商业中，你必须同时运用故事与数字，而估值正是连接两者的桥梁。",
+    "author": "Aswath Damodaran",
+    "source": "Narrative and Numbers",
+    "year": 2017,
+    "tags": [
+      "uncertainty",
+      "capital-allocation"
+    ],
+    "note": "故事与数字必须互相校验。"
+  },
+  {
+    "id": "bezos-long-term-1997",
+    "text_en": "We will continue to make investment decisions in light of long-term market leadership considerations rather than short-term profitability considerations or short-term Wall Street reactions.",
+    "text_zh": "我们将继续基于长期市场领导地位的考量做投资决策，而不是基于短期盈利考量或华尔街的短期反应。",
+    "author": "Jeff Bezos",
+    "source": "1997 Letter to Shareholders",
+    "year": 1997,
+    "tags": [
+      "long-term",
+      "capital-allocation"
+    ],
+    "note": "长期主义要落到投资决策，而非口号。"
+  },
+  {
+    "id": "druckenmiller-preservation-home-runs-1992",
+    "text_en": "The way to build long-term returns is through preservation of capital and home runs.",
+    "text_zh": "建立长期回报的方式，是保住本金，并打出本垒打。",
+    "author": "Stan Druckenmiller",
+    "source": "The New Market Wizards (Jack Schwager)",
+    "year": 1992,
+    "tags": [
+      "risk",
+      "capital-allocation"
+    ],
+    "note": "先保本，再争取本垒打。"
+  },
+  {
+    "id": "pabrai-heads-tails-2007",
+    "text_en": "Heads I win; tails, I don't lose much.",
+    "text_zh": "正面我赢；反面，我输得不多。",
+    "author": "Mohnish Pabrai",
+    "source": "The Dhandho Investor",
+    "year": 2007,
+    "tags": [
+      "risk",
+      "margin-of-safety"
+    ],
+    "note": "下行有限、上行可观，才值得下注。"
+  },
+  {
+    "id": "ackman-experience-2020",
+    "text_en": "I have always said that experience is making mistakes and learning from them.",
+    "text_zh": "我一直说，经验就是犯错并从中学习。",
+    "author": "Bill Ackman",
+    "source": "Pershing Square investor letter, 2020",
+    "year": 2020,
+    "tags": [
+      "psychology",
+      "management"
+    ],
+    "note": "把错误变成经验，才算交学费。"
+  },
+  {
+    "id": "fisher-outstanding-1958",
+    "text_en": "I don't want a lot of good investments; I want a few outstanding ones.",
+    "text_zh": "我不想要很多好的投资；我只想要少数杰出的投资。",
+    "author": "Philip Fisher",
+    "source": "Common Stocks and Uncommon Profits",
+    "year": 1958,
+    "tags": [
+      "long-term",
+      "circles-of-competence"
+    ],
+    "note": "宁可少而精，不要多而平庸。"
+  },
+  {
+    "id": "lynch-invest-what-you-know-1989",
+    "text_en": "Invest in what you know.",
+    "text_zh": "投资你所了解的东西。",
+    "author": "Peter Lynch",
+    "source": "One Up on Wall Street",
+    "year": 1989,
+    "tags": [
+      "circles-of-competence",
+      "reading"
+    ],
+    "note": "从熟悉的能力圈开始研究。"
+  }
+]

@@ -1,0 +1,10 @@
+runtime/
+data/
+logs/
+reports/
+.secret.json
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store
+node_modules/

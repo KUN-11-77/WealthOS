@@ -1,0 +1,17 @@
+{
+  "name": "wealthos",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "WealthOS — local-first personal business & investment research terminal",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "WEALTHOS_DEV=1 PORT=8808 node src/server.mjs",
+    "test": "node --test tests/text.test.mjs tests/news.test.mjs",
+    "check": "node --check src/server.mjs",
+    "backup": "node -e \"import('./src/lib/db.mjs').then(m=>console.log(m.backup()))\""
+  }
+}

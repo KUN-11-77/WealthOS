@@ -1,0 +1,684 @@
+{
+  "books": [
+    {
+      "id": "financial-intelligence",
+      "title": "Financial Intelligence",
+      "author": "Karen Berman & Joe Knight",
+      "year": 2006,
+      "kind": "book",
+      "note": "用管理者视角读懂三张报表，补足会计语言。",
+      "url": "https://store.hbr.org/",
+      "verified": false
+    },
+    {
+      "id": "the-intelligent-investor",
+      "title": "The Intelligent Investor",
+      "author": "Benjamin Graham",
+      "year": 1949,
+      "kind": "book",
+      "note": "看市场先生与安全边际，建立防御型投资框架。",
+      "url": "https://www.harpercollins.com/",
+      "verified": false
+    },
+    {
+      "id": "poor-charlies-almanack",
+      "title": "Poor Charlie's Almanack",
+      "author": "Charles T. Munger (ed. Peter D. Kaufman)",
+      "year": 2005,
+      "kind": "book",
+      "note": "读多元思维模型与逆向思考，而非寻找公式。",
+      "url": "https://stripe.press/poor-charlies-almanack",
+      "verified": false
+    },
+    {
+      "id": "competitive-strategy",
+      "title": "Competitive Strategy",
+      "author": "Michael E. Porter",
+      "year": 1980,
+      "kind": "book",
+      "note": "看五力与价值链，理解行业结构如何决定利润。",
+      "url": "https://www.simonandschuster.com/",
+      "verified": false
+    },
+    {
+      "id": "the-innovators-dilemma",
+      "title": "The Innovator's Dilemma",
+      "author": "Clayton M. Christensen",
+      "year": 1997,
+      "kind": "book",
+      "note": "看优秀企业为何被颠覆，识别创新盲区。",
+      "url": "https://www.harpercollins.com/",
+      "verified": false
+    },
+    {
+      "id": "investment-valuation",
+      "title": "Investment Valuation",
+      "author": "Aswath Damodaran",
+      "year": 2012,
+      "kind": "book",
+      "note": "把故事落到现金流与折现率，练估值手感。",
+      "url": "https://pages.stern.nyu.edu/~adamodar/",
+      "verified": false
+    },
+    {
+      "id": "mastering-the-market-cycle",
+      "title": "Mastering the Market Cycle",
+      "author": "Howard Marks",
+      "year": 2018,
+      "kind": "book",
+      "note": "看周期位置与风险偏好，不迷信精确择时。",
+      "url": "https://www.oaktreecapital.com/insights",
+      "verified": false
+    },
+    {
+      "id": "principles-navigating-big-debt-crises",
+      "title": "Principles for Navigating Big Debt Crises",
+      "author": "Ray Dalio",
+      "year": 2018,
+      "kind": "book",
+      "note": "看债务周期的机械结构，理解去杠杆路径。",
+      "url": "https://www.principles.com/big-debt-crises/",
+      "verified": false
+    },
+    {
+      "id": "the-effective-executive",
+      "title": "The Effective Executive",
+      "author": "Peter F. Drucker",
+      "year": 1966,
+      "kind": "book",
+      "note": "看时间、贡献与用人所长，改进管理动作。",
+      "url": "https://www.harpercollins.com/",
+      "verified": false
+    },
+    {
+      "id": "thinking-fast-and-slow",
+      "title": "Thinking, Fast and Slow",
+      "author": "Daniel Kahneman",
+      "year": 2011,
+      "kind": "book",
+      "note": "识别锚定、损失厌恶与过度自信。",
+      "url": "https://us.macmillan.com/",
+      "verified": false
+    },
+    {
+      "id": "the-outsiders",
+      "title": "The Outsiders",
+      "author": "William N. Thorndike",
+      "year": 2012,
+      "kind": "book",
+      "note": "看资本配置与回购纪律，而非宏观预测。",
+      "url": "https://store.hbr.org/",
+      "verified": false
+    },
+    {
+      "id": "chip-war",
+      "title": "Chip War",
+      "author": "Chris Miller",
+      "year": 2022,
+      "kind": "book",
+      "note": "看半导体供应链与地缘政治如何交织。",
+      "url": "https://www.simonandschuster.com/",
+      "verified": false
+    }
+  ],
+  "letters": [
+    {
+      "id": "berkshire-1977",
+      "title": "Berkshire Hathaway 1977 Letter to Shareholders",
+      "author": "Warren Buffett",
+      "year": 1977,
+      "kind": "letter",
+      "note": "看早期保险浮存金与资本配置的原始表述。",
+      "url": "https://www.berkshirehathaway.com/letters/1977.html",
+      "verified": false
+    },
+    {
+      "id": "berkshire-1983",
+      "title": "Berkshire Hathaway 1983 Letter to Shareholders",
+      "author": "Warren Buffett",
+      "year": 1983,
+      "kind": "letter",
+      "note": "看商誉、经济商誉与股东回报的关系。",
+      "url": "https://www.berkshirehathaway.com/letters/1983.html",
+      "verified": false
+    },
+    {
+      "id": "berkshire-1987",
+      "title": "Berkshire Hathaway 1987 Letter to Shareholders",
+      "author": "Warren Buffett",
+      "year": 1987,
+      "kind": "letter",
+      "note": "看市场先生、有效市场与集中投资的辩论。",
+      "url": "https://www.berkshirehathaway.com/letters/1987.html",
+      "verified": false
+    },
+    {
+      "id": "berkshire-1996",
+      "title": "Berkshire Hathaway 1996 Letter to Shareholders",
+      "author": "Warren Buffett",
+      "year": 1996,
+      "kind": "letter",
+      "note": "看能力圈、护城河与所有者相关收益。",
+      "url": "https://www.berkshirehathaway.com/letters/1996.html",
+      "verified": false
+    },
+    {
+      "id": "berkshire-2001",
+      "title": "Berkshire Hathaway 2001 Letter to Shareholders",
+      "author": "Warren Buffett",
+      "year": 2001,
+      "kind": "letter",
+      "note": "看风险、再保险与潮水退去后的裸泳者。",
+      "url": "https://www.berkshirehathaway.com/2001ar/2001letter.html",
+      "verified": false
+    },
+    {
+      "id": "berkshire-2008",
+      "title": "Berkshire Hathaway 2008 Letter to Shareholders",
+      "author": "Warren Buffett",
+      "year": 2008,
+      "kind": "letter",
+      "note": "看危机中的资本配置与“价格与价值”。",
+      "url": "https://www.berkshirehathaway.com/letters/2008ltr.pdf",
+      "verified": false
+    },
+    {
+      "id": "berkshire-2011",
+      "title": "Berkshire Hathaway 2011 Letter to Shareholders",
+      "author": "Warren Buffett",
+      "year": 2011,
+      "kind": "letter",
+      "note": "看回购条件、内在价值与股本纪律。",
+      "url": "https://www.berkshirehathaway.com/letters/2011ltr.pdf",
+      "verified": false
+    },
+    {
+      "id": "berkshire-2014",
+      "title": "Berkshire Hathaway 2014 Letter to Shareholders",
+      "author": "Warren Buffett",
+      "year": 2014,
+      "kind": "letter",
+      "note": "看“伯克希尔体系”与长期资本配置。",
+      "url": "https://www.berkshirehathaway.com/letters/2014ltr.pdf",
+      "verified": false
+    },
+    {
+      "id": "berkshire-2017",
+      "title": "Berkshire Hathaway 2017 Letter to Shareholders",
+      "author": "Warren Buffett",
+      "year": 2017,
+      "kind": "letter",
+      "note": "看收购标准、账面价值与内在价值差异。",
+      "url": "https://www.berkshirehathaway.com/letters/2017ltr.pdf",
+      "verified": false
+    },
+    {
+      "id": "amazon-1997",
+      "title": "Amazon 1997 Letter to Shareholders",
+      "author": "Jeff Bezos",
+      "year": 1997,
+      "kind": "letter",
+      "note": "看长期主义如何写进资本配置原则。",
+      "url": "https://www.aboutamazon.com/news/company-news/amazons-original-1997-letter-to-shareholders",
+      "verified": false
+    },
+    {
+      "id": "amazon-2016",
+      "title": "Amazon 2016 Letter to Shareholders",
+      "author": "Jeff Bezos",
+      "year": 2016,
+      "kind": "letter",
+      "note": "看 Day 1 与 Day 2，理解组织衰败机制。",
+      "url": "https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders",
+      "verified": false
+    },
+    {
+      "id": "amazon-2020",
+      "title": "Amazon 2020 Letter to Shareholders",
+      "author": "Jeff Bezos",
+      "year": 2020,
+      "kind": "letter",
+      "note": "看贝索斯最后一封股东信与长期价值复盘。",
+      "url": "https://www.aboutamazon.com/news/company-news/2020-letter-to-shareholders",
+      "verified": false
+    },
+    {
+      "id": "oaktree-you-cant-predict",
+      "title": "You Can't Predict. You Can Prepare.",
+      "author": "Howard Marks",
+      "year": 2001,
+      "kind": "letter",
+      "note": "看周期与不确定性下如何布阵，而非预测。",
+      "url": "https://www.oaktreecapital.com/insights/memo/you-cant-predict-you-can-prepare",
+      "verified": false
+    },
+    {
+      "id": "oaktree-sea-change",
+      "title": "Sea Change",
+      "author": "Howard Marks",
+      "year": 2022,
+      "kind": "letter",
+      "note": "看利率与风险偏好切换后的新投资环境。",
+      "url": "https://www.oaktreecapital.com/insights/memo/sea-change",
+      "verified": false
+    },
+    {
+      "id": "munger-1994-usc",
+      "title": "A Lesson on Elementary, Worldly Wisdom",
+      "author": "Charlie Munger",
+      "year": 1994,
+      "kind": "letter",
+      "note": "看多元思维模型与逆向思考的现场版。",
+      "url": "https://fs.blog/great-talks/a-lesson-on-worldly-wisdom/",
+      "verified": false
+    },
+    {
+      "id": "drucker-2004-effective-executive",
+      "title": "What Makes an Effective Executive",
+      "author": "Peter F. Drucker",
+      "year": 2004,
+      "kind": "letter",
+      "note": "看有效管理者的八个习惯与行动清单。",
+      "url": "https://hbr.org/2004/06/what-makes-an-effective-executive",
+      "verified": false
+    },
+    {
+      "id": "damodaran-valuation-course",
+      "title": "Valuation (NYU Stern)",
+      "author": "Aswath Damodaran",
+      "year": 2024,
+      "kind": "letter",
+      "note": "看完整估值流程：故事、假设与现金流。",
+      "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/home.htm",
+      "verified": false
+    },
+    {
+      "id": "google-2004-founders-letter",
+      "title": "2004 Founders' Letter (Google IPO)",
+      "author": "Larry Page & Sergey Brin",
+      "year": 2004,
+      "kind": "letter",
+      "note": "看创始人如何设定长期治理与股东沟通。",
+      "url": "https://abc.xyz/investor/founders-letters/2004-ipo-letter/",
+      "verified": false
+    },
+    {
+      "id": "microsoft-1995-internet-memo",
+      "title": "The Internet Tidal Wave",
+      "author": "Bill Gates",
+      "year": 1995,
+      "kind": "letter",
+      "note": "看大公司如何在转折点重排资源与优先级。",
+      "url": "https://www.wired.com/2010/05/0526bill-gates-internet-memo/",
+      "verified": false
+    },
+    {
+      "id": "jpmorgan-2018-dimon-letter",
+      "title": "JPMorgan Chase 2018 Letter to Shareholders",
+      "author": "Jamie Dimon",
+      "year": 2018,
+      "kind": "letter",
+      "note": "看大型金融机构的风险、资本与治理。",
+      "url": "https://www.jpmorganchase.com/ir/annual-report",
+      "verified": false
+    }
+  ],
+  "cases": [
+    {
+      "id": "nvidia",
+      "title": "NVIDIA: GPU 到 AI 基础设施",
+      "author": "WealthOS Research",
+      "year": 2024,
+      "kind": "case",
+      "note": "看 CUDA 生态、数据中心需求与供应链瓶颈。",
+      "url": "https://investor.nvidia.com/",
+      "verified": false
+    },
+    {
+      "id": "tsmc",
+      "title": "TSMC: 先进制程与代工护城河",
+      "author": "WealthOS Research",
+      "year": 2024,
+      "kind": "case",
+      "note": "看制程领先、资本开支与地缘风险。",
+      "url": "https://investor.tsmc.com/english",
+      "verified": false
+    },
+    {
+      "id": "asml",
+      "title": "ASML: 光刻机垄断与周期",
+      "author": "WealthOS Research",
+      "year": 2024,
+      "kind": "case",
+      "note": "看 EUV 壁垒、客户集中与订单周期。",
+      "url": "https://www.asml.com/en/investors",
+      "verified": false
+    },
+    {
+      "id": "apple",
+      "title": "Apple: 生态、服务与资本回报",
+      "author": "WealthOS Research",
+      "year": 2024,
+      "kind": "case",
+      "note": "看硬件生态、服务毛利与回购纪律。",
+      "url": "https://investor.apple.com/",
+      "verified": false
+    },
+    {
+      "id": "microsoft",
+      "title": "Microsoft: 云与订阅转型",
+      "author": "WealthOS Research",
+      "year": 2024,
+      "kind": "case",
+      "note": "看 Azure、Office 订阅与 AI 资本开支。",
+      "url": "https://www.microsoft.com/en-us/investor",
+      "verified": false
+    },
+    {
+      "id": "amazon",
+      "title": "Amazon: 零售、AWS 与自由现金流",
+      "author": "WealthOS Research",
+      "year": 2024,
+      "kind": "case",
+      "note": "看 AWS 利润如何补贴零售与长期投入。",
+      "url": "https://ir.aboutamazon.com/",
+      "verified": false
+    },
+    {
+      "id": "costco",
+      "title": "Costco: 会员制与低毛利飞轮",
+      "author": "WealthOS Research",
+      "year": 2024,
+      "kind": "case",
+      "note": "看会员费、周转效率与客户忠诚度。",
+      "url": "https://investor.costco.com/",
+      "verified": false
+    },
+    {
+      "id": "berkshire-hathaway",
+      "title": "Berkshire Hathaway: 浮存金与资本配置",
+      "author": "WealthOS Research",
+      "year": 2024,
+      "kind": "case",
+      "note": "看保险浮存金、回购与子公司现金流。",
+      "url": "https://www.berkshirehathaway.com/",
+      "verified": false
+    },
+    {
+      "id": "lvmh",
+      "title": "LVMH: 品牌组合与稀缺性",
+      "author": "WealthOS Research",
+      "year": 2024,
+      "kind": "case",
+      "note": "看品牌定价权、渠道控制与并购整合。",
+      "url": "https://www.lvmh.com/investors",
+      "verified": false
+    },
+    {
+      "id": "tesla",
+      "title": "Tesla: 垂直整合与自动驾驶叙事",
+      "author": "WealthOS Research",
+      "year": 2024,
+      "kind": "case",
+      "note": "看成本曲线、产能扩张与估值假设。",
+      "url": "https://ir.tesla.com/",
+      "verified": false
+    }
+  ],
+  "courses": [
+    {
+      "id": "damodaran-nyu-valuation",
+      "title": "Valuation (NYU Stern)",
+      "author": "Aswath Damodaran",
+      "year": 2024,
+      "kind": "course",
+      "note": "从故事到现金流，完整走一遍估值流程。",
+      "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/home.htm",
+      "verified": false
+    },
+    {
+      "id": "yale-financial-markets",
+      "title": "Financial Markets (Yale ECON 252)",
+      "author": "Robert J. Shiller",
+      "year": 2011,
+      "kind": "course",
+      "note": "看行为金融、风险与市场制度的基础框架。",
+      "url": "https://oyc.yale.edu/economics/econ-252",
+      "verified": false
+    },
+    {
+      "id": "mit-15-401-finance-theory",
+      "title": "Finance Theory I (MIT 15.401)",
+      "author": "MIT OpenCourseWare",
+      "year": 2008,
+      "kind": "course",
+      "note": "看现值、资产定价与资本预算的严谨基础。",
+      "url": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+      "verified": false
+    },
+    {
+      "id": "wharton-business-foundations",
+      "title": "Business Foundations (Wharton)",
+      "author": "Wharton School",
+      "year": 2016,
+      "kind": "course",
+      "note": "补商业、会计、营销与运营的共同语言。",
+      "url": "https://www.coursera.org/specializations/wharton-business-foundations",
+      "verified": false
+    },
+    {
+      "id": "stanford-cs229",
+      "title": "Machine Learning (Stanford CS229)",
+      "author": "Stanford University",
+      "year": 2024,
+      "kind": "course",
+      "note": "看机器学习底层，理解智能工具的边界。",
+      "url": "https://cs229.stanford.edu/",
+      "verified": false
+    }
+  ],
+  "masters": [
+    {
+      "id": "warren-buffett",
+      "title": "Warren Buffett: 资本配置与长期主义",
+      "author": "Warren Buffett",
+      "year": 1977,
+      "kind": "master",
+      "note": "读股东信，学资本配置、护城河与耐心。",
+      "url": "https://www.berkshirehathaway.com/",
+      "verified": false
+    },
+    {
+      "id": "charlie-munger",
+      "title": "Charlie Munger: 多元思维模型",
+      "author": "Charlie Munger",
+      "year": 2005,
+      "kind": "master",
+      "note": "读《穷查理宝典》，学逆向思考与避免愚蠢。",
+      "url": "https://stripe.press/poor-charlies-almanack",
+      "verified": false
+    },
+    {
+      "id": "howard-marks",
+      "title": "Howard Marks: 周期与风险",
+      "author": "Howard Marks",
+      "year": 2011,
+      "kind": "master",
+      "note": "读备忘录，学风险控制与周期定位。",
+      "url": "https://www.oaktreecapital.com/insights",
+      "verified": false
+    },
+    {
+      "id": "ray-dalio",
+      "title": "Ray Dalio: 债务周期与原则",
+      "author": "Ray Dalio",
+      "year": 2017,
+      "kind": "master",
+      "note": "读债务周期，学把原则写成可执行规则。",
+      "url": "https://www.principles.com/",
+      "verified": false
+    },
+    {
+      "id": "aswath-damodaran",
+      "title": "Aswath Damodaran: 估值与叙事",
+      "author": "Aswath Damodaran",
+      "year": 2017,
+      "kind": "master",
+      "note": "读估值教材，学故事与数字互相校验。",
+      "url": "https://pages.stern.nyu.edu/~adamodar/",
+      "verified": false
+    },
+    {
+      "id": "jeff-bezos",
+      "title": "Jeff Bezos: 长期主义与 Day 1",
+      "author": "Jeff Bezos",
+      "year": 1997,
+      "kind": "master",
+      "note": "读股东信，学长期决策与组织反熵。",
+      "url": "https://www.aboutamazon.com/about-us/shareholder-letters",
+      "verified": false
+    },
+    {
+      "id": "peter-drucker",
+      "title": "Peter Drucker: 有效管理",
+      "author": "Peter Drucker",
+      "year": 1966,
+      "kind": "master",
+      "note": "读有效管理者，学时间、贡献与用人。",
+      "url": "https://www.drucker.institute/",
+      "verified": false
+    },
+    {
+      "id": "michael-porter",
+      "title": "Michael Porter: 竞争战略",
+      "author": "Michael Porter",
+      "year": 1980,
+      "kind": "master",
+      "note": "读五力与价值链，学结构分析。",
+      "url": "https://www.hbs.edu/",
+      "verified": false
+    },
+    {
+      "id": "clayton-christensen",
+      "title": "Clayton Christensen: 颠覆式创新",
+      "author": "Clayton Christensen",
+      "year": 1997,
+      "kind": "master",
+      "note": "读创新者的窘境，学识别颠覆盲区。",
+      "url": "https://www.hbs.edu/",
+      "verified": false
+    },
+    {
+      "id": "daniel-kahneman",
+      "title": "Daniel Kahneman: 判断与偏差",
+      "author": "Daniel Kahneman",
+      "year": 2011,
+      "kind": "master",
+      "note": "读快思慢想，学识别认知偏差。",
+      "url": "https://www.nobelprize.org/prizes/economic-sciences/2002/kahneman/",
+      "verified": false
+    }
+  ],
+  "sources": [
+    {
+      "id": "sec-edgar-source",
+      "title": "SEC EDGAR",
+      "author": "U.S. Securities and Exchange Commission",
+      "year": 1993,
+      "kind": "source",
+      "note": "查 10-K/10-Q、代理书与内幕交易原始文件。",
+      "url": "https://www.sec.gov/edgar/search/",
+      "verified": false
+    },
+    {
+      "id": "fred-source",
+      "title": "FRED",
+      "author": "Federal Reserve Bank of St. Louis",
+      "year": 1991,
+      "kind": "source",
+      "note": "查利率、通胀与就业的长期时间序列。",
+      "url": "https://fred.stlouisfed.org/",
+      "verified": false
+    },
+    {
+      "id": "company-ir",
+      "title": "公司投资者关系（Apple 示例）",
+      "author": "Apple",
+      "year": 2024,
+      "kind": "source",
+      "note": "看财报、电话会与股东信的一手入口。",
+      "url": "https://investor.apple.com/",
+      "verified": false
+    },
+    {
+      "id": "berkshire-letters",
+      "title": "Berkshire Hathaway Shareholder Letters",
+      "author": "Warren Buffett",
+      "year": 1977,
+      "kind": "source",
+      "note": "按年份读资本配置与市场判断的演进。",
+      "url": "https://www.berkshirehathaway.com/letters/letters.html",
+      "verified": false
+    },
+    {
+      "id": "oaktree-memos",
+      "title": "Oaktree Memos",
+      "author": "Howard Marks",
+      "year": 1990,
+      "kind": "source",
+      "note": "看周期、风险与市场情绪的连续样本。",
+      "url": "https://www.oaktreecapital.com/insights/memo",
+      "verified": false
+    },
+    {
+      "id": "financial-news",
+      "title": "FT / WSJ / Bloomberg / Reuters",
+      "author": "财经媒体编辑部",
+      "year": 2024,
+      "kind": "source",
+      "note": "交叉验证事件，避免单一叙事。",
+      "url": "https://www.ft.com/",
+      "verified": false
+    },
+    {
+      "id": "the-economist",
+      "title": "The Economist",
+      "author": "The Economist Group",
+      "year": 1843,
+      "kind": "source",
+      "note": "看长期结构与制度比较，补宏观视野。",
+      "url": "https://www.economist.com/",
+      "verified": false
+    },
+    {
+      "id": "stratechery",
+      "title": "Stratechery",
+      "author": "Ben Thompson",
+      "year": 2013,
+      "kind": "source",
+      "note": "看科技商业模式与平台竞争的框架。",
+      "url": "https://stratechery.com/",
+      "verified": false
+    },
+    {
+      "id": "semianalysis",
+      "title": "SemiAnalysis",
+      "author": "Dylan Patel",
+      "year": 2020,
+      "kind": "source",
+      "note": "看半导体供应链、制程与 AI 算力的深度。",
+      "url": "https://www.semianalysis.com/",
+      "verified": false
+    },
+    {
+      "id": "hbr-mit-sloan",
+      "title": "Harvard Business Review / MIT Sloan Management Review",
+      "author": "HBR / MIT SMR",
+      "year": 1922,
+      "kind": "source",
+      "note": "看管理、战略与组织的一手研究。",
+      "url": "https://hbr.org/",
+      "verified": false
+    }
+  ]
+}
