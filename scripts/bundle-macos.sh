@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/dist"
 APP="$OUT/WealthOS.app"
-VERSION="${VERSION:-$(node -p "require('$ROOT/package.json').version" 2>/dev/null || echo 1.15.0)}"
+VERSION="${VERSION:-$(node -p "require('$ROOT/package.json').version" 2>/dev/null || echo 1.17.0)}"
 NODE_BIN="${NODE_BIN:-$(command -v node || true)}"
 [[ -x "$NODE_BIN" ]] || { echo "missing node binary; set NODE_BIN" >&2; exit 1; }
 [[ -f "$ROOT/frontend/dist/app.js" ]] || { echo "frontend not built" >&2; exit 1; }
@@ -23,6 +23,12 @@ cp -R "$ROOT/seeds" "$APPRES/seeds"
 mkdir -p "$APPRES/frontend"
 cp -R "$ROOT/frontend/dist" "$APPRES/frontend/dist"
 cp "$ROOT/package.json" "$APPRES/package.json"
+
+# Native window shell (Tauri). If missing, the launcher falls back to the browser.
+TAURI_BIN="$ROOT/apps/desktop/src-tauri/target/release/wealthos-desktop"
+if [[ -x "$TAURI_BIN" ]]; then
+  cp "$TAURI_BIN" "$APP/Contents/Resources/WealthOS-desktop"
+fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -66,6 +72,11 @@ fi
 if ! curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1; then
   osascript -e 'display alert "WealthOS 启动失败" message "请查看 ~/Library/Application Support/WealthOS/data/app.log"' >/dev/null 2>&1 || true
   exit 1
+fi
+
+if [[ -x "$RES/WealthOS-desktop" && "${WEALTHOS_BROWSER:-}" != "1" ]]; then
+  export WEALTHOS_HOME="$APPRES" WEALTHOS_NODE="$RES/node"
+  exec "$RES/WealthOS-desktop"
 fi
 
 [[ "${WEALTHOS_NO_OPEN:-}" == "1" ]] || open "http://127.0.0.1:$PORT/"

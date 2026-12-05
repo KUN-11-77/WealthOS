@@ -1,6 +1,7 @@
 import type { Db } from '../infrastructure/db.ts';
 import { newId, log } from '../infrastructure/log.ts';
-import { addSpendUsd, defaultGenerator, estimateCost, isConfigured, validateCitations, type EvidenceItem } from '../infrastructure/intelligence.ts';
+import { addSpendUsd, defaultGenerator, estimateCost, isConfigured, type EvidenceItem } from '../infrastructure/intelligence.ts';
+import { getBars } from './market.ts';
 import { execFile } from 'node:child_process';
 
 export type LessonPayload = {
@@ -22,7 +23,7 @@ const STYLE = `你是给聪明但非金融专业读者上课的商学院教授�
 - 必须有一处反方或不确定性，不许把故事讲成必然
 - 结尾问一个读者能自己验证的问题
 - 只使用给定的事实，不许新增数字、日期、人名、公司名
-返回严格 JSON：{"title":string,"hook":string,"conceptPlain":string,"caseNarrative":string,"mechanism":string[],"textbookSays":string,"counterpoint":string,"takeaway":string,"questions":string[]}`;
+返回严格 JSON：{"title":string,"hook":string,"conceptPlain":string,"caseNarrative":string,"mechanism":string[]（至少 3 步）,"textbookSays":string,"counterpoint":string,"takeaway":string,"questions":string[]（必须 2-3 个，读者能自己验证的具体问题）}`;
 
 const BANNED = ['在当今', '随着', '首先', '其次', '综上所述', '值得注意的是', '总而言之'];
 
@@ -156,6 +157,8 @@ export function listLessons(db: Db, limit = 20) {
     year: r.year === null ? null : Number(r.year),
     sources: JSON.parse(String(r.sources_json)) as Array<{ label: string; url: string }>,
     facts: r.facts_json ? (JSON.parse(String(r.facts_json)) as string[]) : [],
+    kind: String(r.kind ?? 'case'),
+    chart: r.chart_json ? (JSON.parse(String(r.chart_json)) as { symbol: string; annotations: ChartAnnotation[] }) : null,
     createdAt: String(r.created_at),
     costUsd: Number(r.cost_usd),
   }));
@@ -187,4 +190,82 @@ export async function ensureLessonCadence(db: Db): Promise<number> {
   if (n >= 6) return 0;
   const result = await generateLesson(db);
   return result.status === 'ok' ? 1 : 0;
+}
+
+export type ChartAnnotation = { time: string; price: number; label: string };
+
+/** Deterministic annotations straight from bars: gap, volume spike, MA cross. */
+export function computeAnnotations(bars: Array<{ ts: string; close: number; high: number; low: number; volume: number }>): ChartAnnotation[] {
+  if (bars.length < 30) return [];
+  const out: ChartAnnotation[] = [];
+  const sma = (n: number, i: number) => {
+    if (i + 1 < n) return null;
+    let s = 0;
+    for (let k = i - n + 1; k <= i; k++) s += bars[k].close;
+    return s / n;
+  };
+  // largest volume in the window
+  let vi = 0;
+  for (let i = 1; i < bars.length; i++) if (bars[i].volume > bars[vi].volume) vi = i;
+  out.push({ time: bars[vi].ts, price: bars[vi].high, label: '成交量峰值' });
+  // biggest single-day gap vs prior close
+  let gi = 0;
+  let gap = 0;
+  for (let i = 1; i < bars.length; i++) {
+    const g = Math.abs((bars[i].close - bars[i - 1].close) / bars[i - 1].close);
+    if (g > gap) { gap = g; gi = i; }
+  }
+  if (gi > 0) out.push({ time: bars[gi].ts, price: bars[gi].close, label: `单日 ${(gap * 100).toFixed(1)}% 波动` });
+  // last MA20/MA50 cross
+  let cross = -1;
+  for (let i = 1; i < bars.length; i++) {
+    const a20 = sma(20, i - 1), a50 = sma(50, i - 1), b20 = sma(20, i), b50 = sma(50, i);
+    if (a20 === null || a50 === null || b20 === null || b50 === null) continue;
+    if ((a20 - a50) * (b20 - b50) < 0) cross = i;
+  }
+  if (cross > 0) out.push({ time: bars[cross].ts, price: bars[cross].close, label: '均线交叉' });
+  return out.slice(0, 3);
+}
+
+export async function generateChartLesson(db: Db, symbol: string) {
+  if (!isConfigured()) return { status: 'unconfigured', lessonId: null, message: '未配置 DeepSeek API Key' };
+  const bars = getBars(db, symbol, 160);
+  if (bars.length < 60) return { status: 'empty', lessonId: null, message: '行情不足' };
+  const annotations = computeAnnotations(bars);
+  const first = bars[0], last = bars[bars.length - 1];
+  const change = ((last.close - first.close) / first.close) * 100;
+  const max = Math.max(...bars.map((b) => b.high));
+  const min = Math.min(...bars.map((b) => b.low));
+  const concept = db.prepare("SELECT * FROM curriculum_concepts WHERE concept_id IN ('c-fiveforces','c-expect') ORDER BY RANDOM() LIMIT 1").get() as Record<string, string>;
+  const gen = defaultGenerator(1600);
+  if (!gen) return { status: 'unconfigured', lessonId: null, message: '未配置 DeepSeek API Key' };
+
+  const user = JSON.stringify({
+    symbol, window: `${first.ts} ~ ${last.ts}`, changePct: Number(change.toFixed(2)),
+    high: max, low: min, lastClose: last.close,
+    annotations,
+    concept: { title: concept.title, plain: concept.plain, textbook: concept.textbook },
+    task: '用这张真实 K 线讲清楚一个技术/预期概念；注释只能引用给定标注，不得新增点位。',
+  }, null, 2);
+
+  let out;
+  try { out = await gen({ system: STYLE, user }); } catch (e) { return { status: 'error', lessonId: null, message: (e as Error).message }; }
+  addSpendUsd(db, estimateCost(out.promptTokens, out.completionTokens));
+  const raw = parse(out.raw);
+  if (!raw) return { status: 'invalid', lessonId: null, message: '模型输出不是 JSON' };
+  const payload: LessonPayload = {
+    title: String(raw.title ?? ''), hook: String(raw.hook ?? ''), conceptPlain: String(raw.conceptPlain ?? ''),
+    caseNarrative: String(raw.caseNarrative ?? ''),
+    mechanism: Array.isArray(raw.mechanism) ? raw.mechanism.map(String).slice(0, 6) : [],
+    textbookSays: String(raw.textbookSays ?? ''), counterpoint: String(raw.counterpoint ?? ''),
+    takeaway: String(raw.takeaway ?? ''), questions: Array.isArray(raw.questions) ? raw.questions.map(String).slice(0, 4) : [],
+  };
+  const problems = lintLesson(payload);
+  if (problems.length) return { status: 'style_rejected', lessonId: null, message: problems.join('; ') };
+  const id = newId('lesson');
+  db.prepare('INSERT INTO lessons (lesson_id, concept_id, case_id, title, payload_json, sources_json, model, cost_usd, kind, chart_json) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .run(id, concept.concept_id, null, payload.title, JSON.stringify(payload), JSON.stringify([{ label: 'Nasdaq quotes', url: 'https://www.nasdaq.com/market-activity/stocks/' + symbol.toLowerCase() }]), 'deepseek-chat', estimateCost(out.promptTokens, out.completionTokens), 'chart', JSON.stringify({ symbol, annotations }));
+  log('info', 'lesson.chart_generated', { lessonId: id, symbol });
+  notify(payload.title, payload.hook.slice(0, 80));
+  return { status: 'ok', lessonId: id, title: payload.title };
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useCommand } from '../../shared/api/useCommand.ts';
 import { cmd } from '../../shared/api/client.ts';
 import { Badge, Card, CardHead, Empty, Loading } from '../../shared/design-system/ui.tsx';
+import { AnnotatedChart } from './AnnotatedChart.tsx';
 import { timeAgo } from '../../shared/format.ts';
 
 type Lesson = {
@@ -10,6 +11,7 @@ type Lesson = {
   concept: { title: string; textbook: string } | null;
   caseTitle: string | null; year: number | null; facts: string[];
   sources: Array<{ label: string; url: string }>; createdAt: string;
+  kind: string; chart: { symbol: string; annotations: Array<{ time: string; price: number; label: string }> } | null;
 };
 
 export function LearnPage({ initialId }: { initialId?: string }) {
@@ -17,6 +19,7 @@ export function LearnPage({ initialId }: { initialId?: string }) {
   const [selected, setSelected] = useState<string | null>(initialId ?? null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'all' | 'chart' | 'case'>('all');
 
   useEffect(() => { if (!selected && lessons.data?.items.length) setSelected(lessons.data.items[0].lessonId); }, [lessons.data, selected]);
 
@@ -35,15 +38,21 @@ export function LearnPage({ initialId }: { initialId?: string }) {
     <div className="learn-layout">
       <aside className="learn-rail">
         <div className="row" style={{ marginBottom: 8 }}>
-          <span className="kicker">课程 · 每 3 小时一节</span>
+          <span className="kicker">教材 · 每 3 小时一节</span>
           <span className="spacer" />
-          <button className="btn sm" onClick={generate} disabled={busy}>{busy ? '备课中…' : '现在讲一节'}</button>
+          <button className="btn sm" onClick={generate} disabled={busy}>{busy ? '备课中…' : '讲一节'}</button>
+          <button className="btn ghost sm" onClick={async () => { setBusy(true); try { const r = await cmd<{ status: string; lessonId: string | null; message?: string }>('lesson.generateChart', { symbol: 'NVDA' }); if (r.status === 'ok') { lessons.reload(); if (r.lessonId) setSelected(r.lessonId); } else setNote(r.message ?? r.status); } finally { setBusy(false); } }} disabled={busy}>K 线课</button>
+        </div>
+        <div className="row" style={{ gap: 4, marginBottom: 9 }}>
+          {([['all', '全部'], ['chart', '图表课'], ['case', '案例课']] as const).map(([k, label]) => (
+            <button key={k} className={`chip ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>{label}</button>
+          ))}
         </div>
         {note ? <div className="tiny" style={{ color: 'var(--accent)', marginBottom: 6 }}>{note}</div> : null}
         {lessons.loading && !lessons.data ? <Loading lines={6} /> : null}
         {!lessons.loading && !lessons.data?.items.length ? <Empty title="还没有课程" hint="点「现在讲一节」，从课程库里选一个概念和一个真实案例。" /> : null}
         <div className="lesson-list">
-          {lessons.data?.items.map((l) => (
+          {lessons.data?.items.filter((l) => filter === 'all' || l.kind === filter).map((l) => (
             <button key={l.lessonId} className={`lesson-item ${active?.lessonId === l.lessonId ? 'active' : ''}`} onClick={() => setSelected(l.lessonId)}>
               <div className="row tiny faint" style={{ gap: 6 }}>
                 {l.concept ? <span>{l.concept.title}</span> : null}
@@ -73,6 +82,12 @@ function LessonView({ lesson }: { lesson: Lesson }) {
       </div>
       <h1 className="lesson-title">{p.title}</h1>
       <p className="lesson-hook">{p.hook}</p>
+      {lesson.chart ? (
+        <figure className="lesson-figure">
+          <AnnotatedChart symbol={lesson.chart.symbol} annotations={lesson.chart.annotations} />
+          <figcaption>{lesson.chart.symbol} · 日线（Nasdaq，延迟）· 标注来自数据：成交量峰值 / 最大单日波动 / 均线交叉</figcaption>
+        </figure>
+      ) : null}
 
       <div className="lesson-grid">
         <section>

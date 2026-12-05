@@ -1,0 +1,2 @@
+ALTER TABLE lessons ADD COLUMN kind TEXT NOT NULL DEFAULT 'case';
+ALTER TABLE lessons ADD COLUMN chart_json TEXT;
