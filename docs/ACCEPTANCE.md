@@ -8,7 +8,7 @@
 
 | 蓝图要求 | 状态 | 证据 / 说明 |
 | --- | --- | --- |
-| 可安装桌面壳（mac/Win 构建可启动） | 部分 | macOS：`scripts/bundle-macos.sh` 产出 `dist/WealthOS.app`（ad-hoc 签名，可启动，4.2 MB）；未公证、无 DMG、无自动更新；Windows 未验证（ADR-001） |
+| 可安装桌面壳（mac/Win 构建可启动） | 部分 | macOS：自包含 `dist/WealthOS-1.15.0.dmg`（43MB，内置 Node/core/前端，已从 DMG 安装实测，hdiutil VALID，ad-hoc 签名）；浏览器启动器而非原生窗口；未公证、无自动更新；Windows 未验证（ADR-001） |
 | SQLite Schema、迁移、日志、凭据存储 | 已实现 | `migrations/001..003`，`migrate()` 幂等测试；日志正则脱敏 `infrastructure/log.ts`；凭据不入库（ADR-003） |
 | Provider Registry 与统一数据合同 | 已实现 | `providers/sources` 表 + `seedReferenceData`；`contracts/types.ts` 前后端共用 |
 | Entity Engine：Company / Instrument 身份映射 | 已实现 | `domain/entity.ts`，内部 ID + CIK/ticker 映射；测试 `entity: company tokens…` |
