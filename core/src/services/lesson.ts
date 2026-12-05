@@ -2,6 +2,7 @@ import type { Db } from '../infrastructure/db.ts';
 import { newId, log } from '../infrastructure/log.ts';
 import { addSpendUsd, defaultGenerator, estimateCost, isConfigured, type EvidenceItem } from '../infrastructure/intelligence.ts';
 import { getBars } from './market.ts';
+import { getSyllabus } from './syllabus.ts';
 import { execFile } from 'node:child_process';
 
 export type LessonPayload = {
@@ -104,9 +105,11 @@ function findPassage(db: Db, q: string, conceptId?: string): { book: string; pag
 
 export async function generateLesson(db: Db, input?: { conceptId?: string; caseId?: string }) {
   if (!isConfigured()) return { status: 'unconfigured', lessonId: null as string | null, message: '未配置 DeepSeek API Key' };
-  const pair = input?.conceptId
+  let auto = input?.conceptId;
+  if (!auto) auto = getSyllabus(db).newConcepts[0]?.conceptId;
+  const pair = auto
     ? {
-        concept: db.prepare('SELECT * FROM curriculum_concepts WHERE concept_id = ?').get(input.conceptId) as Record<string, string>,
+        concept: db.prepare('SELECT * FROM curriculum_concepts WHERE concept_id = ?').get(auto) as Record<string, string>,
         kase: (input.caseId
           ? db.prepare('SELECT * FROM case_studies WHERE case_id = ?').get(input.caseId)
           : db.prepare('SELECT * FROM case_studies ORDER BY RANDOM() LIMIT 1').get()) as Record<string, unknown>,

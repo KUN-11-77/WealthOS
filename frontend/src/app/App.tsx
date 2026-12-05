@@ -161,7 +161,7 @@ export function App() {
           <ResearchPage symbol={param ?? 'AAPL'} navigate={navigate} initialTab={query.get('tab') ?? undefined} />
         ) : null}
         {section === 'paper' ? <DailyPage /> : null}
-        {section === 'learn' ? <LearnPage initialId={param} initialMode={query.get('mode') ?? undefined} /> : null}
+        {section === 'learn' ? <LearnPage initialId={param} initialMode={query.get('mode') ?? undefined} initialConcept={query.get('concept') ?? undefined} /> : null}
         {section === 'knowledge' ? <KnowledgePage initialNote={query.get('note') ?? undefined} /> : null}
         {section === 'settings' ? <SettingsPage /> : null}
       </main>

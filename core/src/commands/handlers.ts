@@ -53,6 +53,7 @@ import { exportVault, getNote, listNotes, listTags, saveNote } from '../services
 import { audit, listAudit } from '../infrastructure/audit.ts';
 import { curriculumTree, generateChartLesson, generateLesson, listLessons } from '../services/lesson.ts';
 import { getPaper } from '../services/paper.ts';
+import { getSyllabus } from '../services/syllabus.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -152,6 +153,8 @@ export const handlers: Record<string, Handler> = {
     ).all(q, limit) as Array<Record<string, unknown>>;
     return { items: rows };
   },
+
+  'syllabus.today': (db) => getSyllabus(db),
 
   'paper.today': (db) => getPaper(db),
 

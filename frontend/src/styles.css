@@ -751,3 +751,9 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .academy-header { border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: baseline; }
 .academy-kicker { font-size: 9px; letter-spacing: .18em; color: var(--accent); text-transform: uppercase; }
 .academy-module { font-size: 10px; letter-spacing: .08em; color: var(--muted); }
+
+.front-progress { font-size: 10px; color: var(--faint); margin-bottom: 6px; }
+.syllabus-item { display: flex; gap: 8px; align-items: baseline; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 6px 0; text-align: left; cursor: pointer; font-size: 13px; color: var(--ink-soft); }
+.syllabus-item:hover { color: var(--accent); }
+.syllabus-num { font-family: var(--mono); font-size: 9.5px; color: var(--faint); width: 18px; }
+.syllabus-review { margin-top: 8px; }

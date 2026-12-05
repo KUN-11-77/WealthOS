@@ -20,12 +20,12 @@ type Concept = {
 };
 type Module = { moduleId: string; title: string; subtitle: string; concepts: Concept[] };
 
-export function LearnPage({ initialId, initialMode }: { initialId?: string; initialMode?: string }) {
+export function LearnPage({ initialId, initialMode, initialConcept }: { initialId?: string; initialMode?: string; initialConcept?: string }) {
   const lessons = useCommand<{ items: Lesson[] }>('lesson.list');
   const tree = useCommand<{ modules: Module[] }>('curriculum.tree');
-  const [mode, setMode] = useState<'lessons' | 'textbook'>(initialMode === 'textbook' ? 'textbook' : 'lessons');
+  const [mode, setMode] = useState<'lessons' | 'textbook'>(initialMode === 'textbook' || initialConcept ? 'textbook' : 'lessons');
   const [selected, setSelected] = useState<string | null>(initialId ?? null);
-  const [conceptId, setConceptId] = useState<string | null>(null);
+  const [conceptId, setConceptId] = useState<string | null>(initialConcept ?? null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'chart' | 'case'>('all');

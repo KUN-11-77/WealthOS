@@ -24,6 +24,7 @@ export function TodayPage() {
   const navigate = (hash: string) => { window.location.hash = hash; };
   const paper = useCommand<Paper>('paper.today');
   const digest = useCommand<Digest>('today.digest');
+  const syllabus = useCommand<{ newConcepts: Array<{ conceptId: string; title: string; chapter: number }>; review: Array<{ conceptId: string; title: string; due: string }>; progress: { taught: number; total: number } }>('syllabus.today');
   const today = new Date();
   const dateLine = today.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
   const a = paper.data?.analysis;
@@ -102,6 +103,29 @@ export function TodayPage() {
             ))}
             <div className="front-note">相对 SPY 的当日超额收益</div>
           </section>
+
+          {syllabus.data ? (
+            <section>
+              <h3 className="front-section">TODAY'S SYLLABUS · 今日课程</h3>
+              <div className="front-progress">{syllabus.data.progress.taught} / {syllabus.data.progress.total} 概念已讲</div>
+              {syllabus.data.newConcepts.map((c, i) => (
+                <button key={c.conceptId} className="syllabus-item" onClick={() => { window.location.hash = `#/learn?mode=textbook&concept=${c.conceptId}`; }}>
+                  <span className="syllabus-num">{String(i + 1).padStart(2, '0')}</span>
+                  <span>{c.title}</span>
+                </button>
+              ))}
+              {syllabus.data.review.length ? (
+                <div className="syllabus-review">
+                  <div className="front-note">复习到期</div>
+                  {syllabus.data.review.map((c) => (
+                    <button key={c.conceptId} className="syllabus-item" onClick={() => { window.location.hash = `#/learn?mode=textbook&concept=${c.conceptId}`; }}>
+                      <span className="syllabus-num">↺</span><span>{c.title} · {c.due}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
 
           {paper.data?.concept ? (
             <section>
