@@ -5,6 +5,7 @@ import type { MacroSeries, Quote } from '../../shared/api/types.ts';
 import { Badge, Card, CardHead, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
 import { ChartWorkstation } from './ChartWorkstation.tsx';
 import { RefreshButton } from '../../shared/design-system/RefreshButton.tsx';
+import { PipelineBar } from './PipelineBar.tsx';
 import { fmtNum, fmtPct, fmtPrice, signClass } from '../../shared/format.ts';
 
 type WatchRow = {
@@ -65,10 +66,28 @@ export function MarketsPage({ navigate, initialSymbol, initialTab }: { navigate:
     }
   };
 
-  const refresh = () => {
-    watch.reload();
-    overview.reload();
-    macro.reload();
+  const [syncing, setSyncing] = useState(false);
+  const [syncNote, setSyncNote] = useState<string | null>(null);
+  const pipeline = useCommand<Parameters<typeof PipelineBar>[0]['data']>('system.pipeline');
+
+  const refresh = async () => {
+    setSyncing(true);
+    setSyncNote(null);
+    try {
+      const result = await cmd<{ results: Array<{ kind: string; ok: boolean; items: number; error?: string }> }>('system.sync', {
+        kinds: ['quotes'],
+      });
+      const r = result.results[0];
+      setSyncNote(r ? `${r.ok ? '同步完成' : '部分失败'} · ${r.items} 项` : '同步完成');
+      watch.reload();
+      overview.reload();
+      macro.reload();
+      pipeline.reload();
+    } catch {
+      setSyncNote('同步失败');
+    } finally {
+      setSyncing(false);
+    }
   };
 
   return (
@@ -85,7 +104,8 @@ export function MarketsPage({ navigate, initialSymbol, initialTab }: { navigate:
           <button className="btn" onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
             {editing ? '完成编辑' : '编辑关注'}
           </button>
-          <RefreshButton busy={watch.loading || overview.loading} onClick={refresh} label="刷新行情" />
+          <RefreshButton busy={syncing || watch.loading || overview.loading} onClick={refresh} label="同步并刷新" />
+          {syncNote ? <span className="tiny faint">{syncNote}</span> : null}
         </div>
       </div>
 
@@ -100,6 +120,17 @@ export function MarketsPage({ navigate, initialSymbol, initialTab }: { navigate:
       </div>
 
       {tab === 'desk' ? <OverviewStrip overview={overview} /> : null}
+      {tab === 'desk' ? (
+        <PipelineBar
+          data={pipeline.data}
+          loading={pipeline.loading}
+          onSynced={() => {
+            pipeline.reload();
+            watch.reload();
+            overview.reload();
+          }}
+        />
+      ) : null}
 
       {tab === 'desk' ? (
         <div className="desk">

@@ -9,6 +9,7 @@ import {
   createAlert,
   deleteAlert,
   getOverview,
+  getPipeline,
   getScreener,
   getSectorHeatmap,
   getSectorRotation,
@@ -72,6 +73,8 @@ export type Handler = (db: Db, payload: Record<string, unknown>) => Promise<unkn
 
 export const handlers: Record<string, Handler> = {
   'system.status': (db) => getSystemStatus(db),
+
+  'system.pipeline': (db) => getPipeline(db),
 
   'system.sync': async (db, payload) => {
     const raw = (payload.kinds as string[] | undefined) ?? ['news', 'quotes', 'macro'];

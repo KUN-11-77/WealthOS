@@ -404,6 +404,60 @@ export function getSystemStatus(db: Db): SystemStatus {
   };
 }
 
+export type PipelineRun = {
+  jobId: string; kind: string; startedAt: string; finishedAt: string | null;
+  status: string; items: number; error: string | null;
+};
+
+/** Data pipeline view: per-source freshness/health plus recent sync jobs. */
+export function getPipeline(db: Db, limit = 8) {
+  const sources = db
+    .prepare(
+      `SELECT s.source_id, s.name, s.kind, s.refresh_secs, s.last_fetch_at, s.last_status, s.last_error,
+              p.name AS provider
+       FROM sources s JOIN providers p ON p.provider_id = s.provider_id
+       WHERE s.enabled = 1 ORDER BY s.kind, s.name`,
+    )
+    .all() as Array<Record<string, unknown>>;
+
+  const now = Date.now();
+  const rows = sources.map((r) => {
+    const last = r.last_fetch_at ? Date.parse(String(r.last_fetch_at)) : null;
+    const due = last ? last + Number(r.refresh_secs) * 1000 : null;
+    return {
+      sourceId: String(r.source_id),
+      name: String(r.name),
+      kind: String(r.kind),
+      provider: String(r.provider),
+      lastFetchAt: r.last_fetch_at ? String(r.last_fetch_at) : null,
+      lastStatus: r.last_status ? String(r.last_status) : null,
+      lastError: r.last_error ? String(r.last_error) : null,
+      overdue: due !== null ? due <= now : true,
+      nextDueAt: due ? new Date(due).toISOString() : null,
+    };
+  });
+
+  const jobs = db.prepare('SELECT job_id, kind, started_at, finished_at, status, items, error_msg FROM sync_jobs ORDER BY started_at DESC LIMIT ?').all(limit) as Array<Record<string, unknown>>;
+  return {
+    sources: rows,
+    jobs: jobs.map((j) => ({
+      jobId: String(j.job_id),
+      kind: String(j.kind),
+      startedAt: String(j.started_at),
+      finishedAt: j.finished_at ? String(j.finished_at) : null,
+      status: String(j.status),
+      items: Number(j.items),
+      error: j.error_msg ? String(j.error_msg) : null,
+    })) as PipelineRun[],
+    summary: {
+      total: rows.length,
+      ok: rows.filter((r) => r.lastStatus === 'ok').length,
+      error: rows.filter((r) => r.lastStatus === 'error').length,
+      overdue: rows.filter((r) => r.overdue).length,
+    },
+  };
+}
+
 export function getCompanyBySymbol(db: Db, symbol: string): Company | null {
   const row = db
     .prepare(

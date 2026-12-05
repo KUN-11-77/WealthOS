@@ -15,7 +15,7 @@
 | 一家公司纵向切片：披露 → 新闻 → 行情 → 研究 → 笔记 | 已实现 | AAPL：120 条申报、数千条财务事实（全 6 家公司共 2,629 条）、日线、项目 `pr-aapl`、Memo 导出；相关报道仅在标题/摘要提到公司时关联（AAPL 近期无提及，界面显示 0 并说明） |
 | 统一实体服务：同一公司跨模块一致 | 已实现 | 所有模块按 `company_id` / `symbol` 解析，`research.dossier` 与 `markets` 共用 `getCompanyBySymbol` |
 | SEC 数据接入：原始披露可定位 | 已实现 | `filings.url` 直连 `sec.gov/Archives/...`；`financial_facts.accession` 可追溯 |
-| 行情接入：真实/延迟状态明确、无模拟数据 | 已实现 | 33 个标的、41 条报价与 8,580 根日线；`freshness=delayed`、`delay_minutes=15`、`marketStatus=closed`；无数据时显示“无报价” |
+| 行情接入：真实/延迟状态明确、无模拟数据 | 已实现 | 42 个标的、50 条报价与 10,920 根日线；`freshness=delayed`、`delay_minutes=15`、`marketStatus=closed`；无数据时显示“无报价” |
 | 研究与导出：保存项目、证据并导出 Markdown | 已实现 | `research.saveThesis`（版本化）、`research.memo`、`knowledge.export`（新目录，不覆盖） |
 
 ## 2. News / Today（Phase 2 核心）
@@ -43,6 +43,8 @@
 | Watchlist 分组、持久化 | 部分 | 单一 watchlist，可增删并持久化顺序；分组与列配置未实现 |
 | Screener | 已实现（基础） | 1 周/1 月/3 月/年初至今收益，点击表头排序（`getScreener`） |
 | 行业热力图 | 已实现 | 按行业分组、当日/1 周/1 月切换、组均值、颜色+箭头+数值三重编码 |
+| 行业轮动 | 已实现 | 11 个 SPDR 行业 ETF 相对 SPY 的同周期收益排序（`markets.rotation`） |
+| 数据管道状态 | 已实现 | `system.pipeline`：每来源最近抓取/逾期/失败原因 + 最近任务；「同步并刷新」触发真实同步并显示新增条数 |
 | Heatmap | 已实现 | 方向色条 + 箭头 + 数值三重编码（颜色非唯一标识） |
 | Alerts | 已实现（本地） | 阈值规则、边沿触发、状态与检查时间落库；不发送外部通知 |
 | Market Overview | 已实现 | 指数、广度、10Y/2Y/30Y、VIX、美元指数、WTI |
