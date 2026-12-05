@@ -1,5 +1,6 @@
 import { useCommand } from '../../shared/api/useCommand.ts';
 import { FlipClock } from '../../shared/design-system/FlipClock.tsx';
+import { PUBLICATION } from '../../shared/publication.ts';
 import { fmtPct, signClass, timeAgo } from '../../shared/format.ts';
 
 type Analysis = {
@@ -48,9 +49,9 @@ export function TodayPage() {
   return (
     <div className="front">
       <header className="front-masthead">
-        <div className="front-eyebrow">INTELLIGENT BUSINESS DAILY · 智能商业日报{editions.data?.items?.some((e) => e.slot === 'morning' && e.status === 'published') ? ' · MORNING EDITION 已发布' : ''}</div>
+        <div className="front-eyebrow">{PUBLICATION.eyebrow}{editions.data?.items?.some((e) => e.slot === 'morning' && e.status === 'published') ? ' · MORNING EDITION 已发布' : ''}</div>
         <div className="front-title-row">
-          <h1 className="front-name">WealthOS</h1>
+          <h1 className="front-name">{PUBLICATION.name}</h1>
           <div className="front-clock"><FlipClock /></div>
         </div>
         <div className="front-dateline">
@@ -58,7 +59,7 @@ export function TodayPage() {
           <span>第 {String(Math.ceil((today.getTime() - new Date(today.getFullYear(), 0, 0).getTime()) / 86400000)).padStart(3, '0')} 期</span>
           <span>{paper.data?.counts.news ?? 0} 篇报道 · {paper.data?.counts.facts ?? 0} 条财报事实</span>
         </div>
-        <p className="front-motto">Understand the world. Build your edge.</p>
+        <p className="front-motto">{PUBLICATION.tagline}</p>
       </header>
 
       {a ? (

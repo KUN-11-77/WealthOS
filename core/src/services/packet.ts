@@ -127,3 +127,34 @@ export function reviewPacket(db: Db, packet: ResearchPacket, checks: Array<{ lab
     .run(verdict === 'REJECT' ? 'rejected' : 'reviewed', verdict, JSON.stringify({ checks }), packet.packetId);
   return verdict;
 }
+
+export function editorialQueue(db: Db, limit = 10) {
+  const rows = db.prepare(
+    `SELECT p.packet_id, p.title, p.topic_kind, p.topic_ref, p.status, p.verdict, p.review_json,
+            p.created_at, p.editorial_decision, b.briefing_id, b.quality_score
+     FROM research_packets p LEFT JOIN briefings b ON b.packet_id = p.packet_id
+     ORDER BY p.created_at DESC LIMIT ?`,
+  ).all(limit) as Array<Record<string, unknown>>;
+  const seen = new Set<string>();
+  const items = [] as Array<Record<string, unknown>>;
+  for (const r of rows as Array<Record<string, unknown>>) {
+    const title = String(r.title);
+    const key = `${r.topic_kind}:${r.topic_ref ?? title}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const review = r.review_json ? (JSON.parse(String(r.review_json)) as { ai?: { verdict?: string; issues?: Array<{ severity: string; type: string }> } }) : null;
+    items.push({
+      packetId: r.packet_id, title, topicKind: r.topic_kind, topicRef: r.topic_ref,
+      status: r.status, verdict: review?.ai?.verdict ?? r.verdict, decision: r.editorial_decision,
+      briefingId: r.briefing_id, qualityScore: r.quality_score,
+      issues: review?.ai?.issues ?? [], createdAt: r.created_at,
+    });
+  }
+  return items;
+}
+
+export function decidePacket(db: Db, packetId: string, decision: 'approve' | 'reject' | 'golden') {
+  db.prepare('UPDATE research_packets SET editorial_decision=?, decided_at=? WHERE packet_id=?')
+    .run(decision, new Date().toISOString(), packetId);
+  return { packetId, decision };
+}

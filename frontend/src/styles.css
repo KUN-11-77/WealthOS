@@ -812,3 +812,12 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .num, .dossier-table .num, .front-table .num, .paper-table .num, .dossier-price { font-variant-numeric: tabular-nums lining-nums; }
 ::selection { background: rgba(201,162,39,.22); }
 .front-lead:hover .front-headline { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+
+/* ---------- Editorial queue ---------- */
+.queue-list { display: flex; flex-direction: column; }
+.queue-row { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.queue-main { font-family: var(--serif); font-size: 14px; }
+.queue-main .tiny { font-family: var(--sans); display: block; margin-bottom: 2px; }
+.queue-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+
+.daily-masthead { font-family: var(--serif); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--line); padding-bottom: 4px; margin-bottom: 10px; }

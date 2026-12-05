@@ -1,4 +1,5 @@
 import { useCommand } from '../../shared/api/useCommand.ts';
+import { cmd } from '../../shared/api/client.ts';
 import { timeAgo } from '../../shared/format.ts';
 
 type Book = { book_id: string; title: string; license: string; module_id: string | null };
@@ -13,6 +14,7 @@ export function LibraryPage() {
   const lessons = useCommand<{ items: Lesson[] }>('lesson.list');
   const library = useCommand<{ saved: Article[]; read: Article[] }>('news.library');
   const views = useCommand<{ items: View[] }>('knowledge.viewpoints');
+  const queue = useCommand<{ items: Array<{ packetId: string; title: string; verdict: string | null; decision: string | null; qualityScore: number | null; issues: Array<{ severity: string; type: string }>; briefingId: string | null }> }>('editorial.queue', { limit: 8 });
   const weekly = useCommand<{ weekStart: string; weekEnd: string; concepts: Array<{ conceptId: string; title: string; status: string | null; lessonTitle: string | null }>; questions: string[]; stats: { concepts: number; mastered: number; studied: number; lessons: number }; nextWeek: string[] }>('weekly.review');
   const modules = useCommand<{ modules: Array<{ moduleId: string; title: string }> }>('curriculum.tree');
   const moduleName = new Map((modules.data?.modules ?? []).map((m) => [m.moduleId, m.title]));
@@ -34,6 +36,34 @@ export function LibraryPage() {
           <span>{lessons.data?.items.length ?? 0} 节课</span>
         </div>
       </header>
+
+      {queue.data?.items.length ? (
+        <section className="weekly" style={{ borderTopColor: 'var(--accent)' }}>
+          <div className="weekly-head">
+            <h3 className="front-section">EDITORIAL QUEUE · 待编辑</h3>
+            <span className="tiny faint">认可 / 退回 / 设为黄金样本</span>
+          </div>
+          <div className="queue-list">
+            {queue.data.items.map((q) => (
+              <div key={q.packetId} className="queue-row">
+                <div className="queue-main">
+                  <span className="tiny faint">{q.verdict ?? '—'} · 质量 {q.qualityScore ?? '—'} · {q.issues.filter((i) => i.severity === 'high').length} 项高严重度</span>
+                  <div>{q.title}</div>
+                </div>
+                <div className="queue-actions">
+                  {(['approve', 'golden', 'reject'] as const).map((d) => (
+                    <button key={d} className={`btn ghost sm ${q.decision === d ? 'active' : ''}`} disabled={q.decision === d}
+                      onClick={async () => { await cmd('editorial.decide', { packetId: q.packetId, decision: d }); queue.reload(); }}>
+                      {d === 'approve' ? '认可' : d === 'golden' ? '黄金' : '退回'}
+                    </button>
+                  ))}
+                  <span className="tiny faint">{q.decision ? (q.decision === 'approve' ? '已认可' : q.decision === 'golden' ? '黄金样本' : '已退回') : '待定'}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {weekly.data ? (
         <section className="weekly">

@@ -57,7 +57,7 @@ import { getSyllabus } from '../services/syllabus.ts';
 import { generateEdition, listEditions, type Slot } from '../services/edition.ts';
 import { getProgress, listProgress, markProgress } from '../services/progress.ts';
 import { getWeeklyReview } from '../services/weekly.ts';
-import { buildPacket, savePacket } from '../services/packet.ts';
+import { buildPacket, decidePacket, editorialQueue, savePacket } from '../services/packet.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -164,6 +164,16 @@ export const handlers: Record<string, Handler> = {
     const slot = String(payload.slot ?? 'morning') as Slot;
     if (!['morning', 'closing', 'weekly'].includes(slot)) throw new CommandFailure('VALIDATION', 'slot must be morning|closing|weekly');
     return generateEdition(db, slot);
+  },
+
+  'editorial.queue': (db, payload) => ({ items: editorialQueue(db, typeof payload.limit === 'number' ? payload.limit : 10) }),
+
+  'editorial.decide': (db, payload) => {
+    const decision = String(payload.decision ?? '');
+    if (!['approve', 'reject', 'golden'].includes(decision)) throw new CommandFailure('VALIDATION', 'decision must be approve|reject|golden');
+    const result = decidePacket(db, need(payload, 'packetId'), decision as 'approve' | 'reject' | 'golden');
+    audit(db, 'editorial.decide', 'packet', payload.packetId, { decision });
+    return result;
   },
 
   'packet.latest': (db) => {
