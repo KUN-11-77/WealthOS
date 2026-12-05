@@ -11,6 +11,8 @@ type Paper = {
     citations: Array<{ source: string; url: string }>;
     qualityScore?: number | null;
     checks?: Array<{ key: string; label: string; passed: boolean; detail?: string }>;
+    reviewState?: string | null;
+    review?: { verdict?: string; issues?: Array<{ type: string; severity: string; suggestion: string }> } | null;
   };
   concept: null | { title: string; plain: string; terms: Array<{ term: string; plain: string }> };
   chartLesson: null | { payload: { title: string; hook: string }; chart: { symbol: string; annotations: Array<{ time: string; price: number; label: string }> } | null };
@@ -40,6 +42,16 @@ export function DailyPage() {
         <h1 className="daily-headline">{a.payload.title}</h1>
         {a.payload.dek ? <p className="daily-dek">{a.payload.dek}</p> : null}
         <div className="daily-byline">WEALTHOS RESEARCH DESK · {timeAgo(a.createdAt)}</div>
+        {a.reviewState === 'revise' && a.review?.issues?.length ? (
+          <details className="daily-reviewnote">
+            <summary>审稿意见：{a.review.issues.filter((i) => i.severity === 'high').length} 项高严重度问题未通过（点击查看）</summary>
+            <ul>
+              {a.review.issues.slice(0, 6).map((i, k) => (
+                <li key={k}><b>{i.type}</b> · {i.severity} — {i.suggestion}</li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
         {a.checks?.length ? (
           <div className="daily-checks">
             事实核验 {a.qualityScore ?? 0}% · {a.checks.filter((c) => c.passed).length}/{a.checks.length} 项通过

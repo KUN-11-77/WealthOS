@@ -282,6 +282,8 @@ export function listBriefings(db: Db, limit = 20) {
     costUsd: Number(r.cost_usd),
     createdAt: String(r.created_at),
     status: String(r.status),
+    reviewState: r.review_state ? String(r.review_state) : null,
+    review: r.review_json ? (JSON.parse(String(r.review_json)) as Array<{ location: string; type: string; severity: string; suggestion: string }> | unknown) : null,
     checks: r.checks_json ? (JSON.parse(String(r.checks_json)) as Array<{ key: string; label: string; passed: boolean; detail?: string }>) : [],
     qualityScore: r.quality_score === null || r.quality_score === undefined ? null : Number(r.quality_score),
   }));
@@ -456,16 +458,21 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
     aiReview = await runRedTeam(redGen, payload, packet);
   }
 
-  if (isBlocking(aiReview)) {
-    const high = (aiReview?.issues ?? []).filter((i) => i.severity.toLowerCase() === 'high');
+  const highIssues = (aiReview?.issues ?? []).filter((i) => i.severity.toLowerCase() === 'high');
+  if (aiReview?.verdict === 'REJECT') {
     db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview }), packet.packetId);
-    return { status: 'rejected', briefingId: null, message: `AI 反方审查：${aiReview?.verdict}（${high.length} 个高严重度问题）` };
+    return { status: 'rejected', briefingId: null, message: 'AI 反方审查：REJECT' };
   }
   const id = newId('brief');
   db.prepare(
     `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status, checks_json, quality_score, packet_id)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), ANALYSIS_PROMPT.id, ANALYSIS_PROMPT.version, 'deepseek-chat', cost, 'ok', JSON.stringify(quality.checks), quality.score, packet.packetId);
+  db.prepare('UPDATE briefings SET review_state=?, review_json=? WHERE briefing_id=?').run(
+    aiReview ? (highIssues.length ? 'revise' : 'pass') : 'unreviewed',
+    aiReview ? JSON.stringify(aiReview) : null,
+    id,
+  );
   return { status: 'ok', briefingId: id, title: payload.title };
 }
 

@@ -802,3 +802,7 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .weekly-grid { display: grid; grid-template-columns: 1.1fr 1.4fr 0.8fr; gap: 26px; margin-top: 6px; }
 .weekly-questions { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.8; color: var(--muted); }
 @media (max-width: 900px) { .weekly-grid { grid-template-columns: 1fr; } }
+
+.daily-reviewnote { border: 1px solid var(--line); border-left: 3px solid var(--wine, #8c3b3b); padding: 8px 12px; margin: 0 0 14px; font-size: 11.5px; line-height: 1.7; color: var(--muted); background: var(--surface); }
+.daily-reviewnote summary { cursor: pointer; font-weight: 600; color: var(--wine, #8c3b3b); }
+.daily-reviewnote ul { margin: 6px 0 0; padding-left: 16px; }
