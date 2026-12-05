@@ -4,9 +4,9 @@ import { useCommand } from '../../shared/api/useCommand.ts';
 import { Badge, Card, CardHead, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
 import { timeAgo } from '../../shared/format.ts';
 
-type NoteRow = { noteId: string; projectId: string | null; projectTitle: string | null; title: string; updatedAt: string; tags: string[] };
+type NoteRow = { noteId: string; projectId: string | null; projectTitle: string | null; caseId: string | null; caseQuestion: string | null; title: string; updatedAt: string; tags: string[] };
 type Note = {
-  noteId: string; projectId: string | null; title: string; bodyMd: string; updatedAt: string;
+  noteId: string; projectId: string | null; caseId: string | null; caseQuestion: string | null; title: string; bodyMd: string; updatedAt: string;
   tags: string[]; links: Array<{ noteId: string; title: string }>; backlinks: Array<{ noteId: string; title: string }>;
 };
 
@@ -104,6 +104,7 @@ export function KnowledgePage({ initialNote }: { initialNote?: string }) {
                     <span>{timeAgo(n.updatedAt)}</span>
                     {n.tags.map((t) => <span key={t} className="tiny" style={{ color: 'var(--accent)' }}>#{t}</span>)}
                     {n.projectTitle ? <><span>·</span><span>{n.projectTitle}</span></> : null}
+                    {n.caseQuestion ? <span className="badge" style={{ marginLeft: 4 }}>研究：{n.caseQuestion.slice(0, 16)}…</span> : null}
                   </div>
                 </button>
               ))}
@@ -165,6 +166,7 @@ function NoteEditor({ note, onSaved }: { note: Note | null; onSaved: (id: string
         <button className="btn primary" onClick={save} disabled={saving || !title.trim()}>{saving ? '保存中…' : '保存'}</button>
         {status ? <span className="tiny muted">{status}</span> : null}
         <span className="spacer" />
+        {note?.caseQuestion ? <Badge tone="accent">关联研究：{note.caseQuestion.slice(0, 20)}…</Badge> : null}
         {note ? <Badge>更新于 {timeAgo(note.updatedAt)}</Badge> : <Badge tone="accent">草稿</Badge>}
       </div>
 

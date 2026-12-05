@@ -1,7 +1,7 @@
 import { openDb, dbPath } from './infrastructure/db.ts';
 import { createCoreServer } from './http/server.ts';
 import { log } from './infrastructure/log.ts';
-import { runSync } from './infrastructure/sync.ts';
+import { markStaleJobs, runSync } from './infrastructure/sync.ts';
 import { startScheduler } from './infrastructure/scheduler.ts';
 import { ensureDailyBriefings } from './services/briefing.ts';
 
@@ -9,6 +9,8 @@ const port = Number(process.env.WEALTHOS_PORT ?? 8787);
 const host = '127.0.0.1';
 
 const db = openDb();
+const stale = markStaleJobs(db, 10);
+if (stale) log('warn', 'sync.stale_jobs_marked', { count: stale });
 const server = createCoreServer(db);
 
 server.listen(port, host, () => {

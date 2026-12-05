@@ -57,6 +57,15 @@ export function addHypothesis(db: Db, caseId: string, input: { statement: string
 export function addCaseEvidence(db: Db, caseId: string, input: { kind: string; label: string; stance: Stance; refId?: string; url?: string; excerpt?: string; hypothesisId?: string }) {
   const exists = db.prepare('SELECT 1 FROM research_cases WHERE case_id = ?').get(caseId);
   if (!exists) return null;
+  if (input.url) {
+    let host = '';
+    try {
+      host = new URL(input.url).hostname;
+    } catch {
+      throw new Error('invalid evidence URL');
+    }
+    if (/(^|\.)example\.(com|org|net)$/i.test(host)) throw new Error('placeholder evidence URL is not allowed');
+  }
   const id = newId('cev');
   db.prepare(
     'INSERT INTO case_evidence (evidence_id, case_id, hypothesis_id, kind, ref_id, label, url, stance, excerpt) VALUES (?,?,?,?,?,?,?,?,?)',
@@ -291,8 +300,8 @@ export function triageCases(db: Db): { items: TriageItem[] } {
       const company = resolveCompany(db, symbol);
       if (company) {
         newFilings = (db
-          .prepare('SELECT COUNT(*) AS n FROM filings WHERE company_id = ? AND filed_at > ?')
-          .get(company.companyId, since) as { n: number }).n;
+          .prepare('SELECT COUNT(*) AS n FROM filings WHERE company_id = ? AND date(filed_at) >= date(?)')
+          .get(company.companyId, String(row.updated_at)) as { n: number }).n;
         if (newFilings) reasons.push(`${newFilings} 条新申报`);
 
         newArticles = (db

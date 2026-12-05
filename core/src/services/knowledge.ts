@@ -36,8 +36,11 @@ function replaceLinks(db: Db, noteId: string, bodyMd: string): void {
 export function listNotes(db: Db) {
   const rows = db
     .prepare(
-      `SELECT n.note_id, n.project_id, n.title, n.updated_at, p.title AS project_title
-       FROM notes n LEFT JOIN projects p ON p.project_id = n.project_id ORDER BY n.updated_at DESC`,
+      `SELECT n.note_id, n.project_id, n.case_id, n.title, n.updated_at, p.title AS project_title,
+              c.question AS case_question
+       FROM notes n LEFT JOIN projects p ON p.project_id = n.project_id
+       LEFT JOIN research_cases c ON c.case_id = n.case_id
+       ORDER BY n.updated_at DESC`,
     )
     .all() as Array<Record<string, unknown>>;
   return rows.map((r) => ({
@@ -46,6 +49,8 @@ export function listNotes(db: Db) {
     projectTitle: r.project_title ? String(r.project_title) : null,
     title: String(r.title),
     updatedAt: String(r.updated_at),
+    caseId: r.case_id ? String(r.case_id) : null,
+    caseQuestion: r.case_question ? String(r.case_question) : null,
     tags: (db.prepare('SELECT tag FROM note_tags WHERE note_id = ? ORDER BY tag').all(String(r.note_id)) as Array<{ tag: string }>).map((t) => t.tag),
   }));
 }
@@ -59,9 +64,14 @@ export function listTags(db: Db) {
 export function getNote(db: Db, noteId: string) {
   const r = db.prepare('SELECT * FROM notes WHERE note_id = ?').get(noteId) as Record<string, unknown> | undefined;
   if (!r) return null;
+  const kase = r.case_id
+    ? (db.prepare('SELECT question FROM research_cases WHERE case_id = ?').get(String(r.case_id)) as { question: string } | undefined)
+    : undefined;
   return {
     noteId: String(r.note_id),
     projectId: r.project_id ? String(r.project_id) : null,
+    caseId: r.case_id ? String(r.case_id) : null,
+    caseQuestion: kase?.question ?? null,
     title: String(r.title),
     bodyMd: String(r.body_md),
     createdAt: String(r.created_at),

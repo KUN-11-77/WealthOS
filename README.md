@@ -48,7 +48,7 @@ open dist/WealthOS.app
 其他命令：
 
 ```bash
-node --test core/tests/*.test.ts   # 55 项测试，不需要网络
+node --test core/tests/*.test.ts   # 58 项测试，不需要网络
 node core/src/cli/migrate.ts       # 仅应用迁移
 node scripts/soak.mjs 60           # 60s 稳定性冒烟（离线、临时库）
 WEALTHOS_PORT=8790 WEALTHOS_DATA_DIR=/tmp/wos node core/src/main.ts
@@ -89,7 +89,7 @@ core/tests/      纯本地测试（临时 SQLite，不访问网络）
 ## 与蓝图的取舍（ADR）
 
 - **桌面壳**：已落地 Tauri 2 壳（`apps/desktop/src-tauri`），启动时拉起本地核心并打开原生窗口；尚未打包 `.app`/`.dmg`、未签名、未做 Windows 构建。见 `docs/adr/ADR-001-desktop-shell.md`。
-- **图表**：使用自绘 SVG 折线/蜡烛/面积图，而非 Lightweight Charts；理由与替换路径见 ADR-001。
+- **图表**：使用 TradingView Lightweight Charts（Apache-2.0），不再自绘 SVG；见 ADR-005。
 - **AI**：已接入任务型智能层（单篇摘要、多来源对比），但必须通过逐字引用校验，证据不足即拒答；不提供“无引用的生成”。见 `docs/adr/ADR-004-intelligence-engine.md`。
 - **Windows**：仅在 macOS 验证；CI 有 macOS `cargo check`，但没有 Windows 运行测试。
 

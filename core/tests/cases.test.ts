@@ -143,3 +143,32 @@ test('case: markdown export keeps evidence, conclusions, reviews and caveats', (
     cleanup();
   }
 });
+
+test('triage: a filing filed on the same calendar day still triggers review', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    const { caseId } = createCase(db, { question: '同日报税申报是否改变判断？', symbol: 'AAPL' });
+    concludeCase(db, caseId, { statement: '维持', confidence: 3 });
+    db.prepare('UPDATE research_cases SET updated_at = ? WHERE case_id = ?').run('2026-12-05T10:00:00.000Z', caseId);
+    db.prepare(
+      `INSERT INTO filings (filing_id, company_id, form_type, accession, filed_at, period, url)
+       VALUES ('fl-1','co-aapl','8-K','0000-26-1','2026-12-05',NULL,'https://sec.gov/x')`,
+    ).run();
+    const due = triageCases(db).items;
+    assert.equal(due.length, 1);
+    assert.ok(due[0].reasons.some((r) => r.includes('新申报')), due[0].reasons.join(','));
+  } finally {
+    cleanup();
+  }
+});
+
+test('evidence: placeholder example.com URLs are rejected', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    const { caseId } = createCase(db, { question: '占位链接测试是否被拒？', symbol: 'AAPL' });
+    assert.throws(() => addCaseEvidence(db, caseId, { kind: 'article', label: 'x', stance: 'support', url: 'https://example.com/a' }), /placeholder/);
+    assert.throws(() => addCaseEvidence(db, caseId, { kind: 'article', label: 'x', stance: 'support', url: 'not a url' }), /invalid/);
+  } finally {
+    cleanup();
+  }
+});

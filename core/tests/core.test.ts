@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb, migrate } from '../src/infrastructure/db.ts';
-import { insertArticle, rebuildEvents, saveQuote, saveBars } from '../src/infrastructure/sync.ts';
+import { insertArticle, markStaleJobs, rebuildEvents, saveQuote, saveBars } from '../src/infrastructure/sync.ts';
 import { getDossier, renderMemo } from '../src/services/research.ts';
 import { getQuote, getWatchlist, searchAll, getSystemStatus } from '../src/services/market.ts';
 import { buildToday, listArticles } from '../src/services/news.ts';
@@ -171,6 +171,22 @@ test('system status reports counts and source health', () => {
     assert.equal(status.version, '1.0.0');
     assert.equal(status.sources.length, 28);
     assert.ok(status.counts.articles === 0);
+  } finally {
+    cleanup();
+  }
+});
+
+test('sync: stale running jobs are marked failed after a restart', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    db.prepare("INSERT INTO sync_jobs (job_id, kind, started_at, status) VALUES ('j-old','quotes','2026-01-01T00:00:00.000Z','running')").run();
+    db.prepare("INSERT INTO sync_jobs (job_id, kind, started_at, status) VALUES ('j-new','news',?,'running')").run(new Date().toISOString());
+    const marked = markStaleJobs(db, 10);
+    assert.equal(marked, 1);
+    const old = db.prepare("SELECT status FROM sync_jobs WHERE job_id='j-old'").get() as { status: string };
+    const fresh = db.prepare("SELECT status FROM sync_jobs WHERE job_id='j-new'").get() as { status: string };
+    assert.equal(old.status, 'error');
+    assert.equal(fresh.status, 'running');
   } finally {
     cleanup();
   }

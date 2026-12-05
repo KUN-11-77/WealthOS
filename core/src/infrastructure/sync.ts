@@ -322,7 +322,14 @@ export async function syncQuotes(db: Db, symbols?: string[]): Promise<SyncResult
       );
   let items = 0;
   const failures: string[] = [];
+  const budgetMs = Number(process.env.WEALTHOS_SYNC_BUDGET_MS ?? 120_000);
+  const startedAt = Date.now();
+  let skipped = 0;
   for (const symbol of list) {
+    if (Date.now() - startedAt > budgetMs) {
+      skipped += 1;
+      continue;
+    }
     let saved = false;
     const nasdaq = await fetchNasdaqQuote(symbol);
     if (nasdaq) {
@@ -348,6 +355,7 @@ export async function syncQuotes(db: Db, symbols?: string[]): Promise<SyncResult
     if (!saved) failures.push(`${symbol}: no quote source responded`);
     else items += 1;
   }
+  if (skipped) log('warn', 'sync.quotes.budget_exhausted', { skipped, budgetMs });
   const alerts = evaluateAlerts(db);
   if (alerts.triggered) log('info', 'alerts.triggered', { count: alerts.triggered });
   touchSource(db, 's-nasdaq', failures.length === list.length ? 'error' : 'ok', failures[0]);
@@ -381,7 +389,34 @@ export async function syncMacro(db: Db, seriesIds?: string[]): Promise<SyncResul
   return { kind: 'macro', ok: failures.length < wanted.length || wanted.length === 0, items, error: failures[0] };
 }
 
+let syncInFlight: Promise<SyncResult[]> | null = null;
+
+/** Mark jobs left 'running' by a killed process as failed instead of pretending they run. */
+export function markStaleJobs(db: Db, minutes = 10): number {
+  const res = db
+    .prepare(
+      `UPDATE sync_jobs SET status = 'error', finished_at = ?, error_msg = 'interrupted (process exited)'
+       WHERE status = 'running' AND datetime(started_at) < datetime('now', ?)`,
+    )
+    .run(new Date().toISOString(), `-${minutes} minutes`);
+  return res.changes;
+}
+
 export async function runSync(db: Db, kinds: SyncKind[]): Promise<SyncResult[]> {
+  // Single-flight: the scheduler and manual refresh must not stack overlapping syncs.
+  if (syncInFlight) {
+    return kinds.map((kind) => ({ kind, ok: true, items: 0, error: 'sync already running; request coalesced' }));
+  }
+  syncInFlight = runSyncInner(db, kinds);
+  try {
+    return await syncInFlight;
+  } finally {
+    syncInFlight = null;
+  }
+}
+
+async function runSyncInner(db: Db, kinds: SyncKind[]): Promise<SyncResult[]> {
+  markStaleJobs(db);
   const results: SyncResult[] = [];
   for (const kind of kinds) {
     try {
