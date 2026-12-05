@@ -51,6 +51,7 @@ import {
 } from '../services/research.ts';
 import { exportVault, getNote, listNotes, listTags, saveNote } from '../services/knowledge.ts';
 import { audit, listAudit } from '../infrastructure/audit.ts';
+import { addCaseEvidence, addHypothesis, concludeCase, createCase, getCase, listCases, reviewCase } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
 
 export class CommandFailure extends Error {
@@ -319,6 +320,77 @@ export const handlers: Record<string, Handler> = {
       shares: num(payload.shares, defaults.shares),
     });
     return { defaults, result, blocked: [] };
+  },
+
+  'research.cases': (db) => ({ items: listCases(db) }),
+
+  'research.case.create': (db, payload) => {
+    const result = createCase(db, {
+      question: need(payload, 'question'),
+      symbol: typeof payload.symbol === 'string' ? payload.symbol : undefined,
+      scope: typeof payload.scope === 'string' ? payload.scope : undefined,
+    });
+    audit(db, 'research.case.create', 'case', result.caseId, { question: payload.question });
+    return result;
+  },
+
+  'research.case.get': (db, payload) => {
+    const result = getCase(db, need(payload, 'caseId'));
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Case not found');
+    return result;
+  },
+
+  'research.case.hypothesis': (db, payload) => {
+    const result = addHypothesis(db, need(payload, 'caseId'), {
+      statement: need(payload, 'statement'),
+      mechanism: typeof payload.mechanism === 'string' ? payload.mechanism : undefined,
+      invalidation: typeof payload.invalidation === 'string' ? payload.invalidation : undefined,
+      confidence: typeof payload.confidence === 'number' ? payload.confidence : undefined,
+    });
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Case not found');
+    audit(db, 'research.case.hypothesis', 'hypothesis', result.hypothesisId, { caseId: payload.caseId });
+    return result;
+  },
+
+  'research.case.evidence': (db, payload) => {
+    const stance = String(payload.stance ?? 'context');
+    if (!['support', 'counter', 'context'].includes(stance)) throw new CommandFailure('VALIDATION', 'stance must be support|counter|context');
+    const result = addCaseEvidence(db, need(payload, 'caseId'), {
+      kind: need(payload, 'kind'),
+      label: need(payload, 'label'),
+      stance: stance as 'support' | 'counter' | 'context',
+      refId: typeof payload.refId === 'string' ? payload.refId : undefined,
+      url: typeof payload.url === 'string' ? payload.url : undefined,
+      excerpt: typeof payload.excerpt === 'string' ? payload.excerpt : undefined,
+      hypothesisId: typeof payload.hypothesisId === 'string' ? payload.hypothesisId : undefined,
+    });
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Case not found');
+    audit(db, 'research.case.evidence', 'evidence', result.evidenceId, { caseId: payload.caseId, stance });
+    return result;
+  },
+
+  'research.case.conclude': (db, payload) => {
+    const result = concludeCase(db, need(payload, 'caseId'), {
+      statement: need(payload, 'statement'),
+      confidence: typeof payload.confidence === 'number' ? payload.confidence : 3,
+      nextChecks: typeof payload.nextChecks === 'string' ? payload.nextChecks : undefined,
+    });
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Case not found');
+    audit(db, 'research.case.conclude', 'case', payload.caseId, { version: result.version });
+    return result;
+  },
+
+  'research.case.review': (db, payload) => {
+    const conclusion = String(payload.conclusion ?? 'hold');
+    if (!['hold', 'revise', 'invalidate'].includes(conclusion)) throw new CommandFailure('VALIDATION', 'conclusion must be hold|revise|invalidate');
+    const result = reviewCase(db, need(payload, 'caseId'), {
+      trigger: need(payload, 'trigger'),
+      conclusion: conclusion as 'hold' | 'revise' | 'invalidate',
+      notes: typeof payload.notes === 'string' ? payload.notes : undefined,
+    });
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Case not found');
+    audit(db, 'research.case.review', 'case', payload.caseId, { conclusion });
+    return result;
   },
 
   'research.brief': (db, payload) => {

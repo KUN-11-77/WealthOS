@@ -3,6 +3,7 @@ import { cmd } from '../../shared/api/client.ts';
 import { useCommand } from '../../shared/api/useCommand.ts';
 import { Badge, Card, CardHead, Empty, ErrorNote, Loading, MiniBars, MiniLine, PriceChart } from '../../shared/design-system/ui.tsx';
 import { fmtCompact, fmtDate, fmtNum, fmtPct, fmtPrice, signClass, timeAgo } from '../../shared/format.ts';
+import { CasesView } from './CasesView.tsx';
 
 type Dossier = {
   company: { companyId: string; name: string; ticker: string | null; cik: string | null; exchange: string | null; industry: string | null } | null;
@@ -65,7 +66,7 @@ const EVENT_LABEL: Record<string, string> = {
   earnings: '财报', mna: '并购', legal: '法律', regulation: '监管',
   product: '产品', personnel: '人事', capital: '资本运作', news: '新闻', macro: '宏观', rates: '利率',
 };
-type Tab = 'overview' | 'fundamentals' | 'statements' | 'valuation' | 'projects';
+type Tab = 'overview' | 'fundamentals' | 'statements' | 'valuation' | 'cases' | 'projects';
 
 const FACT_LABELS: Record<string, string> = {
   'us-gaap:Assets': '总资产',
@@ -83,7 +84,7 @@ const FACT_LABELS: Record<string, string> = {
 export function ResearchPage({ symbol = 'AAPL', navigate, initialTab }: { symbol?: string; navigate: (to: string) => void; initialTab?: string }) {
   const [active, setActive] = useState(symbol);
   const [tab, setTab] = useState<Tab>(() => {
-    const allowed: Tab[] = ['overview', 'fundamentals', 'statements', 'valuation', 'projects'];
+    const allowed: Tab[] = ['overview', 'fundamentals', 'statements', 'valuation', 'cases', 'projects'];
     return allowed.includes(initialTab as Tab) ? (initialTab as Tab) : 'overview';
   });
   useEffect(() => setActive(symbol), [symbol]);
@@ -130,7 +131,7 @@ export function ResearchPage({ symbol = 'AAPL', navigate, initialTab }: { symbol
 
           <div className="row" style={{ marginBottom: 14 }}>
             <div className="seg" role="tablist" aria-label="研究视图">
-              {([['overview', '简报'], ['statements', '财务报表'], ['valuation', '估值'], ['projects', '项目']] as Array<[Tab, string]>).map(([key, label]) => (
+              {([['overview', '简报'], ['statements', '财务报表'], ['valuation', '估值'], ['cases', '研究案例'], ['projects', '项目']] as Array<[Tab, string]>).map(([key, label]) => (
                 <button key={key} role="tab" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
               ))}
             </div>
@@ -213,6 +214,7 @@ export function ResearchPage({ symbol = 'AAPL', navigate, initialTab }: { symbol
             </div>
           ) : null}
 
+          {tab === 'cases' ? <CasesView symbol={active} /> : null}
           {tab === 'statements' ? <StatementsView symbol={active} /> : null}
           {tab === 'valuation' ? <ValuationView symbol={active} /> : null}
           {tab === 'projects' ? (

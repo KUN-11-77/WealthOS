@@ -13,7 +13,7 @@
 | 今日 | 每日引言（中英双语、可换一条/随机、标注已核/待核）、事件排序后的编辑精选、关注列表快照、数据状态说明 | 本地引言库 + News / Markets |
 | 资讯 | 新闻式布局：左侧订阅源/主题、按日分组卡片、无限滚动、打开即已读、阅读视图（大图/摘要/高亮/笔记）、事件对照、文库；“同步并刷新”会真正拉取新内容 | 28 个来源（23 个新闻 feed）；416 篇文章；50 条报价、10,920 根日线 |
 | 市场 | TradingView Lightweight Charts 工作台、42 个标的（含 11 个行业 ETF）、行业轮动、行业热力图、筛选器、价格提醒、数据管道状态与真实同步刷新 | Nasdaq（延迟）、FRED |
-| 研究 | 可解释简报（相对强弱/消息-价格一致性/财报反应/估值对比/基本面趋势，每条带证据与局限）、22 家公司档案、五期三表与比率、同业倍数、DCF（可复算 + 敏感性）、Thesis / 证据 / Red Team / Memo | SEC EDGAR |
+| 研究 | 研究案例工作台（问题→假设→证据矩阵→结论版本→复核）、可解释简报（相对强弱/消息-价格一致性/财报反应/估值对比/基本面趋势，每条带证据与局限）、22 家公司档案、五期三表与比率、同业倍数、DCF（可复算 + 敏感性）、Thesis / 证据 / Red Team / Memo | SEC EDGAR |
 | 知识 | Markdown 笔记、标签、`[[wiki]]` 反向链接、研究备忘录、带 frontmatter 的 Vault 单向导出（新目录，不覆盖） | 本地 |
 | 设置 | 每个来源的许可、最近抓取、错误、同步日志 | 本地 registry |
 
@@ -48,7 +48,7 @@ open dist/WealthOS.app
 其他命令：
 
 ```bash
-node --test core/tests/*.test.ts   # 48 项测试，不需要网络
+node --test core/tests/*.test.ts   # 51 项测试，不需要网络
 node core/src/cli/migrate.ts       # 仅应用迁移
 node scripts/soak.mjs 60           # 60s 稳定性冒烟（离线、临时库）
 WEALTHOS_PORT=8790 WEALTHOS_DATA_DIR=/tmp/wos node core/src/main.ts
