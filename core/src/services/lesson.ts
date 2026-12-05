@@ -36,9 +36,17 @@ export function pickPair(db: Db): { concept: Record<string, string>; kase: Recor
     )
     .get() as Record<string, string> | undefined;
   if (!concept) return null;
-  const candidates = db
+  let candidates = db
     .prepare('SELECT * FROM case_studies WHERE concept_ids_json LIKE ? ORDER BY RANDOM() LIMIT 5')
     .all(`%${concept.concept_id}%`) as Array<Record<string, unknown>>;
+  if (!candidates.length) {
+    // Fallback: a case that teaches any concept in the same module.
+    const siblings = db.prepare('SELECT concept_id FROM curriculum_concepts WHERE module_id = ?').all(concept.module_id) as Array<{ concept_id: string }>;
+    for (const sib of siblings) {
+      candidates = db.prepare('SELECT * FROM case_studies WHERE concept_ids_json LIKE ? ORDER BY RANDOM() LIMIT 3').all(`%${sib.concept_id}%`) as Array<Record<string, unknown>>;
+      if (candidates.length) break;
+    }
+  }
   const kase = candidates[0] ?? (db.prepare('SELECT * FROM case_studies ORDER BY RANDOM() LIMIT 1').get() as Record<string, unknown>);
   if (!kase) return null;
   return { concept, kase };
@@ -113,7 +121,7 @@ export async function generateLesson(db: Db, input?: { conceptId?: string; caseI
   const gen = defaultGenerator(1800);
   if (!gen) return { status: 'unconfigured', lessonId: null, message: '未配置 DeepSeek API Key' };
 
-  const passage = findPassage(db, pair.concept.title);
+  const passage = findPassage(db, pair.concept.alias || pair.concept.title);
   const user = JSON.stringify(
     {
       concept: { title: pair.concept.title, plain: pair.concept.plain, textbook: pair.concept.textbook },

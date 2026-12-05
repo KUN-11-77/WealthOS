@@ -64,7 +64,8 @@
         "把“收到现金”当收入",
         "忽略退货与折扣对收入的影响"
       ],
-      "formula": "收入 = 单价 × 数量 − 折扣 − 退货"
+      "formula": "收入 = 单价 × 数量 − 折扣 − 退货",
+      "en": "revenue recognition"
     },
     {
       "id": "c-accrual",
@@ -88,7 +89,8 @@
         "把利润等同于现金",
         "忽视应收账款增速快于收入"
       ],
-      "formula": "经营现金流 ≈ 净利润 + 折旧摊销 − 营运资本增加"
+      "formula": "经营现金流 ≈ 净利润 + 折旧摊销 − 营运资本增加",
+      "en": "accrual accounting"
     },
     {
       "id": "c-oplev",
@@ -111,7 +113,8 @@
       "pitfalls": [
         "忽略固定成本对下行周期的放大"
       ],
-      "formula": "经营杠杆 = 边际贡献 / 营业利润"
+      "formula": "经营杠杆 = 边际贡献 / 营业利润",
+      "en": "operating leverage"
     },
     {
       "id": "c-fcf",
@@ -135,7 +138,8 @@
         "把会计利润当自由现金流",
         "忽略营运资本占用"
       ],
-      "formula": "FCF = 经营现金流 − 资本开支"
+      "formula": "FCF = 经营现金流 − 资本开支",
+      "en": "free cash flow"
     },
     {
       "id": "c-tvm",
@@ -158,7 +162,8 @@
       "pitfalls": [
         "用同一个折现率比较不同风险资产"
       ],
-      "formula": "PV = CF / (1+r)^n"
+      "formula": "PV = CF / (1+r)^n",
+      "en": "time value of money"
     },
     {
       "id": "c-expect",
@@ -181,7 +186,8 @@
       "pitfalls": [
         "把事后解释当成事前预测"
       ],
-      "formula": "股价变动 ≈ 实际 − 预期"
+      "formula": "股价变动 ≈ 实际 − 预期",
+      "en": "earnings expectations"
     },
     {
       "id": "c-curve",
@@ -204,7 +210,8 @@
       "pitfalls": [
         "把倒挂当精确择时工具"
       ],
-      "formula": "长端利率 ≈ 预期短端利率 + 期限溢价"
+      "formula": "长端利率 ≈ 预期短端利率 + 期限溢价",
+      "en": "yield curve"
     },
     {
       "id": "c-credit",
@@ -227,7 +234,8 @@
       "pitfalls": [
         "把流动性危机当成偿付能力危机"
       ],
-      "formula": "杠杆 = 资产 / 权益"
+      "formula": "杠杆 = 资产 / 权益",
+      "en": "credit cycle"
     },
     {
       "id": "c-fiveforces",
@@ -250,7 +258,8 @@
       "pitfalls": [
         "把五力当静态打分表",
         "忽略技术变化对壁垒的侵蚀"
-      ]
+      ],
+      "en": "five forces"
     },
     {
       "id": "c-moat",
@@ -273,7 +282,8 @@
       "pitfalls": [
         "把高增长当护城河",
         "忽略补贴消失后的留存"
-      ]
+      ],
+      "en": "switching costs"
     },
     {
       "id": "c-unit",
@@ -296,7 +306,8 @@
       "pitfalls": [
         "用总收入增长掩盖负毛利"
       ],
-      "formula": "单位经济 = 单客收入 − 单客可变成本 − 获客成本"
+      "formula": "单位经济 = 单客收入 − 单客可变成本 − 获客成本",
+      "en": "unit economics"
     },
     {
       "id": "c-elastic",
@@ -319,7 +330,8 @@
       "pitfalls": [
         "假设涨价收入一定增加"
       ],
-      "formula": "弹性 = 需求量变化% / 价格变化%"
+      "formula": "弹性 = 需求量变化% / 价格变化%",
+      "en": "price elasticity"
     },
     {
       "id": "c-inventory",
@@ -342,7 +354,8 @@
       "pitfalls": [
         "只看周转率不看存货结构"
       ],
-      "formula": "存货周转天数 = 365 / 存货周转率"
+      "formula": "存货周转天数 = 365 / 存货周转率",
+      "en": "inventory turnover"
     }
   ],
   "cases": [

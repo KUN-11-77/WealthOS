@@ -30,14 +30,18 @@ def norm(t):
     t = re.sub(r'\n{2,}', '\n', t)
     return t.strip()
 
-con = sqlite3.connect(DB, timeout=30)
+con = sqlite3.connect(DB, timeout=60)
 con.execute('PRAGMA journal_mode=WAL')
+con.execute('PRAGMA busy_timeout=60000')
 for path in sorted(glob.glob(os.path.expanduser('~/Downloads/*.pdf'))):
     k = key(path)
     if not k:
         continue
     title, lic = BOOKS[k]
     book_id = 'pdf-' + k
+    already = con.execute('SELECT COUNT(*) FROM kb_pages WHERE book_id=?', (book_id,)).fetchone()[0]
+    if already > 100 and not os.environ.get('FORCE'):
+        print(f'== skip {title} ({already} pages already indexed)', flush=True); continue
     print(f'== {title} :: {os.path.basename(path)}', flush=True)
     try:
         reader = PdfReader(path)
@@ -57,7 +61,7 @@ for path in sorted(glob.glob(os.path.expanduser('~/Downloads/*.pdf'))):
         con.execute('DELETE FROM kb_pages_fts WHERE book_id=? AND page_no=?', (book_id, i))
         con.execute('INSERT INTO kb_pages_fts (book_id,page_no,text) VALUES (?,?,?)', (book_id, i, text))
         saved += 1
-        if saved % 100 == 0:
+        if saved % 20 == 0:
             con.commit(); print(f'  {saved} pages', flush=True)
     con.commit()
     print(f'  done: {saved}/{len(reader.pages)} pages', flush=True)
