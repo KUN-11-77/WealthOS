@@ -17,6 +17,9 @@ export function LibraryPage() {
   const views = useCommand<{ items: View[] }>('knowledge.viewpoints');
   const jobs = useCommand<{ items: Array<{ jobId: string; kind: string; status: string; result: { title?: string } | null; error: string | null; createdAt: string }> }>('job.list', { limit: 6 });
   const [symbol, setSymbol] = useState('');
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState<Array<{ book_id: string; title: string; page_no: number; snippet: string }>>([]);
+  const [searching, setSearching] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     if (!jobs.data?.items.some((j) => j.status === 'queued' || j.status === 'running')) return;
@@ -45,6 +48,24 @@ export function LibraryPage() {
           <span>{lessons.data?.items.length ?? 0} 节课</span>
         </div>
       </header>
+
+      <section className="weekly" style={{ borderTopColor: 'var(--line-strong)' }}>
+        <div className="weekly-head">
+          <h3 className="front-section">SEARCH · 知识库检索</h3>
+          <span className="tiny faint">按主题/术语查教材原文</span>
+        </div>
+        <div className="row" style={{ gap: 8, margin: '8px 0' }}>
+          <input className="input" placeholder="如 capital expenditure / 折现 / 护城河" value={query}
+            onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && query.trim()) { setSearching(true); cmd<{ items: Array<{ book_id: string; title: string; page_no: number; snippet: string }> }>('kb.pages', { q: query.trim(), limit: 8 }).then((r) => setHits(r.items)).finally(() => setSearching(false)); } }} />
+          <button className="btn sm" disabled={!query.trim() || searching} onClick={async () => { setSearching(true); try { const r = await cmd<{ items: Array<{ book_id: string; title: string; page_no: number; snippet: string }> }>('kb.pages', { q: query.trim(), limit: 8 }); setHits(r.items); } finally { setSearching(false); } }}>{searching ? '检索中…' : '检索'}</button>
+        </div>
+        {hits.map((h, i) => (
+          <div key={i} className="lib-row">
+            <span>{h.snippet.replace(/\n/g, ' ').slice(0, 120)}</span>
+            <span className="tiny faint">{h.title} · 第 {h.page_no} 页</span>
+          </div>
+        ))}
+      </section>
 
       <section className="weekly" style={{ borderTopColor: 'var(--ink)' }}>
         <div className="weekly-head">
