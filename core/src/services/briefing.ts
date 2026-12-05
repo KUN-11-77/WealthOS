@@ -3,6 +3,7 @@ import { newId, log } from '../infrastructure/log.ts';
 import { estimateCost, isConfigured, type Citation, type EvidenceItem, validateCitations, defaultGenerator, addSpendUsd } from '../infrastructure/intelligence.ts';
 import { getBars, getQuote, getWatchlist, getMacro } from './market.ts';
 import { evaluateAnalysis } from './quality.ts';
+import { buildPacket, reviewPacket, savePacket } from './packet.ts';
 import { getCompanyBySymbol } from './market.ts';
 import { listEvents } from './news.ts';
 
@@ -336,7 +337,9 @@ export function lintAnalysis(text: string): string[] {
 
 export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (!isConfigured()) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
-  const evidence = evidenceForTopic(db, topic);
+  const packet = buildPacket(db, topic);
+  savePacket(db, packet);
+  const evidence = packet.evidence;
   if (evidence.length < 2) return { status: 'insufficient', briefingId: null, message: '证据不足' };
   const gen = defaultGenerator(1800);
   if (!gen) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
@@ -372,11 +375,13 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (problems.length) return { status: 'style_rejected', briefingId: null, message: problems.join('; ') };
 
   const quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
+  const verdict = reviewPacket(db, packet, quality.checks);
+  if (verdict === 'REJECT') return { status: 'rejected', briefingId: null, message: '反方审查拒绝发布' };
   const id = newId('brief');
   db.prepare(
-    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status, checks_json, quality_score)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), ANALYSIS_PROMPT.id, ANALYSIS_PROMPT.version, 'deepseek-chat', cost, 'ok', JSON.stringify(quality.checks), quality.score);
+    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status, checks_json, quality_score, packet_id)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), ANALYSIS_PROMPT.id, ANALYSIS_PROMPT.version, 'deepseek-chat', cost, 'ok', JSON.stringify(quality.checks), quality.score, packet.packetId);
   return { status: 'ok', briefingId: id, title: payload.title };
 }
 

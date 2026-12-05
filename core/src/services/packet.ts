@@ -1,0 +1,114 @@
+import type { Db } from '../infrastructure/db.ts';
+import { newId } from '../infrastructure/log.ts';
+import type { EvidenceItem } from '../infrastructure/intelligence.ts';
+import { evidenceForTopic, type BriefingTopic } from './briefing.ts';
+import { getBars, getQuote } from './market.ts';
+import { getSyllabus } from './syllabus.ts';
+
+export type ResearchPacket = {
+  packetId: string;
+  topic: BriefingTopic;
+  title: string;
+  facts: Array<{ sourceId: string; statement: string; source: string; publishedAt: string | null }>;
+  market: Array<{ label: string; value: string }>;
+  calculations: Array<{ name: string; formula: string; value: string }>;
+  concepts: Array<{ conceptId: string; title: string; reason: string }>;
+  evidence: EvidenceItem[];
+  counter: string[];
+  unknowns: string[];
+  sources: Array<{ label: string; url: string }>;
+  status: string;
+  verdict: string | null;
+  review: unknown;
+};
+
+function returns(db: Db, symbol: string) {
+  const bars = getBars(db, symbol, 65);
+  const ret = (n: number) => {
+    if (bars.length < 2) return null;
+    const start = bars[Math.max(0, bars.length - 1 - n)].close;
+    return start ? Number((((bars[bars.length - 1].close - start) / start) * 100).toFixed(2)) : null;
+  };
+  return { d1: ret(1), d5: ret(5), d20: ret(20), d60: ret(60) };
+}
+
+export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
+  const evidence = evidenceForTopic(db, topic);
+  const text = evidence.map((e) => `${e.title} ${e.summary ?? ''}`).join(' ').toLowerCase();
+
+  const facts = evidence.map((e) => ({
+    sourceId: e.sourceId, statement: e.title, source: e.source, publishedAt: e.publishedAt ?? null,
+  }));
+
+  const market: Array<{ label: string; value: string }> = [];
+  const calculations: Array<{ name: string; formula: string; value: string }> = [];
+  const sym = /^[A-Z.]{1,6}$/.test(topic.ref) ? topic.ref : null;
+  if (sym && (topic.kind === 'mover' || topic.kind === 'sector')) {
+    const q = getQuote(db, sym);
+    if (q) market.push({ label: `${sym} 最新价`, value: `${q.price} (${q.changePct ?? 0}%)` });
+    const r = returns(db, sym);
+    market.push({ label: `${sym} 区间收益`, value: `1日 ${r.d1 ?? '—'}% · 5日 ${r.d5 ?? '—'}% · 20日 ${r.d20 ?? '—'}% · 60日 ${r.d60 ?? '—'}%` });
+    if (r.d20 !== null) calculations.push({ name: '20 日收益', formula: '(P_t / P_{t-20}) - 1', value: `${r.d20}%` });
+  }
+
+  const concepts: Array<{ conceptId: string; title: string; reason: string }> = [];
+  const rows = db.prepare('SELECT concept_id,title,alias FROM curriculum_concepts').all() as Array<{ concept_id: string; title: string; alias: string | null }>;
+  for (const c of rows) {
+    const key = (c.alias ?? '').toLowerCase();
+    if (key && key.length > 3 && text.includes(key.split(' ')[0])) {
+      concepts.push({ conceptId: c.concept_id, title: c.title, reason: `证据中出现 “${key}”` });
+      if (concepts.length >= 2) break;
+    }
+  }
+  if (!concepts.length) {
+    for (const c of getSyllabus(db).newConcepts.slice(0, 2)) {
+      concepts.push({ conceptId: c.conceptId, title: c.title, reason: '按课程顺序匹配' });
+    }
+  }
+
+  const counter: string[] = [];
+  if (sym) counter.push('价格变化与新闻时间相邻不等同于因果，需排除行业与宏观共同因素。');
+  counter.push('证据只覆盖标题与摘要，缺少全文与官方口径时，结论应保持保守。');
+
+  const unknowns: string[] = [];
+  if (evidence.length < 3) unknowns.push('证据数量偏少，可能存在未覆盖的关键信息。');
+  if (!sym) unknowns.push('非公司标的，缺少市场反应数据。');
+
+  return {
+    packetId: newId('pkt'),
+    topic,
+    title: topic.title,
+    facts,
+    market,
+    calculations,
+    concepts,
+    evidence,
+    counter,
+    unknowns,
+    sources: evidence.map((e) => ({ label: e.source, url: e.url })).filter((s) => s.url),
+    status: 'draft',
+    verdict: null,
+    review: null,
+  };
+}
+
+export function savePacket(db: Db, packet: ResearchPacket) {
+  db.prepare(
+    `INSERT INTO research_packets (packet_id,topic_kind,topic_ref,title,facts_json,market_json,calculations_json,concepts_json,evidence_json,counter_json,unknowns_json,sources_json,status,verdict,review_json)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+  ).run(
+    packet.packetId, packet.topic.kind, packet.topic.ref, packet.title,
+    JSON.stringify(packet.facts), JSON.stringify(packet.market), JSON.stringify(packet.calculations),
+    JSON.stringify(packet.concepts), JSON.stringify(packet.evidence), JSON.stringify(packet.counter),
+    JSON.stringify(packet.unknowns), JSON.stringify(packet.sources), packet.status,
+    packet.verdict, packet.review ? JSON.stringify(packet.review) : null,
+  );
+}
+
+export function reviewPacket(db: Db, packet: ResearchPacket, checks: Array<{ label: string; passed: boolean }>): string {
+  const failed = checks.filter((c) => !c.passed);
+  const verdict = failed.length === 0 ? 'PASS' : failed.length <= 1 ? 'REVISE' : 'REJECT';
+  db.prepare('UPDATE research_packets SET status=?, verdict=?, review_json=? WHERE packet_id=?')
+    .run(verdict === 'REJECT' ? 'rejected' : 'reviewed', verdict, JSON.stringify({ checks }), packet.packetId);
+  return verdict;
+}

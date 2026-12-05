@@ -57,6 +57,7 @@ import { getSyllabus } from '../services/syllabus.ts';
 import { generateEdition, listEditions, type Slot } from '../services/edition.ts';
 import { getProgress, listProgress, markProgress } from '../services/progress.ts';
 import { getWeeklyReview } from '../services/weekly.ts';
+import { buildPacket, savePacket } from '../services/packet.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -163,6 +164,26 @@ export const handlers: Record<string, Handler> = {
     const slot = String(payload.slot ?? 'morning') as Slot;
     if (!['morning', 'closing', 'weekly'].includes(slot)) throw new CommandFailure('VALIDATION', 'slot must be morning|closing|weekly');
     return generateEdition(db, slot);
+  },
+
+  'packet.latest': (db) => {
+    const row = db.prepare('SELECT * FROM research_packets ORDER BY created_at DESC LIMIT 1').get() as Record<string, unknown> | undefined;
+    if (!row) return null;
+    return {
+      packetId: row.packet_id, topicKind: row.topic_kind, topicRef: row.topic_ref, title: row.title,
+      facts: JSON.parse(String(row.facts_json)), market: JSON.parse(String(row.market_json)),
+      calculations: JSON.parse(String(row.calculations_json)), concepts: JSON.parse(String(row.concepts_json)),
+      counter: JSON.parse(String(row.counter_json)), unknowns: JSON.parse(String(row.unknowns_json)),
+      sources: JSON.parse(String(row.sources_json)), status: row.status, verdict: row.verdict,
+      review: row.review_json ? JSON.parse(String(row.review_json)) : null, createdAt: row.created_at,
+    };
+  },
+
+  'packet.build': (db, payload) => {
+    const topic = { kind: String(payload.kind ?? 'mover') as 'event' | 'mover' | 'sector' | 'macro', ref: need(payload, 'ref'), title: String(payload.title ?? payload.ref) };
+    const packet = buildPacket(db, topic);
+    savePacket(db, packet);
+    return packet;
   },
 
   'weekly.review': (db) => getWeeklyReview(db),
