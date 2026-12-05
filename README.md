@@ -101,6 +101,12 @@ core/tests/      纯本地测试（临时 SQLite，不访问网络）
 - 已从 DMG 安装到临时目录实测：health ok、数据库写入 `~/Library/Application Support/WealthOS/data`
 - 未做 Apple 公证：首次打开需右键 → 打开，或在“系统设置 → 隐私与安全性”中允许；对外分发需开发者账号完成 notarization
 
+## WealthOS 2.0（方向冻结）
+
+产品升级为 **智能商业日报 + 个人商业知识学院**：新闻是入口，知识是核心，理解是最终交付。导航收敛为「今日 / 商业日报 / 知识学院 / 研究档案 / 我的图书馆」，视觉改为 Editorial Design（禁用卡片式 Dashboard），字体应用内嵌入（Financier + 思源宋体 + IBM Plex）。
+
+完整决策、视觉规范、内容生产机制、工程架构、路线图与验收标准见 [docs/WEALTHOS-2.0.md](docs/WEALTHOS-2.0.md)。
+
 ## 开源基线与架构
 
 - `docs/OSS-EVALUATION.md` — Fincept / OpenTerminal / OpenBB / TradingAgents / Lightweight Charts 的本机实地评估（构建、许可、数据依赖、可复用范围）。
