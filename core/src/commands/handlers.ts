@@ -242,6 +242,23 @@ export const handlers: Record<string, Handler> = {
     return result;
   },
 
+  'analysis.batch': async (db, payload) => {
+    const limit = typeof payload.limit === 'number' ? Math.min(Math.max(payload.limit, 1), 5) : 3;
+    const today = new Date().toISOString().slice(0, 10);
+    const done = new Set((db.prepare("SELECT topic_ref FROM briefings WHERE created_at LIKE ? AND topic_ref IS NOT NULL").all(`${today}%`) as Array<{ topic_ref: string }>).map((r) => r.topic_ref));
+    const movers = db.prepare(
+      `SELECT i.symbol, q.change_pct FROM quotes q JOIN instruments i ON i.instrument_id = q.instrument_id
+       WHERE q.change_pct IS NOT NULL ORDER BY ABS(q.change_pct) DESC LIMIT 12`,
+    ).all() as Array<{ symbol: string; change_pct: number }>;
+    const picked = movers.filter((m) => !done.has(m.symbol)).slice(0, limit);
+    const results = [];
+    for (const m of picked) {
+      const r = await generateAnalysis(db, { kind: 'mover', ref: m.symbol, title: `${m.symbol} 当日 ${m.change_pct.toFixed(2)}%` });
+      results.push({ symbol: m.symbol, ...r });
+    }
+    return { results };
+  },
+
   'analysis.generate': async (db, payload) => {
     const limit = typeof payload.limit === 'number' ? Math.min(Math.max(payload.limit, 1), 2) : 1;
     const results = [];
