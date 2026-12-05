@@ -198,6 +198,64 @@ export function getScreener(db: Db) {
   }));
 }
 
+const INDUSTRY_SECTOR: Record<string, string> = {
+  'Technology Hardware': '信息技术',
+  Semiconductors: '信息技术',
+  Software: '信息技术',
+  'Interactive Media': '通信服务',
+  Media: '通信服务',
+  'Internet Retail': '可选消费',
+  Retail: '可选消费',
+  Automobiles: '可选消费',
+  Banks: '金融',
+  Payments: '金融',
+  Energy: '能源',
+  Healthcare: '医疗保健',
+  'Consumer Staples': '日常消费',
+};
+
+export function sectorOf(industry: string | null, type: string): string {
+  if (type === 'etf') return '指数与 ETF';
+  return industry ? (INDUSTRY_SECTOR[industry] ?? '其他') : '其他';
+}
+
+/** Sector-grouped performance: equities by industry group, ETFs separately. */
+export function getSectorHeatmap(db: Db, period: 'd1' | 'w1' | 'm1' = 'd1') {
+  const tradingDays = period === 'd1' ? 1 : period === 'w1' ? 5 : 21;
+  const rows = getWatchlist(db).map((row) => {
+    const bars = getBars(db, row.symbol, tradingDays + 1);
+    const change = bars.length >= 2 && bars[0].close
+      ? Number((((bars[bars.length - 1].close - bars[0].close) / bars[0].close) * 100).toFixed(2))
+      : row.quote?.changePct ?? null;
+    return {
+      symbol: row.symbol,
+      name: row.name,
+      type: row.type,
+      sector: sectorOf(row.company?.industry ?? null, row.type),
+      price: row.quote?.price ?? null,
+      change,
+      spark: row.spark,
+    };
+  });
+
+  const groups = new Map<string, typeof rows>();
+  for (const row of rows) {
+    if (!groups.has(row.sector)) groups.set(row.sector, []);
+    groups.get(row.sector)!.push(row);
+  }
+
+  return {
+    period,
+    sectors: [...groups.entries()]
+      .map(([sector, members]) => {
+        const changes = members.map((m) => m.change).filter((c): c is number => c !== null && Number.isFinite(c));
+        const avg = changes.length ? Number((changes.reduce((a, b) => a + b, 0) / changes.length).toFixed(2)) : null;
+        return { sector, avg, members: members.sort((a, b) => (b.change ?? -999) - (a.change ?? -999)) };
+      })
+      .sort((a, b) => (b.avg ?? -999) - (a.avg ?? -999)),
+  };
+}
+
 export type AlertRow = {
   alertId: string;
   symbol: string;

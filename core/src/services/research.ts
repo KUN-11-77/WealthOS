@@ -291,9 +291,11 @@ const INCOME_LINES: Array<{ keys: string[]; label: string; unit?: string }> = [
   { keys: ['us-gaap:GrossProfit'], label: '毛利' },
   { keys: ['us-gaap:OperatingExpenses'], label: '运营费用' },
   { keys: ['us-gaap:ResearchAndDevelopmentExpense'], label: '研发费用' },
+  { keys: ['us-gaap:SellingGeneralAndAdministrativeExpense'], label: '销售及管理费用' },
   { keys: ['us-gaap:OperatingIncomeLoss'], label: '营业利润' },
   { keys: ['us-gaap:NetIncomeLoss'], label: '净利润' },
   { keys: ['us-gaap:EarningsPerShareDiluted'], label: '稀释 EPS', unit: 'USD/shares' },
+  { keys: ['us-gaap:EarningsPerShareBasic'], label: '基本 EPS', unit: 'USD/shares' },
 ];
 
 const BALANCE_LINES: Array<{ keys: string[]; label: string }> = [
@@ -301,7 +303,10 @@ const BALANCE_LINES: Array<{ keys: string[]; label: string }> = [
   { keys: ['us-gaap:Liabilities'], label: '总负债' },
   { keys: ['us-gaap:StockholdersEquity'], label: '股东权益' },
   { keys: ['us-gaap:CashAndCashEquivalentsAtCarryingValue'], label: '现金及等价物' },
-  { keys: ['us-gaap:LongTermDebtNoncurrent'], label: '长期债务' },
+  { keys: ['us-gaap:LongTermDebtNoncurrent', 'us-gaap:LongTermDebt'], label: '长期债务' },
+  { keys: ['us-gaap:DebtCurrent'], label: '短期债务' },
+  { keys: ['us-gaap:InventoryNet'], label: '存货' },
+  { keys: ['us-gaap:AccountsReceivableNetCurrent'], label: '应收账款' },
 ];
 
 const CASH_LINES: Array<{ keys: string[]; label: string }> = [
@@ -309,9 +314,116 @@ const CASH_LINES: Array<{ keys: string[]; label: string }> = [
   { keys: ['us-gaap:DepreciationDepletionAndAmortization'], label: '折旧摊销' },
   { keys: ['us-gaap:PaymentsToAcquirePropertyPlantAndEquipment'], label: '资本开支' },
   { keys: ['us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding'], label: '稀释股本' },
+  { keys: ['us-gaap:ShareBasedCompensation'], label: '股权激励' },
+  { keys: ['us-gaap:PaymentsForRepurchaseOfCommonStock'], label: '股票回购' },
+  { keys: ['us-gaap:PaymentsOfDividends'], label: '现金分红' },
+  { keys: ['us-gaap:NetCashProvidedByUsedInInvestingActivities'], label: '投资现金流' },
+  { keys: ['us-gaap:NetCashProvidedByUsedInFinancingActivities'], label: '融资现金流' },
 ];
 
 type FactRow = { concept: string; value: number; period_end: string; period_type: string; unit: string };
+
+export type CompRow = {
+  symbol: string;
+  name: string;
+  industry: string | null;
+  price: number | null;
+  marketCap: number | null;
+  pe: number | null;
+  ps: number | null;
+  roe: number | null;
+  revenueGrowth: number | null;
+  isTarget: boolean;
+};
+
+/**
+ * Peer comparison from stored annual facts + latest quotes. Multiples are computed only
+ * when both inputs exist; missing data stays null instead of being approximated.
+ */
+export function getComps(db: Db, symbol: string, maxPeers = 6) {
+  const target = resolveCompany(db, symbol);
+  if (!target) return null;
+
+  const latestFact = (companyId: string, concepts: string[]): number | null => {
+    for (const concept of concepts) {
+      const row = db
+        .prepare(
+          `SELECT value FROM financial_facts WHERE company_id = ? AND concept = ? AND period_type = 'FY'
+           ORDER BY period_end DESC LIMIT 1`,
+        )
+        .get(companyId, concept) as { value: number } | undefined;
+      if (row) return row.value;
+    }
+    return null;
+  };
+
+  const build = (row: { company_id: string; name: string; ticker: string | null; industry: string | null }): CompRow => {
+    const price = row.ticker ? getQuote(db, row.ticker)?.price ?? null : null;
+    const shares = latestFact(row.company_id, [
+      'us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding',
+      'us-gaap:CommonStockSharesOutstanding',
+    ]);
+    const eps = latestFact(row.company_id, ['us-gaap:EarningsPerShareDiluted', 'us-gaap:EarningsPerShareBasic']);
+    const revenue = latestFact(row.company_id, [
+      'us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax',
+      'us-gaap:Revenues',
+    ]);
+    const netIncome = latestFact(row.company_id, ['us-gaap:NetIncomeLoss']);
+    const equity = latestFact(row.company_id, ['us-gaap:StockholdersEquity']);
+    const marketCap = price !== null && shares !== null ? price * shares : null;
+    return {
+      symbol: row.ticker ?? row.company_id,
+      name: row.name,
+      industry: row.industry,
+      price,
+      marketCap,
+      pe: price !== null && eps ? Number((price / eps).toFixed(1)) : null,
+      ps: marketCap !== null && revenue ? Number((marketCap / revenue).toFixed(2)) : null,
+      roe: netIncome !== null && equity ? Number(((netIncome / equity) * 100).toFixed(1)) : null,
+      revenueGrowth: null,
+      isTarget: row.company_id === target.companyId,
+    };
+  };
+
+  let sameIndustry = db
+    .prepare(
+      `SELECT company_id, name, ticker, industry FROM companies
+       WHERE industry = ? AND company_id != ? AND ticker IS NOT NULL LIMIT ?`,
+    )
+    .all(target.industry ?? '', target.companyId, maxPeers) as Array<{ company_id: string; name: string; ticker: string | null; industry: string | null }>;
+
+  // Small industries (e.g. Apple alone in "Technology Hardware") need a labelled fallback;
+  // we never silently compare against an unrelated sector without saying so.
+  let peerBasis = 'same-industry';
+  if (sameIndustry.length < 2) {
+    const exclude = [target.companyId, ...sameIndustry.map((p) => p.company_id)];
+    sameIndustry = db
+      .prepare(
+        `SELECT company_id, name, ticker, industry FROM companies
+         WHERE ticker IS NOT NULL AND company_id NOT IN (${exclude.map(() => '?').join(',')})
+         ORDER BY CASE WHEN industry IN ('Software','Semiconductors','Interactive Media','Internet Retail') THEN 0 ELSE 1 END
+         LIMIT ?`,
+      )
+      .all(...exclude, maxPeers) as typeof sameIndustry;
+    peerBasis = 'large-cap-fallback';
+  }
+
+  const targetRow = db
+    .prepare('SELECT company_id, name, ticker, industry FROM companies WHERE company_id = ?')
+    .get(target.companyId) as { company_id: string; name: string; ticker: string | null; industry: string | null };
+
+  const rows = [build(targetRow), ...sameIndustry.map(build)].filter((r) => r.symbol);
+  return {
+    target: target.symbol,
+    industry: target.industry,
+    peers: rows,
+    basis: peerBasis,
+    note:
+      peerBasis === 'same-industry'
+        ? '同行业可比；倍数由本地已存年度事实与最新延迟报价计算，缺失输入显示 —。'
+        : '同行业样本不足，补充大盘可比（非严格同业）；倍数同样只来自本地事实与报价。',
+  };
+}
 
 export function getStatements(db: Db, symbol: string, periodType: 'FY' | 'Q' = 'FY', periods = 5) {
   const company = resolveCompany(db, symbol);
@@ -525,5 +637,222 @@ export function redTeam(db: Db, projectId: string) {
     checks,
     score: Math.round((checks.filter((c) => c.passed).length / checks.length) * 100),
     nextActions: checks.filter((c) => !c.passed).map((c) => c.label),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Explainable research brief: market + news + fundamentals, rule-based signals
+// ---------------------------------------------------------------------------
+
+export type BriefEvidence = { kind: 'article' | 'fact' | 'peer' | 'quote' | 'event'; label: string; ref: string | null; url?: string | null };
+export type BriefSignal = {
+  id: string;
+  title: string;
+  finding: string;
+  direction: 'positive' | 'negative' | 'neutral' | 'mixed';
+  strength: 'weak' | 'moderate' | 'strong';
+  evidence: BriefEvidence[];
+  caveat: string;
+};
+
+function pctChange(bars: Array<{ ts: string; close: number }>, days: number): number | null {
+  if (bars.length < 2) return null;
+  const end = bars[bars.length - 1].close;
+  const startIdx = Math.max(0, bars.length - 1 - days);
+  const start = bars[startIdx].close;
+  if (!start) return null;
+  return Number((((end - start) / start) * 100).toFixed(2));
+}
+
+function median(values: number[]): number | null {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+export function getResearchBrief(db: Db, symbol: string) {
+  const company = resolveCompany(db, symbol);
+  if (!company) return null;
+  const quote = company.ticker ? getQuote(db, company.ticker) : null;
+  const bars = company.ticker ? getBars(db, company.ticker, 260) : [];
+  const returns = {
+    d1: pctChange(bars, 1),
+    d5: pctChange(bars, 5),
+    d20: pctChange(bars, 20),
+    d60: pctChange(bars, 60),
+  };
+
+  // Peers: same industry first, otherwise labelled large-cap fallback.
+  const peers = getComps(db, symbol, 6)?.peers.filter((p) => !p.isTarget) ?? [];
+  const peerReturns = peers
+    .map((p) => ({ symbol: p.symbol, name: p.name, r5: pctChange(getBars(db, p.symbol, 260), 5), r20: pctChange(getBars(db, p.symbol, 260), 20), pe: p.pe, ps: p.ps }))
+    .filter((p) => p.r5 !== null || p.r20 !== null);
+
+  const articles = db
+    .prepare(
+      `SELECT a.article_id, a.title, a.url, a.published_at, a.source_id, s.name AS source, a.summary
+       FROM article_entities ae JOIN articles a ON a.article_id = ae.article_id
+       JOIN sources s ON s.source_id = a.source_id
+       WHERE ae.entity_type = 'company' AND ae.entity_id = ?
+       ORDER BY a.published_at DESC LIMIT 20`,
+    )
+    .all(company.companyId) as Array<Record<string, unknown>>;
+
+  const events = db
+    .prepare(
+      `SELECT e.event_id, e.type, e.title, e.occurred_at, e.importance
+       FROM events e
+       WHERE e.event_id IN (
+         SELECT ae.entity_id FROM article_entities ae WHERE ae.entity_type = 'event'
+           AND ae.article_id IN (SELECT article_id FROM article_entities WHERE entity_type = 'company' AND entity_id = ?)
+       ) ORDER BY e.occurred_at DESC LIMIT 12`,
+    )
+    .all(company.companyId) as Array<Record<string, unknown>>;
+
+  const latestTwo = (concepts: string[]) =>
+    db
+      .prepare(
+        `SELECT concept, value, period_end FROM financial_facts
+         WHERE company_id = ? AND concept IN (${concepts.map(() => '?').join(',')}) AND period_type = 'FY'
+         ORDER BY period_end DESC LIMIT 40`,
+      )
+      .all(company.companyId, ...concepts) as Array<{ concept: string; value: number; period_end: string }>;
+
+  const rev = latestTwo(['us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax', 'us-gaap:Revenues']);
+  const gross = latestTwo(['us-gaap:GrossProfit']);
+  const net = latestTwo(['us-gaap:NetIncomeLoss']);
+  const revenueByPeriod = new Map<string, number>();
+  for (const r of rev) if (!revenueByPeriod.has(r.period_end)) revenueByPeriod.set(r.period_end, r.value);
+  const revSeries = [...revenueByPeriod.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  const revenueGrowth = revSeries.length >= 2 && revSeries[1][1] ? Number((((revSeries[0][1] - revSeries[1][1]) / revSeries[1][1]) * 100).toFixed(2)) : null;
+  const marginByPeriod = (rows: Array<{ value: number; period_end: string }>, revMap: Map<string, number>) => {
+    const map = new Map<string, number>();
+    for (const r of rows) if (!map.has(r.period_end) && revMap.has(r.period_end)) map.set(r.period_end, (r.value / revMap.get(r.period_end)!) * 100);
+    return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  };
+  const grossSeries = marginByPeriod(gross, revenueByPeriod);
+  const netSeries = marginByPeriod(net, revenueByPeriod);
+  const grossDelta = grossSeries.length >= 2 ? Number((grossSeries[0][1] - grossSeries[1][1]).toFixed(2)) : null;
+  const netDelta = netSeries.length >= 2 ? Number((netSeries[0][1] - netSeries[1][1]).toFixed(2)) : null;
+
+  const pe = peers.find((p) => p.symbol === company.ticker)?.pe ?? null;
+  const peerPe = median(peers.map((p) => p.pe).filter((v): v is number => v !== null));
+
+  const signals: BriefSignal[] = [];
+  const newsEvidence = (limit = 3): BriefEvidence[] =>
+    articles.slice(0, limit).map((a) => ({ kind: 'article' as const, label: `${String(a.source)} · ${String(a.title).slice(0, 48)}`, ref: String(a.article_id), url: String(a.url) }));
+
+  if (returns.d20 !== null && peerReturns.length) {
+    const peerMedian20 = median(peerReturns.map((p) => p.r20).filter((v): v is number => v !== null));
+    if (peerMedian20 !== null) {
+      const gap = Number((returns.d20 - peerMedian20).toFixed(2));
+      signals.push({
+        id: 'relative-strength',
+        title: gap >= 0 ? '近 20 日跑赢同业' : '近 20 日跑输同业',
+        finding: `本标的 20 日 ${returns.d20}% ，同业中位数 ${peerMedian20}%，差 ${gap > 0 ? '+' : ''}${gap} 个百分点。`,
+        direction: gap >= 1 ? 'positive' : gap <= -1 ? 'negative' : 'neutral',
+        strength: Math.abs(gap) > 5 ? 'strong' : Math.abs(gap) > 2 ? 'moderate' : 'weak',
+        evidence: [
+          { kind: 'quote', label: `${company.ticker} 20 日收益 ${returns.d20}%`, ref: company.ticker },
+          ...peerReturns.slice(0, 3).map((p) => ({ kind: 'peer' as const, label: `${p.symbol} 20 日 ${p.r20}%`, ref: p.symbol })),
+        ],
+        caveat: '相对强弱只描述价格，不说明原因；同业样本与分类口径会影响结论。',
+      });
+    }
+  }
+
+  if (articles.length && returns.d5 !== null && Math.abs(returns.d5) >= 1.5) {
+    const recent = articles.filter((a) => a.published_at && Date.now() - Date.parse(String(a.published_at)) < 7 * 86400_000);
+    if (recent.length) {
+      const sameDirection = (returns.d5 > 0 && recent.some((a) => /beat|raise|surge|record|growth/i.test(String(a.title)))) || (returns.d5 < 0 && recent.some((a) => /miss|cut|fall|probe|lawsuit|weak/i.test(String(a.title))));
+      signals.push({
+        id: 'news-price-alignment',
+        title: sameDirection ? '消息面与价格方向一致' : '消息面与价格方向不一致',
+        finding: `近 5 日 ${recent.length} 篇相关报道，股价 ${returns.d5}%。`,
+        direction: sameDirection ? (returns.d5 > 0 ? 'positive' : 'negative') : 'mixed',
+        strength: recent.length >= 3 ? 'moderate' : 'weak',
+        evidence: newsEvidence(3),
+        caveat: '时间相邻不等于因果；报道可能只是解释已发生的价格，也可能滞后。',
+      });
+    }
+  }
+
+  const earnings = events.filter((e) => e.type === 'earnings');
+  if (earnings.length) {
+    const ev = earnings[0];
+    const evDate = Date.parse(String(ev.occurred_at));
+    const after = bars.filter((b) => Date.parse(b.ts) >= evDate).slice(0, 4);
+    if (after.length >= 2) {
+      const move = Number((((after[after.length - 1].close - after[0].close) / after[0].close) * 100).toFixed(2));
+      signals.push({
+        id: 'earnings-reaction',
+        title: `财报事件后 ${after.length - 1} 个交易日 ${move > 0 ? '上涨' : '下跌'}`,
+        finding: `「${String(ev.title).slice(0, 40)}」之后，价格从 ${after[0].close} 到 ${after[after.length - 1].close}（${move}%）。`,
+        direction: move > 0 ? 'positive' : 'negative',
+        strength: Math.abs(move) > 5 ? 'strong' : 'moderate',
+        evidence: [{ kind: 'event', label: String(ev.title).slice(0, 60), ref: String(ev.event_id) }, ...newsEvidence(2)],
+        caveat: '同期大盘与行业也会影响价格，不能把全部变动归因于财报。',
+      });
+    }
+  }
+
+  if (pe !== null && peerPe !== null) {
+    const premium = Number((((pe - peerPe) / peerPe) * 100).toFixed(1));
+    signals.push({
+      id: 'valuation-vs-peers',
+      title: Math.abs(premium) < 10 ? '估值接近同业' : premium > 0 ? '估值高于同业' : '估值低于同业',
+      finding: `P/E ${pe}x，同业中位数 ${peerPe.toFixed(1)}x（${premium > 0 ? '+' : ''}${premium}%）。`,
+      direction: 'neutral',
+      strength: Math.abs(premium) > 30 ? 'moderate' : 'weak',
+      evidence: [{ kind: 'peer', label: `同业中位数 ${peerPe.toFixed(1)}x`, ref: 'peers' }, ...peers.slice(0, 3).map((p) => ({ kind: 'peer' as const, label: `${p.symbol} P/E ${p.pe ?? '—'}`, ref: p.symbol }))],
+      caveat: 'P/E 受会计口径与一次性损益影响；跨行业比较意义有限。',
+    });
+  }
+
+  if (revenueGrowth !== null || grossDelta !== null) {
+    signals.push({
+      id: 'fundamental-trend',
+      title: revenueGrowth !== null && revenueGrowth > 0 ? '收入仍在增长' : '收入增长承压',
+      finding: [
+        revenueGrowth !== null ? `最新财年收入同比 ${revenueGrowth}%` : null,
+        grossDelta !== null ? `毛利率同比变化 ${grossDelta > 0 ? '+' : ''}${grossDelta}pt` : null,
+        netDelta !== null ? `净利率同比变化 ${netDelta > 0 ? '+' : ''}${netDelta}pt` : null,
+      ].filter(Boolean).join('；') + '。',
+      direction: (revenueGrowth ?? 0) > 0 && (grossDelta ?? 0) >= 0 ? 'positive' : 'mixed',
+      strength: 'moderate',
+      evidence: [{ kind: 'fact', label: `FY ${revSeries[0]?.[0] ?? '—'} 收入 ${revSeries[0] ? Math.round(revSeries[0][1] / 1e9) + 'B' : '—'}`, ref: 'financial_facts' }],
+      caveat: '年度数据滞后，且可能被重述；同比受基数影响。',
+    });
+  }
+
+  return {
+    company,
+    quote,
+    returns,
+    asOf: new Date().toISOString(),
+    articles: articles.map((a) => ({
+      articleId: String(a.article_id),
+      title: String(a.title),
+      source: String(a.source),
+      url: String(a.url),
+      publishedAt: a.published_at ? String(a.published_at) : null,
+    })),
+    events: events.map((e) => ({ eventId: String(e.event_id), type: String(e.type), title: String(e.title), occurredAt: String(e.occurred_at), importance: Number(e.importance) })),
+    peers: peerReturns,
+    fundamentals: {
+      revenueGrowth,
+      grossMargin: grossSeries[0]?.[1] ?? null,
+      grossDelta,
+      netMargin: netSeries[0]?.[1] ?? null,
+      netDelta,
+      latestPeriod: revSeries[0]?.[0] ?? null,
+    },
+    signals,
+    caveats: [
+      '本简报由确定性规则生成，只陈述可核验的价格、新闻与财报事实及其时间关系，不构成因果判断。',
+      '行情为延迟/收盘数据；新闻仅保留标题与摘要，可能滞后或缺失。',
+      '任何结论都应回到原始链接与申报文件核对。',
+    ],
   };
 }

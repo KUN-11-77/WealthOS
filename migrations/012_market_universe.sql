@@ -1,0 +1,50 @@
+-- Broaden the tradable universe: US mega/large caps and liquid ETFs.
+INSERT OR IGNORE INTO companies (company_id, cik, name, ticker, exchange, industry) VALUES
+  ('co-meta', '0001326801', 'Meta Platforms, Inc.', 'META', 'NASDAQ', 'Interactive Media'),
+  ('co-avgo', '0001730168', 'Broadcom Inc.', 'AVGO', 'NASDAQ', 'Semiconductors'),
+  ('co-jpm', '0000019617', 'JPMorgan Chase & Co.', 'JPM', 'NYSE', 'Banks'),
+  ('co-v', '0001403161', 'Visa Inc.', 'V', 'NYSE', 'Payments'),
+  ('co-xom', '0000034088', 'Exxon Mobil Corporation', 'XOM', 'NYSE', 'Energy'),
+  ('co-jnj', '0000200406', 'Johnson & Johnson', 'JNJ', 'NYSE', 'Healthcare'),
+  ('co-wmt', '0000104169', 'Walmart Inc.', 'WMT', 'NYSE', 'Retail'),
+  ('co-ma', '0001141391', 'Mastercard Incorporated', 'MA', 'NYSE', 'Payments'),
+  ('co-hd', '0000354950', 'The Home Depot, Inc.', 'HD', 'NYSE', 'Retail'),
+  ('co-cost', '0000909832', 'Costco Wholesale Corporation', 'COST', 'NASDAQ', 'Retail'),
+  ('co-nflx', '0001065280', 'Netflix, Inc.', 'NFLX', 'NASDAQ', 'Media'),
+  ('co-amd', '0000002488', 'Advanced Micro Devices, Inc.', 'AMD', 'NASDAQ', 'Semiconductors'),
+  ('co-crm', '0001108524', 'Salesforce, Inc.', 'CRM', 'NYSE', 'Software'),
+  ('co-orcl', '0001341439', 'Oracle Corporation', 'ORCL', 'NYSE', 'Software'),
+  ('co-unh', '0000731766', 'UnitedHealth Group Incorporated', 'UNH', 'NYSE', 'Healthcare'),
+  ('co-pg', '0000080424', 'The Procter & Gamble Company', 'PG', 'NYSE', 'Consumer Staples');
+
+INSERT OR IGNORE INTO instruments (instrument_id, company_id, symbol, type) VALUES
+  ('in-meta', 'co-meta', 'META', 'equity'),
+  ('in-avgo', 'co-avgo', 'AVGO', 'equity'),
+  ('in-jpm', 'co-jpm', 'JPM', 'equity'),
+  ('in-v', 'co-v', 'V', 'equity'),
+  ('in-xom', 'co-xom', 'XOM', 'equity'),
+  ('in-jnj', 'co-jnj', 'JNJ', 'equity'),
+  ('in-wmt', 'co-wmt', 'WMT', 'equity'),
+  ('in-ma', 'co-ma', 'MA', 'equity'),
+  ('in-hd', 'co-hd', 'HD', 'equity'),
+  ('in-cost', 'co-cost', 'COST', 'equity'),
+  ('in-nflx', 'co-nflx', 'NFLX', 'equity'),
+  ('in-amd', 'co-amd', 'AMD', 'equity'),
+  ('in-crm', 'co-crm', 'CRM', 'equity'),
+  ('in-orcl', 'co-orcl', 'ORCL', 'equity'),
+  ('in-unh', 'co-unh', 'UNH', 'equity'),
+  ('in-pg', 'co-pg', 'PG', 'equity'),
+  ('in-iwm', NULL, 'IWM', 'etf'),
+  ('in-vti', NULL, 'VTI', 'etf'),
+  ('in-xlk', NULL, 'XLK', 'etf'),
+  ('in-xlf', NULL, 'XLF', 'etf'),
+  ('in-xle', NULL, 'XLE', 'etf'),
+  ('in-tlt', NULL, 'TLT', 'etf'),
+  ('in-gld', NULL, 'GLD', 'etf'),
+  ('in-smh', NULL, 'SMH', 'etf');
+
+INSERT OR IGNORE INTO watchlist_items (watchlist_id, instrument_id, position) VALUES
+  ('wl-main', 'in-meta', 8), ('wl-main', 'in-avgo', 9), ('wl-main', 'in-jpm', 10), ('wl-main', 'in-v', 11),
+  ('wl-main', 'in-xom', 12), ('wl-main', 'in-jnj', 13), ('wl-main', 'in-wmt', 14), ('wl-main', 'in-nflx', 15),
+  ('wl-main', 'in-amd', 16), ('wl-main', 'in-crm', 17), ('wl-main', 'in-iwm', 18), ('wl-main', 'in-tlt', 19),
+  ('wl-main', 'in-gld', 20), ('wl-main', 'in-smh', 21);

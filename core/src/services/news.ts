@@ -372,3 +372,62 @@ export function resolveCompany(db: Db, symbolOrId: string) {
   }
   return null;
 }
+
+export type DailyQuote = {
+  quoteId: string;
+  textZh: string;
+  textEn: string | null;
+  author: string;
+  source: string | null;
+  year: number | null;
+  tags: string[];
+  note: string | null;
+  verified: boolean;
+  index: number;
+  total: number;
+};
+
+/** Deterministic "quote of the day": same date → same quote, across restarts. */
+export function getDailyQuote(db: Db, offset = 0): DailyQuote | null {
+  // Prefer verified (curated) quotes; fall back to the full library only if none exist.
+  // Prefer curated, short-enough quotes for the hero; fall back progressively.
+  const filters = [
+    'WHERE verified = 1 AND length(text_zh) BETWEEN 18 AND 90',
+    'WHERE verified = 1 AND length(text_zh) <= 140',
+    'WHERE verified = 1',
+    '',
+  ];
+  let where = '';
+  let total = 0;
+  for (const candidate of filters) {
+    const n = (db.prepare(`SELECT COUNT(*) AS n FROM quotes_library ${candidate}`).get() as { n: number }).n;
+    if (n > 0) {
+      where = candidate;
+      total = n;
+      break;
+    }
+  }
+  if (!total) return null;
+  const dayNumber = Math.floor(Date.now() / 86_400_000);
+  const index = (((dayNumber + offset) % total) + total) % total;
+  const row = db
+    .prepare(
+      `SELECT quote_id, text_zh, text_en, author, source, year, tags_json, note, verified
+       FROM quotes_library ${where} ORDER BY quote_id LIMIT 1 OFFSET ?`,
+    )
+    .get(index) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    quoteId: String(row.quote_id),
+    textZh: String(row.text_zh),
+    textEn: row.text_en ? String(row.text_en) : null,
+    author: String(row.author),
+    source: row.source ? String(row.source) : null,
+    year: row.year === null ? null : Number(row.year),
+    tags: JSON.parse(String(row.tags_json ?? '[]')) as string[],
+    note: row.note ? String(row.note) : null,
+    verified: Boolean(row.verified),
+    index: index + 1,
+    total,
+  };
+}

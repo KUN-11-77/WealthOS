@@ -27,6 +27,27 @@ type Statements = {
   ratios: Array<{ period: string; grossMargin: number | null; operatingMargin: number | null; netMargin: number | null; roe: number | null; debtToEquity: number | null; fcf: number | null }>;
 };
 
+type Brief = {
+  returns: { d1: number | null; d5: number | null; d20: number | null; d60: number | null };
+  articles: Array<{ articleId: string; title: string; source: string; url: string; publishedAt: string | null }>;
+  events: Array<{ eventId: string; type: string; title: string; occurredAt: string; importance: number }>;
+  peers: Array<{ symbol: string; name: string; r5: number | null; r20: number | null; pe: number | null; ps: number | null }>;
+  fundamentals: { revenueGrowth: number | null; grossMargin: number | null; grossDelta: number | null; netMargin: number | null; netDelta: number | null; latestPeriod: string | null };
+  signals: Array<{
+    id: string; title: string; finding: string; direction: 'positive' | 'negative' | 'neutral' | 'mixed';
+    strength: 'weak' | 'moderate' | 'strong'; caveat: string;
+    evidence: Array<{ kind: string; label: string; ref: string | null; url?: string | null }>;
+  }>;
+  caveats: string[];
+};
+
+type Comps = {
+  target: string;
+  industry: string | null;
+  peers: Array<{ symbol: string; name: string; price: number | null; marketCap: number | null; pe: number | null; ps: number | null; roe: number | null; isTarget: boolean }>;
+  note: string;
+};
+
 type Valuation = {
   defaults: { baseFcf: number | null; cash: number; debt: number; shares: number | null; price: number | null; gaps: string[] };
   result: null | {
@@ -38,8 +59,13 @@ type Valuation = {
   blocked: string[];
 };
 
-const SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN', 'TSLA'];
-type Tab = 'overview' | 'statements' | 'valuation' | 'projects';
+const SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN', 'TSLA', 'META', 'AVGO', 'JPM', 'XOM', 'JNJ', 'WMT', 'NFLX', 'AMD', 'CRM', 'ORCL'];
+
+const EVENT_LABEL: Record<string, string> = {
+  earnings: '财报', mna: '并购', legal: '法律', regulation: '监管',
+  product: '产品', personnel: '人事', capital: '资本运作', news: '新闻', macro: '宏观', rates: '利率',
+};
+type Tab = 'overview' | 'fundamentals' | 'statements' | 'valuation' | 'projects';
 
 const FACT_LABELS: Record<string, string> = {
   'us-gaap:Assets': '总资产',
@@ -57,7 +83,7 @@ const FACT_LABELS: Record<string, string> = {
 export function ResearchPage({ symbol = 'AAPL', navigate, initialTab }: { symbol?: string; navigate: (to: string) => void; initialTab?: string }) {
   const [active, setActive] = useState(symbol);
   const [tab, setTab] = useState<Tab>(() => {
-    const allowed: Tab[] = ['overview', 'statements', 'valuation', 'projects'];
+    const allowed: Tab[] = ['overview', 'fundamentals', 'statements', 'valuation', 'projects'];
     return allowed.includes(initialTab as Tab) ? (initialTab as Tab) : 'overview';
   });
   useEffect(() => setActive(symbol), [symbol]);
@@ -104,7 +130,7 @@ export function ResearchPage({ symbol = 'AAPL', navigate, initialTab }: { symbol
 
           <div className="row" style={{ marginBottom: 14 }}>
             <div className="seg" role="tablist" aria-label="研究视图">
-              {([['overview', '概览'], ['statements', '财务报表'], ['valuation', '估值'], ['projects', '项目']] as Array<[Tab, string]>).map(([key, label]) => (
+              {([['overview', '简报'], ['statements', '财务报表'], ['valuation', '估值'], ['projects', '项目']] as Array<[Tab, string]>).map(([key, label]) => (
                 <button key={key} role="tab" aria-selected={tab === key} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
               ))}
             </div>
@@ -117,7 +143,9 @@ export function ResearchPage({ symbol = 'AAPL', navigate, initialTab }: { symbol
             </div>
           ) : null}
 
-          {tab === 'overview' ? (
+          {tab === 'overview' ? <BriefView symbol={active} /> : null}
+
+          {tab === 'fundamentals' ? (
             <div className="grid two">
               <Card>
                 <CardHead title="财务事实" meta="SEC XBRL · 最新年度" />
@@ -205,6 +233,125 @@ export function ResearchPage({ symbol = 'AAPL', navigate, initialTab }: { symbol
           ) : null}
         </>
       ) : null}
+    </div>
+  );
+}
+
+function BriefView({ symbol }: { symbol: string }) {
+  const { data, error, loading } = useCommand<Brief>('research.brief', { symbol }, [symbol]);
+
+  if (error) return <ErrorNote message={error.message} />;
+  if (loading && !data) return <Card className="card-pad"><Loading lines={6} /></Card>;
+  if (!data) return null;
+
+  const tone = (d: string) => (d === 'positive' ? 'ok' : d === 'negative' ? 'bad' : d === 'mixed' ? 'warn' : undefined);
+
+  return (
+    <div className="stack" style={{ gap: 14 }}>
+      <div className="ticker">
+        {([['1 日', data.returns.d1], ['5 日', data.returns.d5], ['20 日', data.returns.d20], ['60 日', data.returns.d60]] as Array<[string, number | null]>).map(([label, v]) => (
+          <div key={label} className="ticker-cell">
+            <span className="tiny faint">{label}</span>
+            <span className={`num small ${signClass(v)}`}>{fmtPct(v)}</span>
+          </div>
+        ))}
+        <div className="ticker-cell">
+          <span className="tiny faint">最新财年</span>
+          <span className="num small">{data.fundamentals.latestPeriod ?? '—'}</span>
+        </div>
+        <div className="ticker-cell">
+          <span className="tiny faint">收入同比</span>
+          <span className={`num small ${signClass(data.fundamentals.revenueGrowth)}`}>{fmtPct(data.fundamentals.revenueGrowth)}</span>
+        </div>
+        <div className="ticker-cell">
+          <span className="tiny faint">毛利率变化</span>
+          <span className={`num small ${signClass(data.fundamentals.grossDelta)}`}>{data.fundamentals.grossDelta === null ? '—' : `${data.fundamentals.grossDelta > 0 ? '+' : ''}${data.fundamentals.grossDelta}pt`}</span>
+        </div>
+      </div>
+
+      <div className="grid two">
+        {data.signals.map((sig) => (
+          <Card key={sig.id}>
+            <CardHead title={sig.title} meta={<Badge tone={tone(sig.direction)}>{sig.direction === 'positive' ? '偏正面' : sig.direction === 'negative' ? '偏负面' : sig.direction === 'mixed' ? '混合' : '中性'} · {sig.strength === 'strong' ? '强' : sig.strength === 'moderate' ? '中' : '弱'}</Badge>} />
+            <div className="card-pad" style={{ paddingTop: 8 }}>
+              <p className="small" style={{ margin: '0 0 8px' }}>{sig.finding}</p>
+              <div className="tiny faint">证据</div>
+              <ul className="small" style={{ margin: '4px 0 8px', paddingLeft: 16 }}>
+                {sig.evidence.map((e, i) => (
+                  <li key={`${sig.id}-${i}`} style={{ marginBottom: 2 }}>
+                    {e.url ? <a href={e.url} target="_blank" rel="noreferrer">{e.label}</a> : e.label}
+                  </li>
+                ))}
+              </ul>
+              <p className="tiny faint" style={{ margin: 0, borderLeft: '2px solid var(--line-strong)', paddingLeft: 8 }}>{sig.caveat}</p>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid two">
+        <Card>
+          <CardHead title="相关事件" meta={`${data.events.length} 个`} />
+          <div className="card-pad" style={{ paddingTop: 4 }}>
+            {data.events.length ? (
+              <table className="data">
+                <tbody>
+                  {data.events.map((e) => (
+                    <tr key={e.eventId}>
+                      <td className="num tiny faint" style={{ width: 92 }}>{fmtDate(e.occurredAt)}</td>
+                      <td><Badge>{EVENT_LABEL[e.type] ?? e.type}</Badge></td>
+                      <td className="small clamp-2">{e.title}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <Empty title="没有关联事件" hint="新闻形成事件并提到该公司后会出现。" />}
+          </div>
+        </Card>
+
+        <Card>
+          <CardHead title="相关报道" meta={`${data.articles.length} 篇`} />
+          <div className="card-pad" style={{ paddingTop: 4 }}>
+            {data.articles.length ? (
+              <div className="story-list">
+                {data.articles.slice(0, 8).map((a) => (
+                  <a key={a.articleId} className="story" href={a.url} target="_blank" rel="noreferrer">
+                    <h3 className="story-title clamp-2" style={{ fontSize: 14 }}>{a.title}</h3>
+                    <div className="story-meta"><span>{a.source}</span><span>·</span><span>{timeAgo(a.publishedAt)}</span></div>
+                  </a>
+                ))}
+              </div>
+            ) : <Empty title="没有提到该公司的报道" hint="关联依赖标题/摘要中的公司名或代码。" />}
+          </div>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHead title="同业表现" meta={data.peers.length ? `${data.peers.length} 家` : undefined} />
+        <div style={{ overflowX: 'auto' }}>
+          <table className="data">
+            <thead><tr><th>公司</th><th className="right">5 日</th><th className="right">20 日</th><th className="right">P/E</th><th className="right">P/S</th></tr></thead>
+            <tbody>
+              {data.peers.map((p) => (
+                <tr key={p.symbol}>
+                  <td><span style={{ fontWeight: 550 }}>{p.symbol}</span><span className="tiny faint" style={{ marginLeft: 8 }}>{p.name}</span></td>
+                  <td className={`right num ${signClass(p.r5)}`}>{fmtPct(p.r5)}</td>
+                  <td className={`right num ${signClass(p.r20)}`}>{fmtPct(p.r20)}</td>
+                  <td className="right num">{p.pe === null ? '—' : `${p.pe}x`}</td>
+                  <td className="right num">{p.ps === null ? '—' : `${p.ps}x`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHead title="方法与局限" />
+        <div className="card-pad tiny muted stack" style={{ gap: 4 }}>
+          {data.caveats.map((c) => <span key={c}>· {c}</span>)}
+        </div>
+      </Card>
     </div>
   );
 }
@@ -316,6 +463,42 @@ function StatementsView({ symbol }: { symbol: string }) {
   );
 }
 
+function CompsTable({ symbol }: { symbol: string }) {
+  const { data, error, loading } = useCommand<Comps>('research.comps', { symbol }, [symbol]);
+  if (error) return <ErrorNote message={error.message} />;
+  if (loading && !data) return <Card className="card-pad"><Loading lines={4} /></Card>;
+  if (!data) return null;
+
+  return (
+    <Card style={{ marginTop: 14 }}>
+      <CardHead title="可比公司" meta={data.industry ?? '行业未标注'} />
+      <div style={{ overflowX: 'auto' }}>
+        <table className="data">
+          <thead>
+            <tr><th>公司</th><th className="right">价格</th><th className="right">市值</th><th className="right">P/E</th><th className="right">P/S</th><th className="right">ROE</th></tr>
+          </thead>
+          <tbody>
+            {data.peers.map((p) => (
+              <tr key={p.symbol} style={{ background: p.isTarget ? 'var(--surface-2)' : undefined }}>
+                <td>
+                  <span style={{ fontWeight: p.isTarget ? 650 : 500 }}>{p.symbol}</span>
+                  <span className="tiny faint" style={{ marginLeft: 8 }}>{p.name}</span>
+                </td>
+                <td className="right num">{fmtPrice(p.price)}</td>
+                <td className="right num">{p.marketCap === null ? '—' : fmtCompact(p.marketCap)}</td>
+                <td className="right num">{p.pe === null ? '—' : `${p.pe}x`}</td>
+                <td className="right num">{p.ps === null ? '—' : `${p.ps}x`}</td>
+                <td className="right num">{p.roe === null ? '—' : `${p.roe}%`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="tiny faint" style={{ padding: '8px 14px', margin: 0 }}>{data.note}</p>
+    </Card>
+  );
+}
+
 function ValuationView({ symbol }: { symbol: string }) {
   const [inputs, setInputs] = useState<Record<string, number>>({});
   const [runKey, setRunKey] = useState(0);
@@ -410,6 +593,10 @@ function ValuationView({ symbol }: { symbol: string }) {
           ) : null}
         </div>
       </Card>
+
+      <div style={{ gridColumn: '1 / -1' }}>
+        <CompsTable symbol={symbol} />
+      </div>
     </div>
   );
 }

@@ -10,7 +10,8 @@ import { setArticleSaved, setArticleState, addHighlight, listHighlights, explore
 import { audit, listAudit } from '../src/infrastructure/audit.ts';
 import { computeDueKinds } from '../src/infrastructure/scheduler.ts';
 import { evaluateAlerts } from '../src/infrastructure/alerts.ts';
-import { computeDcf, getStatements, getProject, redTeam } from '../src/services/research.ts';
+import { computeDcf, getComps, getStatements, getProject, redTeam } from '../src/services/research.ts';
+import { getDailyQuote } from '../src/services/news.ts';
 
 function freshDb() {
   const dir = mkdtempSync(join(tmpdir(), 'wealthos-depth-'));
@@ -304,6 +305,40 @@ test('quotes: a stale realtime quote degrades to stale instead of staying realti
     });
     const quote = getQuote(db, 'AAPL');
     assert.equal(quote?.freshness, 'stale');
+  } finally {
+    cleanup();
+  }
+});
+
+test('daily quote: deterministic per day, prefers curated short entries', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    const a = getDailyQuote(db, 0);
+    const b = getDailyQuote(db, 0);
+    assert.ok(a);
+    assert.equal(a!.quoteId, b!.quoteId, 'same offset must return the same quote');
+    assert.ok(a!.total > 0);
+    const different = getDailyQuote(db, 1);
+    assert.notEqual(a!.quoteId, different!.quoteId);
+    assert.equal(a!.verified, true, 'curated quotes are preferred');
+  } finally {
+    cleanup();
+  }
+});
+
+test('comps: target included, multiples only where inputs exist, labelled fallback', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    const comps = getComps(db, 'AAPL', 6);
+    assert.ok(comps);
+    assert.equal(comps!.peers[0].symbol, 'AAPL');
+    assert.ok(comps!.peers[0].isTarget);
+    for (const peer of comps!.peers) {
+      if (peer.pe !== null) assert.ok(peer.pe > 0);
+      if (peer.ps !== null) assert.ok(peer.ps > 0);
+    }
+    assert.ok(['same-industry', 'large-cap-fallback'].includes(comps!.basis));
+    assert.equal(getComps(db, 'NOPE'), null);
   } finally {
     cleanup();
   }

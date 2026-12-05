@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { cmd } from '../../shared/api/client.ts';
 import { useCommand } from '../../shared/api/useCommand.ts';
-import type { Bar, MacroSeries, Quote } from '../../shared/api/types.ts';
-import { Badge, Card, CardHead, CandleChart, Empty, ErrorNote, Loading, PriceChart, Sparkline } from '../../shared/design-system/ui.tsx';
-import { fmtNum, fmtPct, fmtPrice, fmtQuoteTime, freshnessLabel, marketStatusLabel, quoteAge, signClass } from '../../shared/format.ts';
+import type { MacroSeries, Quote } from '../../shared/api/types.ts';
+import { Badge, Card, CardHead, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
+import { ChartWorkstation } from './ChartWorkstation.tsx';
+import { RefreshButton } from '../../shared/design-system/RefreshButton.tsx';
+import { fmtNum, fmtPct, fmtPrice, signClass } from '../../shared/format.ts';
 
 type WatchRow = {
   symbol: string;
@@ -38,8 +40,7 @@ type Tab = 'desk' | 'screener' | 'heatmap' | 'alerts' | 'macro';
 
 export function MarketsPage({ navigate, initialSymbol, initialTab }: { navigate: (to: string) => void; initialSymbol?: string; initialTab?: string }) {
   const [symbol, setSymbol] = useState(initialSymbol ?? 'AAPL');
-  const [range, setRange] = useState(260);
-  const [chartType, setChartType] = useState<'line' | 'candle'>('candle');
+  const chartDark = document.documentElement.dataset.theme === 'dark';
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(() => {
@@ -48,12 +49,9 @@ export function MarketsPage({ navigate, initialSymbol, initialTab }: { navigate:
   });
 
   const watch = useCommand<{ items: WatchRow[] }>('markets.watchlist');
-  const bars = useCommand<{ symbol: string; bars: Bar[] }>('markets.bars', { symbol, limit: range }, [symbol, range]);
   const overview = useCommand<Overview>('markets.overview');
   const macro = useCommand<{ items: MacroSeries[] }>('markets.macro');
   const instruments = useCommand<{ items: InstrumentRow[] }>('markets.instruments');
-
-  const selected = useMemo(() => watch.data?.items.find((w) => w.symbol === symbol), [watch.data, symbol]);
 
   const toggleWatch = async (row: InstrumentRow) => {
     setBusy(row.symbol);
@@ -71,7 +69,6 @@ export function MarketsPage({ navigate, initialSymbol, initialTab }: { navigate:
     watch.reload();
     overview.reload();
     macro.reload();
-    bars.reload();
   };
 
   return (
@@ -88,9 +85,7 @@ export function MarketsPage({ navigate, initialSymbol, initialTab }: { navigate:
           <button className="btn" onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
             {editing ? '完成编辑' : '编辑关注'}
           </button>
-          <button className="btn" onClick={refresh} disabled={watch.loading || overview.loading}>
-            {watch.loading ? '刷新中…' : '刷新行情'}
-          </button>
+          <RefreshButton busy={watch.loading || overview.loading} onClick={refresh} label="刷新行情" />
         </div>
       </div>
 
@@ -107,125 +102,51 @@ export function MarketsPage({ navigate, initialSymbol, initialTab }: { navigate:
       {tab === 'desk' ? <OverviewStrip overview={overview} /> : null}
 
       {tab === 'desk' ? (
-      <Card style={{ marginBottom: 16 }}>
-        <CardHead
-          title="关注列表"
-          meta={selected?.quote ? `${selected.quote.source} · ${freshnessLabel(selected.quote.freshness)} · ${quoteAge(selected.quote.asOf)}` : undefined}
-        />
-        {editing ? (
-          <div className="card-pad" style={{ paddingBottom: 0 }}>
-            <div className="pill-row">
-              {instruments.data?.items.map((row) => (
-                <button
-                  key={row.symbol}
-                  className="btn sm"
-                  disabled={busy === row.symbol}
-                  aria-pressed={row.watched}
-                  onClick={() => toggleWatch(row)}
-                  title={row.watched ? '从关注列表移除' : '加入关注列表'}
-                >
-                  {row.watched ? '−' : '+'} {row.symbol}
-                </button>
-              ))}
+        <div className="desk">
+          <ChartWorkstation symbol={symbol} onSymbol={setSymbol} watchlist={watch.data?.items ?? []} dark={chartDark} />
+          <aside className="desk-rail">
+            <div className="desk-rail-head">
+              <span className="kicker">自选</span>
+              <button className="btn ghost sm" onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
+                {editing ? '完成' : '编辑'}
+              </button>
             </div>
-            <p className="tiny faint" style={{ margin: '8px 0 0' }}>
-              新增标的在下一次行情同步后出现报价；同步前显示“无报价”，不会用占位价格。
-            </p>
-          </div>
-        ) : null}
-        {watch.loading && !watch.data ? (
-          <div className="card-pad"><Loading lines={5} /></div>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>标的</th>
-                  <th className="right">最新价</th>
-                  <th className="right">涨跌</th>
-                  <th className="right">%</th>
-                  <th>30 日</th>
-                  <th>状态</th>
-                </tr>
-              </thead>
-              <tbody>
-                {watch.data?.items.map((row) => (
-                  <tr
-                    key={row.symbol}
-                    onClick={() => setSymbol(row.symbol)}
-                    style={{ cursor: 'pointer', background: row.symbol === symbol ? 'var(--surface-2)' : undefined }}
-                  >
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{row.symbol}</div>
-                      <div className="tiny faint clamp-2">{row.type === 'etf' ? 'ETF · 指数基金' : row.name}</div>
-                    </td>
-                    <td className="right num">{fmtPrice(row.quote?.price)}</td>
-                    <td className={`right num ${signClass(row.quote?.change)}`}>
-                      {row.quote?.change === null || row.quote?.change === undefined ? '—' : `${row.quote.change > 0 ? '+' : ''}${fmtNum(row.quote.change)}`}
-                    </td>
-                    <td className={`right num ${signClass(row.quote?.changePct)}`}>{fmtPct(row.quote?.changePct)}</td>
-                    <td><Sparkline values={row.spark} /></td>
-                    <td>
-                      {row.quote ? (
-                        <Badge tone={row.quote.freshness === 'realtime' ? 'ok' : undefined}>{marketStatusLabel(row.quote.marketStatus)}</Badge>
-                      ) : (
-                        <Badge tone="bad">无报价</Badge>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-      ) : null}
-
-      {tab === 'desk' ? (
-      <Card style={{ marginBottom: 16 }}>
-        <CardHead
-          title={`${symbol} · 日线`}
-          meta={
-            <span className="row" style={{ gap: 6 }}>
-              <span className="seg">
-                <button aria-pressed={chartType === 'candle'} onClick={() => setChartType('candle')}>蜡烛</button>
-                <button aria-pressed={chartType === 'line'} onClick={() => setChartType('line')}>折线</button>
-              </span>
-              <span className="seg">
-                <button aria-pressed={range === 65} onClick={() => setRange(65)}>3M</button>
-                <button aria-pressed={range === 130} onClick={() => setRange(130)}>6M</button>
-                <button aria-pressed={range === 260} onClick={() => setRange(260)}>1Y</button>
-              </span>
-            </span>
-          }
-        />
-        <div className="card-pad">
-          <div className="row wrap" style={{ alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
-            <span className="num" style={{ fontSize: 26, letterSpacing: '-0.01em' }}>{fmtPrice(selected?.quote?.price)}</span>
-            <span className={`num ${signClass(selected?.quote?.changePct)}`}>{fmtPct(selected?.quote?.changePct)}</span>
-            <span className="tiny faint">
-              {selected?.quote
-                ? `${marketStatusLabel(selected.quote.marketStatus)} · ${selected.quote.delayMinutes ? `延迟 ${selected.quote.delayMinutes} 分钟` : '实时'} · ${fmtQuoteTime(selected.quote.asOf)}`
-                : '尚无报价'}
-            </span>
-            <span className="spacer" />
-            {selected?.company ? (
-              <button className="btn sm" onClick={() => navigate(`#/research/${selected.company?.ticker ?? symbol}`)}>公司研究 →</button>
+            {editing ? (
+              <div className="desk-edit">
+                <div className="pill-row">
+                  {instruments.data?.items.map((row) => (
+                    <button
+                      key={row.symbol}
+                      className="btn sm"
+                      disabled={busy === row.symbol}
+                      aria-pressed={row.watched}
+                      onClick={() => toggleWatch(row)}
+                      title={row.watched ? '从关注列表移除' : '加入关注列表'}
+                    >
+                      {row.watched ? '−' : '+'} {row.symbol}
+                    </button>
+                  ))}
+                </div>
+                <p className="tiny faint" style={{ margin: '8px 0 0' }}>
+                  新增标的会在下一次行情同步后出现报价。
+                </p>
+              </div>
             ) : null}
-          </div>
-          {bars.error ? <ErrorNote message={bars.error.message} /> : null}
-          {bars.loading && !bars.data ? (
-            <Loading lines={4} />
-          ) : chartType === 'candle' ? (
-            <CandleChart bars={bars.data?.bars ?? []} label={`${symbol} 日线`} />
-          ) : (
-            <PriceChart points={(bars.data?.bars ?? []).map((b) => ({ ts: b.ts, close: b.close }))} label={`${symbol} 日线`} />
-          )}
-          <p className="tiny faint" style={{ marginTop: 8 }}>
-            数据：Nasdaq 历史日线（收盘）。未做复权调整，仅用于观察趋势；日期缺失时不插值。
-          </p>
+            {(watch.data?.items ?? []).map((row) => (
+              <button key={row.symbol} className="desk-row" aria-current={row.symbol === symbol} onClick={() => setSymbol(row.symbol)}>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ fontWeight: 600 }}>{row.symbol}</span>
+                  <span className="tiny faint clamp-2" style={{ display: 'block' }}>{row.type === 'etf' ? 'ETF' : row.name}</span>
+                </span>
+                <span className="num">{fmtPrice(row.quote?.price)}</span>
+                <span className={`num ${signClass(row.quote?.changePct)}`}>{fmtPct(row.quote?.changePct)}</span>
+              </button>
+            ))}
+            <div className="desk-edit">
+              <button className="btn ghost sm" onClick={() => navigate(`#/research/${symbol}`)}>公司研究 →</button>
+            </div>
+          </aside>
         </div>
-      </Card>
       ) : null}
 
       {tab === 'screener' ? <Screener /> : null}
@@ -265,60 +186,31 @@ export function MarketsPage({ navigate, initialSymbol, initialTab }: { navigate:
 
 function OverviewStrip({ overview }: { overview: ReturnType<typeof useCommand<Overview>> }) {
   if (overview.error) return <ErrorNote message={overview.error.message} />;
-  if (overview.loading && !overview.data) return <Card className="card-pad"><Loading lines={2} /></Card>;
+  if (overview.loading && !overview.data) return <Card className="card-pad"><Loading lines={1} /></Card>;
   if (!overview.data) return null;
   const o = overview.data;
+  const cells: Array<{ key: string; label: string; value: string; tone?: string }> = [
+    ...o.indices.map(({ symbol, quote }) => ({
+      key: symbol,
+      label: symbol,
+      value: `${fmtPrice(quote?.price)} ${fmtPct(quote?.changePct)}`,
+      tone: signClass(quote?.changePct),
+    })),
+    { key: 'vix', label: 'VIX', value: o.vix?.value === null || o.vix?.value === undefined ? '—' : fmtNum(o.vix.value) },
+    { key: '10y', label: '10Y', value: `${o.rates.find((r) => r.seriesId === 'DGS10')?.value ?? '—'}%` },
+    { key: 'wti', label: 'WTI', value: fmtNum(o.commodity.value) },
+    { key: 'dxy', label: 'DXY', value: fmtNum(o.dollar.value) },
+    { key: 'breadth', label: '广度', value: `${o.breadth.advancers}↑ / ${o.breadth.decliners}↓` },
+  ];
 
   return (
-    <div className="grid three" style={{ marginBottom: 16 }}>
-      <Card>
-        <CardHead title="指数" meta={`广度 ${o.breadth.advancers}↑ / ${o.breadth.decliners}↓`} />
-        <div className="card-pad" style={{ paddingTop: 6 }}>
-          {o.indices.map(({ symbol, quote }) => (
-            <div key={symbol} className="row" style={{ justifyContent: 'space-between', padding: '5px 0' }}>
-              <span style={{ fontSize: 12.5 }}>{symbol}</span>
-              <span className="num">{fmtPrice(quote?.price)}</span>
-              <span className={`num ${signClass(quote?.changePct)}`} style={{ width: 70, textAlign: 'right' }}>{fmtPct(quote?.changePct)}</span>
-            </div>
-          ))}
+    <div className="ticker">
+      {cells.map((c) => (
+        <div key={c.key} className="ticker-cell">
+          <span className="tiny faint">{c.label}</span>
+          <span className={`num small ${c.tone ?? ''}`}>{c.value}</span>
         </div>
-      </Card>
-
-      <Card>
-        <CardHead title="利率与波动率" meta="FRED" />
-        <div className="card-pad" style={{ paddingTop: 6 }}>
-          {o.rates.map((r) => (
-            <div key={r.seriesId} className="row" style={{ justifyContent: 'space-between', padding: '5px 0' }}>
-              <span style={{ fontSize: 12.5 }}>{r.label} 国债</span>
-              <span className="num">{r.value === null ? '—' : `${fmtNum(r.value)}%`}</span>
-              <span className="tiny faint" style={{ width: 74, textAlign: 'right' }}>{r.date}</span>
-            </div>
-          ))}
-          <div className="row" style={{ justifyContent: 'space-between', padding: '5px 0', borderTop: '1px solid var(--line)', marginTop: 4 }}>
-            <span style={{ fontSize: 12.5 }}>VIX</span>
-            <span className="num">{o.vix?.value === null || o.vix?.value === undefined ? '—' : fmtNum(o.vix.value)}</span>
-            <span className="tiny faint" style={{ width: 74, textAlign: 'right' }}>{o.vix?.date ?? '—'}</span>
-          </div>
-        </div>
-      </Card>
-
-      <Card>
-        <CardHead title="美元与商品" meta="FRED" />
-        <div className="card-pad" style={{ paddingTop: 6 }}>
-          {[o.dollar, o.commodity].map((m) => (
-            <div key={m.label} className="row" style={{ justifyContent: 'space-between', padding: '5px 0' }}>
-              <span style={{ fontSize: 12.5 }}>{m.label}</span>
-              <span className="num">{m.value === null ? '—' : fmtNum(m.value)}</span>
-              <span className="tiny faint" style={{ width: 74, textAlign: 'right' }}>{m.date ?? '—'}</span>
-            </div>
-          ))}
-          <div className="row" style={{ justifyContent: 'space-between', padding: '5px 0', borderTop: '1px solid var(--line)', marginTop: 4 }}>
-            <span style={{ fontSize: 12.5 }}>关注广度</span>
-            <span className="num">{o.breadth.total ? `${Math.round((o.breadth.advancers / o.breadth.total) * 100)}%` : '—'}</span>
-            <span className="tiny faint" style={{ width: 74, textAlign: 'right' }}>上涨占比</span>
-          </div>
-        </div>
-      </Card>
+      ))}
     </div>
   );
 }
@@ -386,50 +278,65 @@ function Screener() {
 }
 
 function Heatmap() {
-  const { data, error, loading } = useCommand<{ items: ScreenerRow[] }>('markets.screener');
+  const [period, setPeriod] = useState<'d1' | 'w1' | 'm1'>('d1');
+  const { data, error, loading } = useCommand<{
+    period: string;
+    sectors: Array<{
+      sector: string; avg: number | null;
+      members: Array<{ symbol: string; name: string; type: string; price: number | null; change: number | null }>;
+    }>;
+  }>('markets.heatmap', { period }, [period]);
+
   if (error) return <ErrorNote message={error.message} />;
   if (loading && !data) return <Card className="card-pad"><Loading lines={4} /></Card>;
 
-  const items = data?.items ?? [];
-  const max = Math.max(...items.map((i) => Math.abs(i.quote?.changePct ?? 0)), 1);
+  const maxAbs = Math.max(...(data?.sectors.flatMap((s) => s.members.map((m) => Math.abs(m.change ?? 0))) ?? [1]), 1);
 
   return (
     <Card>
-      <CardHead title="热力图" meta="顶部色条与箭头表示方向，数值与颜色同时编码" />
+      <CardHead
+        title="行业热力图"
+        meta={
+          <span className="seg">
+            <button aria-pressed={period === 'd1'} onClick={() => setPeriod('d1')}>当日</button>
+            <button aria-pressed={period === 'w1'} onClick={() => setPeriod('w1')}>1 周</button>
+            <button aria-pressed={period === 'm1'} onClick={() => setPeriod('m1')}>1 月</button>
+          </span>
+        }
+      />
       <div className="card-pad">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 }}>
-          {items.map((r) => {
-            const pct = r.quote?.changePct ?? null;
-            const strength = pct === null ? 0 : Math.min(1, Math.abs(pct) / max);
-            const tone = pct === null ? 'var(--line-strong)' : pct >= 0 ? 'var(--positive)' : 'var(--negative)';
-            return (
-              <div
-                key={r.symbol}
-                style={{
-                  background: 'var(--surface)',
-                  border: '1px solid var(--line)',
-                  borderTop: `3px solid ${tone}`,
-                  borderRadius: 8,
-                  padding: '11px 12px',
-                  opacity: pct === null ? 0.6 : 0.55 + strength * 0.45,
-                }}
-                title={`${r.name} ${fmtPct(pct)}`}
-              >
-                <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <strong style={{ fontSize: 13 }}>{r.symbol}</strong>
-                  <span className="num small">{fmtPrice(r.quote?.price)}</span>
-                </div>
-                <div className="num" style={{ fontSize: 19, color: tone }}>
-                  {pct === null ? '—' : `${pct >= 0 ? '▲' : '▼'} ${fmtPct(pct)}`}
-                </div>
-                <div className="tiny faint clamp-2">{r.type === 'etf' ? 'ETF' : r.name}</div>
-              </div>
-            );
-          })}
-        </div>
-        {!items.length ? <Empty title="关注列表为空" hint="编辑关注列表后热力图会显示对应标的。" /> : null}
-        <p className="tiny faint" style={{ marginTop: 10 }}>
-          1 周 / 1 月 / 3 月 / 年初至今的收益可在筛选器中查看；热力图只表达当日变化。
+        {data?.sectors.map((sector) => (
+          <div key={sector.sector} className="hm-sector">
+            <div className="hm-head">
+              <span className="hm-sector-name">{sector.sector}</span>
+              <span className={`num ${signClass(sector.avg)}`}>{sector.avg === null ? '—' : fmtPct(sector.avg)}</span>
+              <span className="tiny faint">{sector.members.length} 个标的</span>
+            </div>
+            <div className="hm-grid">
+              {sector.members.map((m) => {
+                const c = m.change;
+                const strength = c === null ? 0 : Math.min(1, Math.abs(c) / maxAbs);
+                const bg = c === null
+                  ? 'var(--surface-2)'
+                  : c >= 0
+                    ? `color-mix(in srgb, var(--positive) ${Math.round(12 + strength * 46)}%, var(--surface))`
+                    : `color-mix(in srgb, var(--negative) ${Math.round(12 + strength * 46)}%, var(--surface))`;
+                return (
+                  <div key={m.symbol} className="hm-tile" style={{ background: bg }} title={`${m.name} ${fmtPct(c)}`}>
+                    <div className="row" style={{ justifyContent: 'space-between' }}>
+                      <strong>{m.symbol}</strong>
+                      <span className="num tiny">{fmtPrice(m.price)}</span>
+                    </div>
+                    <div className={`num ${signClass(c)}`} style={{ fontSize: 17 }}>{c === null ? '—' : `${c >= 0 ? '▲' : '▼'} ${fmtPct(c)}`}</div>
+                    <div className="tiny faint clamp-2">{m.type === 'etf' ? 'ETF' : m.name}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        <p className="tiny faint" style={{ marginTop: 6 }}>
+          绿色上涨、红色下跌，深浅表示幅度；同时显示数值与箭头，颜色不是唯一编码。ETF 单列，避免与个股混算。
         </p>
       </div>
     </Card>

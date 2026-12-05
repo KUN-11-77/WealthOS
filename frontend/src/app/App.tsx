@@ -9,6 +9,7 @@ import { KnowledgePage } from '../modules/knowledge/KnowledgePage.tsx';
 import { SettingsPage } from '../modules/settings/SettingsPage.tsx';
 import { useCommand } from '../shared/api/useCommand.ts';
 import { Icon, type IconName } from '../shared/design-system/icons.tsx';
+import { BrandMark } from '../shared/design-system/brand.tsx';
 import type { SystemStatus } from '../shared/api/types.ts';
 
 const NAV: Array<{ key: string; label: string; icon: IconName }> = [
@@ -83,10 +84,10 @@ export function App() {
     <div className="app">
       <aside className="rail">
         <div className="brand">
-          <div className="brand-mark">W</div>
+          <div className="brand-logo"><BrandMark size={28} /></div>
           <div className="brand-text">
             <div className="brand-name">WealthOS</div>
-            <div className="brand-sub">Research OS</div>
+            <div className="brand-sub">Personal Wealth OS</div>
           </div>
         </div>
 

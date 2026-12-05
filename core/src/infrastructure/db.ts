@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +31,7 @@ export function openDb(path = dbPath()): DatabaseSync {
   conn.exec('PRAGMA foreign_keys = ON;');
   conn.exec('PRAGMA busy_timeout = 5000;');
   migrate(conn);
+  seedQuotes(conn);
   return conn;
 }
 
@@ -80,6 +81,42 @@ export function migrate(conn: DatabaseSync): number[] {
     }
   }
   return done;
+}
+
+/**
+ * Load the attributed quote library once. Kept out of SQL so the 1,200-entry bilingual
+ * corpus stays reviewable as data, not as a migration blob.
+ */
+export function seedQuotes(conn: DatabaseSync): number {
+  const count = (conn.prepare('SELECT COUNT(*) AS n FROM quotes_library').get() as { n: number }).n;
+  if (count > 0) return 0;
+  const path = join(REPO_ROOT, 'seeds', 'quotes.json');
+  if (!existsSync(path)) return 0;
+  const rows = JSON.parse(readFileSync(path, 'utf8')) as Array<Record<string, unknown>>;
+  const stmt = conn.prepare(
+    `INSERT OR IGNORE INTO quotes_library (quote_id, text_zh, text_en, author, source, year, tags_json, note, verified, provenance)
+     VALUES (?,?,?,?,?,?,?,?,?,?)`,
+  );
+  let inserted = 0;
+  for (const q of rows) {
+    const zh = typeof q.text_zh === 'string' ? q.text_zh : typeof q.text_en === 'string' ? q.text_en : null;
+    const author = typeof q.author === 'string' ? q.author : null;
+    if (!zh || !author) continue;
+    stmt.run(
+      String(q.id ?? `${author}-${inserted}`),
+      zh,
+      typeof q.text_en === 'string' ? q.text_en : null,
+      author,
+      typeof q.source === 'string' ? q.source : null,
+      typeof q.year === 'number' ? q.year : null,
+      JSON.stringify(Array.isArray(q.tags) ? q.tags : []),
+      typeof q.note === 'string' ? q.note : null,
+      q.verified ? 1 : 0,
+      typeof q.provenance === 'string' ? q.provenance : null,
+    );
+    inserted += 1;
+  }
+  return inserted;
 }
 
 /** Seed the source registry (license + refresh are part of the data contract). */

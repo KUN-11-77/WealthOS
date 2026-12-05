@@ -10,6 +10,7 @@ import {
   deleteAlert,
   getOverview,
   getScreener,
+  getSectorHeatmap,
   getWatchlist,
   listAlerts,
   listInstruments,
@@ -21,6 +22,7 @@ import {
   buildToday,
   explore,
   getArticle,
+  getDailyQuote,
   getEvent,
   library,
   listArticles,
@@ -34,7 +36,9 @@ import {
   addEvidence,
   computeDcf,
   createProject,
+  getComps,
   getDossier,
+  getResearchBrief,
   getProject,
   getStatements,
   getValuationDefaults,
@@ -77,6 +81,13 @@ export const handlers: Record<string, Handler> = {
   },
 
   'today.digest': (db) => buildToday(db),
+
+  'today.quote': (db, payload) => {
+    const offset = typeof payload.offset === 'number' ? Math.trunc(payload.offset) : 0;
+    const quote = getDailyQuote(db, offset);
+    if (!quote) throw new CommandFailure('NOT_FOUND', 'Quote library is empty');
+    return quote;
+  },
 
   'news.list': (db, payload) =>
     listArticles(db, {
@@ -171,6 +182,11 @@ export const handlers: Record<string, Handler> = {
   'markets.overview': (db) => getOverview(db),
 
   'markets.screener': (db) => ({ items: getScreener(db) }),
+
+  'markets.heatmap': (db, payload) => {
+    const period = payload.period === 'w1' || payload.period === 'm1' ? payload.period : 'd1';
+    return getSectorHeatmap(db, period);
+  },
 
   'markets.alerts': (db) => ({ items: listAlerts(db) }),
 
@@ -294,6 +310,18 @@ export const handlers: Record<string, Handler> = {
       shares: num(payload.shares, defaults.shares),
     });
     return { defaults, result, blocked: [] };
+  },
+
+  'research.brief': (db, payload) => {
+    const result = getResearchBrief(db, need(payload, 'symbol'));
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Company not found');
+    return result;
+  },
+
+  'research.comps': (db, payload) => {
+    const result = getComps(db, need(payload, 'symbol'), typeof payload.limit === 'number' ? payload.limit : 6);
+    if (!result) throw new CommandFailure('NOT_FOUND', 'Company not found');
+    return result;
   },
 
   'research.redTeam': (db, payload) => {

@@ -1,9 +1,16 @@
+import { useState } from 'react';
 import { useCommand } from '../../shared/api/useCommand.ts';
 import type { TodayDigest } from '../../shared/api/types.ts';
 import { Badge, Card, CardHead, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
 import { fmtPct, fmtPrice, freshnessLabel, signClass, timeAgo } from '../../shared/format.ts';
 import { LeadVisual, StoryVisual } from '../../shared/design-system/visuals.tsx';
 import { Sparkline } from '../../shared/design-system/ui.tsx';
+import { RefreshButton } from '../../shared/design-system/RefreshButton.tsx';
+
+type DailyQuote = {
+  quoteId: string; textZh: string; textEn: string | null; author: string; source: string | null;
+  year: number | null; tags: string[]; note: string | null; verified: boolean; index: number; total: number;
+};
 
 const EVENT_LABEL: Record<string, string> = {
   earnings: '财报', mna: '并购', legal: '法律', regulation: '监管',
@@ -12,6 +19,8 @@ const EVENT_LABEL: Record<string, string> = {
 
 export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
   const { data, error, loading, reload } = useCommand<TodayDigest>('today.digest');
+  const [quoteOffset, setQuoteOffset] = useState(0);
+  const quote = useCommand<DailyQuote>('today.quote', { offset: quoteOffset }, [quoteOffset]);
   const watch = useCommand<{ items: Array<{ symbol: string; name: string; type: string; quote: { price: number; changePct: number | null; freshness: string; asOf: string } | null; spark: number[] }> }>('markets.watchlist');
   const alerts = useCommand<{ items: Array<{ alertId: string; symbol: string; direction: 'above' | 'below'; threshold: number; lastState: string | null; price: number | null }> }>(
     'markets.alerts',
@@ -30,12 +39,28 @@ export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
             {data ? data.marketNote : '正在读取本地数据…'}
           </p>
         </div>
-        <button className="btn" onClick={reload} disabled={loading}>
-          {loading ? '刷新中…' : '刷新'}
-        </button>
+        <RefreshButton busy={loading} onClick={reload} label="刷新" lastUpdated={data ? new Date(data.generatedAt).toLocaleTimeString('zh-CN', { hour12: false }) : null} />
       </div>
 
       {error ? <ErrorNote message={error.message} hint="本地核心服务可能在重启；稍后重试。" /> : null}
+
+      {quote.data ? (
+        <section className="quote-hero">
+          <div className="quote-mark" aria-hidden>“</div>
+          <blockquote>{quote.data.textZh}</blockquote>
+          {quote.data.textEn ? <p className="quote-en">{quote.data.textEn}</p> : null}
+          <div className="quote-meta">
+            <span className="quote-author">— {quote.data.author}</span>
+            {quote.data.source ? <span>{quote.data.source}{quote.data.year ? `, ${quote.data.year}` : ''}</span> : null}
+            {quote.data.verified ? <span className="badge ok">已核</span> : <span className="badge warn">待核</span>}
+            <span className="spacer" />
+            <button className="btn ghost sm" onClick={() => setQuoteOffset((v) => v + 1)}>换一条</button>
+            <button className="btn ghost sm" onClick={() => setQuoteOffset(Math.floor(Math.random() * (quote.data?.total ?? 1)))}>随机</button>
+            <span className="tiny faint">{quote.data.index} / {quote.data.total}</span>
+          </div>
+          {quote.data.note ? <p className="quote-note">{quote.data.note}</p> : null}
+        </section>
+      ) : null}
 
       {watch.data?.items.length ? (
         <div className="market-strip">

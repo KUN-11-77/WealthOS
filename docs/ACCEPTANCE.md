@@ -15,7 +15,7 @@
 | 一家公司纵向切片：披露 → 新闻 → 行情 → 研究 → 笔记 | 已实现 | AAPL：120 条申报、数千条财务事实（全 6 家公司共 2,629 条）、日线、项目 `pr-aapl`、Memo 导出；相关报道仅在标题/摘要提到公司时关联（AAPL 近期无提及，界面显示 0 并说明） |
 | 统一实体服务：同一公司跨模块一致 | 已实现 | 所有模块按 `company_id` / `symbol` 解析，`research.dossier` 与 `markets` 共用 `getCompanyBySymbol` |
 | SEC 数据接入：原始披露可定位 | 已实现 | `filings.url` 直连 `sec.gov/Archives/...`；`financial_facts.accession` 可追溯 |
-| 行情接入：真实/延迟状态明确、无模拟数据 | 已实现 | 17 条报价（8 个标的 + 指数）与 2,340 根日线；`freshness=delayed`、`delay_minutes=15`、`marketStatus=closed`；无数据时显示“无报价” |
+| 行情接入：真实/延迟状态明确、无模拟数据 | 已实现 | 33 个标的、41 条报价与 8,580 根日线；`freshness=delayed`、`delay_minutes=15`、`marketStatus=closed`；无数据时显示“无报价” |
 | 研究与导出：保存项目、证据并导出 Markdown | 已实现 | `research.saveThesis`（版本化）、`research.memo`、`knowledge.export`（新目录，不覆盖） |
 
 ## 2. News / Today（Phase 2 核心）
@@ -27,11 +27,11 @@
 | 事件聚类，合并报道但保留各篇 | 已实现（规则式） | `clusterArticles` + `rebuildEvents`；测试 `cluster: near-duplicate…` |
 | Reader：阅读、收藏、原文跳转 | 已实现 | `news.get` / `news.setState`；界面“打开原文 ↗” |
 | Today 精选有来源、有理由、无模拟内容 | 已实现 | 来源 + `reason`（n 篇报道 · 重要性 · 类型）+ 空状态文案 |
-| Explore：来源/主题发现与订阅 | 已实现 | `news.explore` / `news.setSource`；18 个来源（13 个 news feed）带 Tier、许可、抓取状态；主题按规则归类 |
+| Explore：来源/主题发现与订阅 | 已实现 | `news.explore` / `news.setSource`；28 个来源（23 个 news feed）带 Tier、许可、抓取状态；主题按规则归类 |
 | Event View：多来源对照与独立性 | 已实现 | `news.event` 返回 `sourceCount` 与 `independentReports`（标题相似度识别转载） |
 | Library：稍后读 / 历史 / 高亮 | 已实现 | `news.save` / `news.library` / `news.addHighlight`；测试 `library: saved, read history…` |
 | Reader：许可、作者、阅读时长、高亮、笔记 | 已实现 | 阅读面板显示许可与摘要；选中文本高亮；「记笔记」写入 note 并回链原文 |
-| 来源数量 20+ | 已实现 | 25 个来源、20 个新闻 feed（含同机构主题 feed）；新增需登记许可（ADR-003） |
+| 来源数量 20+ | 已实现 | 28 个来源、23 个新闻 feed（含同机构主题 feed）；新增需登记许可（ADR-003） |
 | 断网恢复 / 连续运行 | 部分 | 单源失败不影响其他源；`scripts/soak.mjs` 45s/177 次请求 0 失败、p95 4.3ms；尚无 24h 守护测试 |
 
 ## 3. Markets（Phase 3 核心）
@@ -39,9 +39,10 @@
 | 要求 | 状态 | 证据 |
 | --- | --- | --- |
 | 报价、历史日线、状态标签 | 已实现 | Nasdaq info + historical；`bars` 260 日 × 8 标的 |
-| 图表周期、十字光标、缩放 | 部分 | 3M/6M/1Y 切换与范围标注已实现；十字光标/缩放未实现 |
+| 图表周期、十字光标、缩放 | 已实现 | Lightweight Charts：日/周/月、1M–1Y、十字光标读数、滚轮缩放、拖动平移、MA、成交量、水平线、全屏 |
 | Watchlist 分组、持久化 | 部分 | 单一 watchlist，可增删并持久化顺序；分组与列配置未实现 |
 | Screener | 已实现（基础） | 1 周/1 月/3 月/年初至今收益，点击表头排序（`getScreener`） |
+| 行业热力图 | 已实现 | 按行业分组、当日/1 周/1 月切换、组均值、颜色+箭头+数值三重编码 |
 | Heatmap | 已实现 | 方向色条 + 箭头 + 数值三重编码（颜色非唯一标识） |
 | Alerts | 已实现（本地） | 阈值规则、边沿触发、状态与检查时间落库；不发送外部通知 |
 | Market Overview | 已实现 | 指数、广度、10Y/2Y/30Y、VIX、美元指数、WTI |
@@ -51,9 +52,11 @@
 
 | 要求 | 状态 | 证据 |
 | --- | --- | --- |
-| Company Dossier、财务事实与口径 | 已实现 | XBRL 18 个概念；过期口径剔除；五期报表锚定资产负债/净利润期间（测试 `statements: periods anchor…`） |
+| 可解释研究简报 | 已实现 | `research.brief`：收益、相对强弱、消息-价格一致性、财报反应、估值对比、基本面趋势；每条含证据与局限 |
+| Company Dossier、财务事实与口径 | 已实现 | 22 家公司、15,324 条 XBRL 事实、33 个概念；过期口径剔除；五期报表锚定资产负债/净利润期间（测试 `statements: periods anchor…`） |
 | 财务报表与比率 | 已实现 | 利润表/资产负债表/现金流 + 毛利率/营业利润率/净利率/ROE/负债权益/FCF，年度与季度切换 |
 | 研究项目、证据、Thesis、Memo | 已实现 | 版本化 Thesis、证据分 support/counter/context、Markdown Memo |
+| 可比公司倍数 | 已实现 | 同业优先、样本不足时补充大盘可比并标注；P/E、P/S、ROE 仅在有输入时计算 |
 | 估值模型（DCF/Comps/Scenario） | 部分 | DCF 已实现：输入来自最新年报，确定性计算 + 3×3 敏感性（测试 `dcf: deterministic…`）；Comps/Scenario 未实现 |
 | Red Team | 部分 | 确定性覆盖率清单（6 项）与待补项；不是模型生成的风险列表 |
 | Obsidian 单向导出、冲突保护 | 已实现（基础） | 时间戳目录、绝不覆盖；URI 跳转与增量同步未实现 |
@@ -73,7 +76,7 @@
 | --- | --- | --- |
 | 仅本机监听 + Host 校验 | 已实现 | `server.ts`（127.0.0.1 + Host 白名单） |
 | 日志脱敏 | 已实现 | `redact()`，测试 `log redaction: tokens never reach the log line` |
-| 自动化测试 | 已实现 | 46 项（含 HTTP 硬化、日志脱敏、AI 引用校验），`node --test core/tests/*.test.ts` 全通过；GitHub Actions 两个 job 均 success |
+| 自动化测试 | 已实现 | 48 项（含 HTTP 硬化、日志脱敏、AI 引用校验），`node --test core/tests/*.test.ts` 全通过；GitHub Actions 两个 job 均 success |
 | 操作审计 | 已实现 | `audit_events` + `system.audit`；笔记、提醒、订阅、高亮、导出均记录 |
 | 定时刷新（OS Worker 语义） | 已实现 | `scheduler.ts` 按来源 `refresh_secs` 到期运行，设置页可见下次到期时间 |
 | 全文检索 | 已实现 | FTS5（文章 + 笔记，触发器同步），命令面板返回片段 |

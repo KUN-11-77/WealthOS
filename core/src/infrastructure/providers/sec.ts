@@ -87,6 +87,19 @@ export const CORE_CONCEPTS = [
   'DepreciationDepletionAndAmortization',
   'PaymentsToAcquirePropertyPlantAndEquipment',
   'WeightedAverageNumberOfDilutedSharesOutstanding',
+  'EarningsPerShareBasic',
+  'WeightedAverageNumberOfSharesOutstandingBasic',
+  'SellingGeneralAndAdministrativeExpense',
+  'InventoryNet',
+  'AccountsReceivableNetCurrent',
+  'LongTermDebt',
+  'DebtCurrent',
+  'PaymentsOfDividends',
+  'PaymentsForRepurchaseOfCommonStock',
+  'ShareBasedCompensation',
+  'NetCashProvidedByUsedInInvestingActivities',
+  'NetCashProvidedByUsedInFinancingActivities',
+  'CommonStockSharesOutstanding',
 ] as const;
 
 type FactsResponse = {
