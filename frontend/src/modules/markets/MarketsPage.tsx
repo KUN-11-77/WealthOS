@@ -6,7 +6,7 @@ import { Badge, Card, CardHead, Empty, ErrorNote, Loading } from '../../shared/d
 import { ChartWorkstation } from './ChartWorkstation.tsx';
 import { RefreshButton } from '../../shared/design-system/RefreshButton.tsx';
 import { PipelineBar } from './PipelineBar.tsx';
-import { fmtNum, fmtPct, fmtPrice, signClass } from '../../shared/format.ts';
+import { fmtCompact, fmtNum, fmtPct, fmtPrice, signClass } from '../../shared/format.ts';
 
 type WatchRow = {
   symbol: string;
@@ -181,7 +181,7 @@ export function MarketsPage({ navigate, initialSymbol, initialTab }: { navigate:
       ) : null}
 
       {tab === 'screener' ? <Screener /> : null}
-      {tab === 'heatmap' ? <Heatmap /> : null}
+      {tab === 'heatmap' ? <Heatmap onPick={(symbol) => { setSymbol(symbol); setTab('desk'); }} /> : null}
       {tab === 'alerts' ? <Alerts /> : null}
       {tab === 'macro' ? (
         <Card>
@@ -308,13 +308,13 @@ function Screener() {
   );
 }
 
-function Heatmap() {
+function Heatmap({ onPick }: { onPick: (symbol: string) => void }) {
   const [period, setPeriod] = useState<'d1' | 'w1' | 'm1'>('d1');
   const { data, error, loading } = useCommand<{
     period: string;
     sectors: Array<{
       sector: string; avg: number | null;
-      members: Array<{ symbol: string; name: string; type: string; price: number | null; change: number | null }>;
+      members: Array<{ symbol: string; name: string; type: string; price: number | null; change: number | null; marketCap: number | null }>;
     }>;
   }>('markets.heatmap', { period }, [period]);
 
@@ -322,6 +322,7 @@ function Heatmap() {
   if (loading && !data) return <Card className="card-pad"><Loading lines={4} /></Card>;
 
   const maxAbs = Math.max(...(data?.sectors.flatMap((s) => s.members.map((m) => Math.abs(m.change ?? 0))) ?? [1]), 1);
+  const maxCap = Math.max(...(data?.sectors.flatMap((s) => s.members.map((m) => m.marketCap ?? 0)) ?? [1]), 1);
 
   return (
     <Card>
@@ -353,13 +354,23 @@ function Heatmap() {
                     ? `color-mix(in srgb, var(--positive) ${Math.round(12 + strength * 46)}%, var(--surface))`
                     : `color-mix(in srgb, var(--negative) ${Math.round(12 + strength * 46)}%, var(--surface))`;
                 return (
-                  <div key={m.symbol} className="hm-tile" style={{ background: bg }} title={`${m.name} ${fmtPct(c)}`}>
+                  <div
+                    key={m.symbol}
+                    className="hm-tile hm-tile-link"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onPick(m.symbol)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onPick(m.symbol); }}
+                    style={{ background: bg, flexGrow: Math.max(1, Math.round(((m.marketCap ?? maxCap * 0.05) / maxCap) * 10)) }}
+                    title={`${m.name} · ${fmtPct(c)}${m.marketCap ? ` · 市值 ${fmtCompact(m.marketCap)}` : ''} · 点击查看 K 线`}
+                  >
                     <div className="row" style={{ justifyContent: 'space-between' }}>
                       <strong>{m.symbol}</strong>
                       <span className="num tiny">{fmtPrice(m.price)}</span>
                     </div>
                     <div className={`num ${signClass(c)}`} style={{ fontSize: 17 }}>{c === null ? '—' : `${c >= 0 ? '▲' : '▼'} ${fmtPct(c)}`}</div>
                     <div className="tiny faint clamp-2">{m.type === 'etf' ? 'ETF' : m.name}</div>
+                    {m.marketCap ? <div className="tiny faint">{fmtCompact(m.marketCap)}</div> : null}
                   </div>
                 );
               })}

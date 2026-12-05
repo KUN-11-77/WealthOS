@@ -542,3 +542,8 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .dot.bad { background: var(--negative); }
 .dot.warn { background: var(--warning); }
 @media (max-width: 1080px) { .pipe-detail { grid-template-columns: 1fr; } }
+
+.hm-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.hm-tile { flex: 1 1 120px; min-width: 120px; max-width: 100%; }
+.hm-tile-link { cursor: pointer; }
+.hm-tile-link:hover { outline: 2px solid var(--accent); outline-offset: -2px; }

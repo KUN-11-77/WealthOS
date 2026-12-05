@@ -255,18 +255,32 @@ export function getSectorRotation(db: Db, period: 'd1' | 'w1' | 'm1' | 'm3' = 'd
 
 export function getSectorHeatmap(db: Db, period: 'd1' | 'w1' | 'm1' = 'd1') {
   const tradingDays = period === 'd1' ? 1 : period === 'w1' ? 5 : 21;
+  const marketCapOf = (companyId: string | null, price: number | null): number | null => {
+    if (!companyId || price === null) return null;
+    const shares = db
+      .prepare(
+        `SELECT value FROM financial_facts WHERE company_id = ? AND concept IN
+         ('us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding','us-gaap:CommonStockSharesOutstanding')
+         AND period_type = 'FY' ORDER BY period_end DESC LIMIT 1`,
+      )
+      .get(companyId) as { value: number } | undefined;
+    return shares ? Math.round(shares.value * price) : null;
+  };
+
   const rows = getWatchlist(db).map((row) => {
     const bars = getBars(db, row.symbol, tradingDays + 1);
     const change = bars.length >= 2 && bars[0].close
       ? Number((((bars[bars.length - 1].close - bars[0].close) / bars[0].close) * 100).toFixed(2))
       : row.quote?.changePct ?? null;
+    const price = row.quote?.price ?? null;
     return {
       symbol: row.symbol,
       name: row.name,
       type: row.type,
       sector: sectorOf(row.company?.industry ?? null, row.type),
-      price: row.quote?.price ?? null,
+      price,
       change,
+      marketCap: marketCapOf(row.company?.companyId ?? null, price),
       spark: row.spark,
     };
   });

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../src/infrastructure/db.ts';
 import { insertArticle, rebuildEvents, saveQuote, saveBars } from '../src/infrastructure/sync.ts';
-import { searchAll, getOverview, getScreener, getQuote, createAlert, listAlerts, deleteAlert } from '../src/services/market.ts';
+import { searchAll, getOverview, getScreener, getQuote, getSectorHeatmap, createAlert, listAlerts, deleteAlert } from '../src/services/market.ts';
 import { setArticleSaved, setArticleState, addHighlight, listHighlights, explore, library, independenceOf, setSourceEnabled } from '../src/services/news.ts';
 import { audit, listAudit } from '../src/infrastructure/audit.ts';
 import { computeDueKinds } from '../src/infrastructure/scheduler.ts';
@@ -339,6 +339,28 @@ test('comps: target included, multiples only where inputs exist, labelled fallba
     }
     assert.ok(['same-industry', 'large-cap-fallback'].includes(comps!.basis));
     assert.equal(getComps(db, 'NOPE'), null);
+  } finally {
+    cleanup();
+  }
+});
+
+test('sector heatmap: carries market caps and stays grouped', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    db.prepare(
+      `INSERT INTO financial_facts (fact_id, company_id, concept, label, unit, value, period_end, period_type, fy, fp)
+       VALUES ('sh1','co-aapl','us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding','Shares','shares',1000000,'2026-09-26','FY',2026,'FY')`,
+    ).run();
+    saveQuote(db, {
+      symbol: 'AAPL', price: 100, change: 1, changePct: 1, prevClose: 99, volume: 1,
+      asOf: '2026-12-04', marketStatus: 'closed', delayMinutes: 15, freshness: 'delayed', source: 'test',
+    });
+    const map = getSectorHeatmap(db, 'd1');
+    assert.ok(map.sectors.length > 0);
+    const flat = map.sectors.flatMap((s) => s.members);
+    const aapl = flat.find((m) => m.symbol === 'AAPL');
+    assert.equal(aapl?.marketCap, 100_000_000);
+    assert.ok(flat.every((m) => typeof m.sector === 'string'));
   } finally {
     cleanup();
   }
