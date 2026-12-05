@@ -35,6 +35,7 @@ export function LearnPage({ initialId, initialMode }: { initialId?: string; init
 
   const active = lessons.data?.items.find((l) => l.lessonId === selected) ?? lessons.data?.items[0];
   const concept = tree.data?.modules.flatMap((m) => m.concepts).find((c) => c.conceptId === conceptId) ?? null;
+  const conceptModule = tree.data?.modules.find((m) => m.concepts.some((c) => c.conceptId === conceptId)) ?? null;
 
   const generate = async (opts?: { conceptId?: string; chart?: boolean }) => {
     setBusy(true); setNote(null);
@@ -105,18 +106,21 @@ export function LearnPage({ initialId, initialMode }: { initialId?: string; init
         {mode === 'lessons' ? (
           active ? <LessonView lesson={active} /> : <Card><CardHead title="学习" /><div className="card-pad"><Empty title="选一节课" hint="每节 5–8 分钟：一个概念，一个真实案例，一条反方。" /></div></Card>
         ) : (
-          concept ? <ConceptView concept={concept} onTeach={() => generate({ conceptId: concept.conceptId })} busy={busy} /> : <Empty title="教材为空" />
+          concept ? <ConceptView concept={concept} moduleTitle={conceptModule?.title ?? ''} onTeach={() => generate({ conceptId: concept.conceptId })} busy={busy} /> : <Empty title="教材为空" />
         )}
       </main>
     </div>
   );
 }
 
-function ConceptView({ concept, onTeach, busy }: { concept: Concept; onTeach: () => void; busy: boolean }) {
+function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept; moduleTitle: string; onTeach: () => void; busy: boolean }) {
   return (
-    <article className="lesson">
+    <article className="academy-page">
+      <header className="academy-header">
+        <div className="academy-kicker">ACADEMY · 知识学院</div>
+        <div className="academy-module">{moduleTitle} · 第 {concept.chapter} 章</div>
+      </header>
       <div className="row wrap tiny faint" style={{ gap: 8 }}>
-        <Badge tone="accent">第 {concept.chapter} 章</Badge>
         <span>{concept.textbook}</span>
       </div>
       <h1 className="lesson-title">{concept.title}</h1>

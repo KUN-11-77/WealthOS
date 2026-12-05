@@ -742,3 +742,12 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .daily-term b { display: block; color: var(--ink); }
 .daily-empty { padding: 40px; font-family: var(--serif); color: var(--muted); }
 @media (max-width: 1000px) { .daily { grid-template-columns: 1fr; } .daily-toc, .daily-rail { display: none; } .front-columns { grid-template-columns: 1fr; } .front-headline { font-size: 32px; } .front-name { font-size: 40px; } }
+
+.daily-figure { margin: 22px 0 24px; }
+.daily-figure figcaption { font-family: var(--serif); font-size: 12px; line-height: 1.6; color: var(--muted); margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+.daily-figure figcaption b { color: var(--ink); }
+
+.academy-page { max-width: 780px; }
+.academy-header { border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: baseline; }
+.academy-kicker { font-size: 9px; letter-spacing: .18em; color: var(--accent); text-transform: uppercase; }
+.academy-module { font-size: 10px; letter-spacing: .08em; color: var(--muted); }

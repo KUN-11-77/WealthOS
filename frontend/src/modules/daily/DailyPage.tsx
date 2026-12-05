@@ -1,4 +1,6 @@
+import { Fragment } from 'react';
 import { useCommand } from '../../shared/api/useCommand.ts';
+import { AnnotatedChart } from '../learn/AnnotatedChart.tsx';
 import { timeAgo } from '../../shared/format.ts';
 
 type Paper = {
@@ -9,13 +11,15 @@ type Paper = {
     citations: Array<{ source: string; url: string }>;
   };
   concept: null | { title: string; plain: string; terms: Array<{ term: string; plain: string }> };
-  chartLesson: null | { payload: { title: string; hook: string } };
+  chartLesson: null | { payload: { title: string; hook: string }; chart: { symbol: string; annotations: Array<{ time: string; price: number; label: string }> } | null };
 };
 
 export function DailyPage() {
   const { data } = useCommand<Paper>('paper.today');
   const a = data?.analysis;
   const d = data ? new Date(data.date + 'T00:00:00') : new Date();
+  const chartSymbol = a?.topicKind === 'mover' && a.topicRef ? a.topicRef : null;
+  const chartAnnotations = data?.chartLesson?.chart && data.chartLesson.chart.symbol === chartSymbol ? data.chartLesson.chart.annotations : [];
   if (!a) return <div className="daily-empty">今日尚无文章。</div>;
 
   return (
@@ -35,7 +39,17 @@ export function DailyPage() {
         {a.payload.dek ? <p className="daily-dek">{a.payload.dek}</p> : null}
         <div className="daily-byline">WEALTHOS RESEARCH DESK · {timeAgo(a.createdAt)}</div>
         <div className="daily-body">
-          {(a.payload.body ?? []).map((p, i) => <p key={i}>{p}</p>)}
+          {(a.payload.body ?? []).map((p, i) => (
+            <Fragment key={i}>
+              <p>{p}</p>
+              {i === 1 && chartSymbol ? (
+                <figure className="daily-figure">
+                  <AnnotatedChart symbol={chartSymbol} annotations={chartAnnotations} height={300} />
+                  <figcaption>{chartSymbol} · 日线（Nasdaq，延迟）{chartAnnotations.length ? ' · 标注：成交量峰值 / 最大单日波动 / 均线交叉' : ''}</figcaption>
+                </figure>
+              ) : null}
+            </Fragment>
+          ))}
         </div>
         {a.payload.counterpoint ? <blockquote className="daily-quote"><b>反方观点</b>{a.payload.counterpoint}</blockquote> : null}
         {a.payload.watch?.length ? (
