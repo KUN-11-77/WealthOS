@@ -6,6 +6,7 @@ import { PUBLICATION } from '../../shared/publication.ts';
 
 type Paper = {
   date: string;
+  leadImage?: string | null;
   analysis: null | {
     title: string; topicKind: string; topicRef: string | null; createdAt: string;
     payload: { title: string; dek?: string; body?: string[]; counterpoint?: string; watch?: string[] };
@@ -44,6 +45,7 @@ export function DailyPage() {
         <h1 className="daily-headline">{a.payload.title}</h1>
         {a.payload.dek ? <p className="daily-dek">{a.payload.dek}</p> : null}
         <div className="daily-byline">WEALTHOS RESEARCH DESK · {timeAgo(a.createdAt)}</div>
+        {data?.leadImage ? <img className="daily-lead-img" src={data.leadImage} alt="" loading="lazy" /> : null}
         {a.reviewState === 'revise' && a.review?.issues?.length ? (
           <details className="daily-reviewnote">
             <summary>审稿意见：{a.review.issues.filter((i) => i.severity === 'high').length} 项高严重度问题未通过（点击查看）</summary>

@@ -9,7 +9,7 @@ type Analysis = {
   citations: Array<{ source: string; url: string }>;
 };
 type Paper = {
-  date: string; analysis: Analysis | null;
+  date: string; analysis: Analysis | null; leadImage: string | null;
   overview: {
     indices: Array<{ symbol: string; label?: string; quote: { price: number | null; changePct: number | null } | null }>;
     vix?: { value: number; date: string } | null;
@@ -82,6 +82,7 @@ export function TodayPage() {
           <div className="front-kicker">{a.topicKind === 'mover' ? `公司 · ${a.topicRef}` : '头版 · 市场与商业'}</div>
           <h2 className="front-headline">{a.payload.title}</h2>
           {a.payload.dek ? <p className="front-dek">{a.payload.dek}</p> : null}
+          {paper.data?.leadImage ? <img className="front-lead-img" src={paper.data.leadImage} alt="" loading="lazy" /> : null}
           <div className="front-lead-meta">本报研究部 · {timeAgo(a.createdAt)} · 约 {Math.max(4, (a.payload.body?.join('').length ?? 800) / 500)} 分钟</div>
           <div className="front-lead-body">
             {(a.payload.body ?? []).slice(0, 2).map((p, i) => <p key={i}>{p}</p>)}

@@ -821,3 +821,6 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .queue-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 
 .daily-masthead { font-family: var(--serif); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--line); padding-bottom: 4px; margin-bottom: 10px; }
+
+.front-lead-img { width: 100%; max-height: 340px; object-fit: cover; margin: 6px 0 14px; filter: saturate(.92); }
+.daily-lead-img { width: 100%; max-height: 380px; object-fit: cover; margin: 8px 0 18px; }
