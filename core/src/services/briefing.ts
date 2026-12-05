@@ -221,16 +221,35 @@ export async function generateBriefing(
   const cost = estimateCost(output.promptTokens, output.completionTokens);
   addSpendUsd(db, cost);
 
-  const parsed = parseJson(output.raw);
-  if (!parsed) return { status: 'invalid', briefingId: null, title: null, message: '模型输出不是 JSON' };
-
-  const { valid, dropped } = validateCitations(parsed.citations, evidence);
-  if (!valid.length) {
-    return { status: 'insufficient', briefingId: null, title: null, message: '没有可核验的引用，拒答' };
+  const checked = validateBriefingOutput(output.raw, evidence, topic.title);
+  if (checked.status !== 'ok' || !checked.payload || !checked.citations) {
+    return { status: checked.status, briefingId: null, title: null, message: checked.reason };
   }
+  const payload = checked.payload;
+  const valid = checked.citations;
+
+  const id = newId('brief');
+  db.prepare(
+    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), BRIEFING_PROMPT.id, BRIEFING_PROMPT.version, 'deepseek-chat', cost, dropped ? 'ok' : 'ok');
+  return { status: 'ok', briefingId: id, title: payload.title };
+}
+
+export type BriefingCheck =
+  | { status: 'ok'; payload: BriefingPayload; citations: Citation[]; reason?: string }
+  | { status: 'invalid' | 'insufficient'; payload?: undefined; citations?: undefined; reason: string };
+
+/** Deterministic validation of a model output against the evidence pack (used by eval + runtime). */
+export function validateBriefingOutput(raw: string, evidence: EvidenceItem[], fallbackTitle = ''): BriefingCheck {
+  const parsed = parseJson(raw);
+  if (!parsed) return { status: 'invalid', reason: 'model output is not JSON' };
+
+  const { valid } = validateCitations(parsed.citations, evidence);
+  if (!valid.length) return { status: 'insufficient', reason: 'no verifiable citation' };
 
   const payload: BriefingPayload = {
-    title: str(parsed.title) || topic.title,
+    title: str(parsed.title) || fallbackTitle,
     whatHappened: str(parsed.whatHappened),
     whyItMatters: str(parsed.whyItMatters),
     mechanism: arr(parsed.mechanism),
@@ -243,16 +262,8 @@ export async function generateBriefing(
     watch: arr(parsed.watch),
     uncertainties: arr(parsed.uncertainties),
   };
-  if (!payload.whatHappened || !payload.whyItMatters) {
-    return { status: 'invalid', briefingId: null, title: null, message: '缺少核心段落' };
-  }
-
-  const id = newId('brief');
-  db.prepare(
-    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), BRIEFING_PROMPT.id, BRIEFING_PROMPT.version, 'deepseek-chat', cost, dropped ? 'ok' : 'ok');
-  return { status: 'ok', briefingId: id, title: payload.title };
+  if (!payload.whatHappened || !payload.whyItMatters) return { status: 'invalid', reason: 'missing whatHappened/whyItMatters' };
+  return { status: 'ok', payload, citations: valid };
 }
 
 export function listBriefings(db: Db, limit = 20) {

@@ -83,3 +83,10 @@
 - 环境：`127.0.0.1:8765`，PID 15299，tag v1.13.4，工作区干净。
 - `research.case.evidence` 传 `https://example.com/a` → **HTTP 400 VALIDATION**（`placeholder evidence URL is not allowed`）。
 - 结论：v1.13.4 无已知功能性阻断；未达 L3 的剩余项为安装包公证/分发、Windows 验证、人工评测集（工程治理与外部条件）。
+
+
+## 八、v1.14.0 新增（未重新评分）
+
+- `scripts/eval.mjs`：7 条离线黄金集（有效/伪造引用/未知来源/缺段/非 JSON/截断/空引用）全部通过，可纳入 CI。
+- `dist/WealthOS-1.14.0.dmg`：hdiutil 校验 VALID；应用为 ad-hoc 签名（`TeamIdentifier=not set`），未公证。
+- 这两项缩小“人工评测集 / 安装包”差距，但 L3 仍缺 Apple 公证与 Windows 验证；82/100 的评分未由 QA 重新确认。

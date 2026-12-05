@@ -48,7 +48,7 @@ open dist/WealthOS.app
 其他命令：
 
 ```bash
-node --test core/tests/*.test.ts   # 58 项测试，不需要网络
+node --test core/tests/*.test.ts   # 58 项测试 + 7 项简报黄金集，不需要网络
 node core/src/cli/migrate.ts       # 仅应用迁移
 node scripts/soak.mjs 60           # 60s 稳定性冒烟（离线、临时库）
 WEALTHOS_PORT=8790 WEALTHOS_DATA_DIR=/tmp/wos node core/src/main.ts
@@ -92,6 +92,12 @@ core/tests/      纯本地测试（临时 SQLite，不访问网络）
 - **图表**：使用 TradingView Lightweight Charts（Apache-2.0），不再自绘 SVG；见 ADR-005。
 - **AI**：已接入任务型智能层（单篇摘要、多来源对比），但必须通过逐字引用校验，证据不足即拒答；不提供“无引用的生成”。见 `docs/adr/ADR-004-intelligence-engine.md`。
 - **Windows**：仅在 macOS 验证；CI 有 macOS `cargo check`，但没有 Windows 运行测试。
+
+## 安装（macOS，ad-hoc 签名）
+
+- `dist/WealthOS.app`：可直接运行的应用包（启动后打开 `http://127.0.0.1:8765`）
+- `dist/WealthOS-1.14.0.dmg`：拖入 Applications 的磁盘镜像（已校验）
+- 未做 Apple 公证：首次打开需右键 → 打开，或在“系统设置 → 隐私与安全性”中允许；对外分发需开发者账号完成 notarization。
 
 ## 开源基线与架构
 
