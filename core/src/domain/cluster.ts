@@ -1,0 +1,126 @@
+/** Deterministic event clustering over headlines (no AI, auditable by tests). */
+
+const MATERIAL_TERMS = [
+  'earnings', 'revenue', 'guidance', 'forecast', 'acquire', 'acquisition', 'merger', 'buyout',
+  'lawsuit', 'probe', 'investigation', 'antitrust', 'fine', 'settlement', 'recall', 'layoff',
+  'ipo', 'offering', 'buyback', 'dividend', 'ceo', 'resign', 'tariff', 'sanction', 'approval',
+  'fda', 'contract', 'partnership', 'strike', 'breach', 'outage',
+];
+
+const STOP = new Set([
+  'a', 'an', 'the', 'to', 'of', 'in', 'on', 'for', 'and', 'or', 'as', 'at', 'by', 'with', 'from',
+  'is', 'are', 'was', 'were', 'be', 'its', 'it', 'this', 'that', 'after', 'before', 'over', 'amid',
+  'new', 'says', 'said', 'will', 'may', 'could', 'up', 'down', 'out', 'into', 'more', 'than',
+]);
+
+export function titleTokens(title: string): Set<string> {
+  const tokens = title
+    .toLowerCase()
+    .replace(/[^a-z0-9\s$]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length > 2 && !STOP.has(t));
+  return new Set(tokens);
+}
+
+export function jaccard(a: Set<string>, b: Set<string>): number {
+  if (!a.size || !b.size) return 0;
+  let intersection = 0;
+  for (const token of a) if (b.has(token)) intersection += 1;
+  return intersection / (a.size + b.size - intersection);
+}
+
+export function isMaterial(title: string): boolean {
+  const lower = title.toLowerCase();
+  return MATERIAL_TERMS.some((term) => lower.includes(term));
+}
+
+export type ClusterCandidate = { articleId: string; title: string; publishedAt: string | null };
+
+export type Cluster = { seedArticleId: string; title: string; occurredAt: string; articleIds: string[] };
+
+/**
+ * Greedy single-pass clustering: an article joins the first existing cluster whose seed
+ * shares >= `threshold` title-token Jaccard similarity and is within `windowHours`.
+ * Articles that resemble nothing else stay unclustered (reported as single-item clusters
+ * only if `includeSingletons`).
+ */
+export function clusterArticles(
+  items: ClusterCandidate[],
+  opts: { threshold?: number; windowHours?: number; includeSingletons?: boolean } = {},
+): Cluster[] {
+  const threshold = opts.threshold ?? 0.34;
+  const windowMs = (opts.windowHours ?? 48) * 3600_000;
+  const clusters: Array<Cluster & { tokens: Set<string> }> = [];
+  const sorted = [...items].sort(
+    (a, b) => Date.parse(b.publishedAt ?? '1970-01-01') - Date.parse(a.publishedAt ?? '1970-01-01'),
+  );
+
+  for (const item of sorted) {
+    const tokens = titleTokens(item.title);
+    const at = Date.parse(item.publishedAt ?? '1970-01-01');
+    let placed = false;
+    for (const cluster of clusters) {
+      if (Math.abs(at - Date.parse(cluster.occurredAt)) > windowMs) continue;
+      if (jaccard(tokens, cluster.tokens) >= threshold) {
+        cluster.articleIds.push(item.articleId);
+        for (const t of tokens) cluster.tokens.add(t);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      clusters.push({
+        seedArticleId: item.articleId,
+        title: item.title,
+        occurredAt: item.publishedAt ?? new Date().toISOString(),
+        articleIds: [item.articleId],
+        tokens,
+      });
+    }
+  }
+
+  return clusters
+    .filter((c) => (opts.includeSingletons ? true : c.articleIds.length > 1))
+    .map(({ tokens: _tokens, ...rest }) => rest);
+}
+
+const TYPE_RULES: Array<[RegExp, string]> = [
+  [/\b(earnings|revenue|quarter|guidance|forecast|eps)\b/i, 'earnings'],
+  [/\b(acquire|acquisition|merger|buyout|deal)\b/i, 'mna'],
+  [/\b(lawsuit|probe|investigation|antitrust|fine|settlement|charge)\b/i, 'legal'],
+  [/\b(tariff|sanction|regulation|ruling|court|bill|policy)\b/i, 'regulation'],
+  [/\b(launch|unveil|product|chip|model|release)\b/i, 'product'],
+  [/\b(ceo|resign|hire|layoff|board)\b/i, 'personnel'],
+  [/\b(buyback|dividend|offering|ipo|capital raise)\b/i, 'capital'],
+];
+
+export function classifyEvent(title: string): { type: string; importance: number } {
+  for (const [re, type] of TYPE_RULES) if (re.test(title)) return { type, importance: type === 'earnings' || type === 'mna' ? 4 : 3 };
+  // Material headlines without a specific rule still outrank noise.
+  return isMaterial(title) ? { type: 'news', importance: 3 } : { type: 'news', importance: 2 };
+}
+
+/** Canonical URL key: drop tracking params and fragments so duplicates collapse. */
+export function canonicalizeUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    url.hash = '';
+    const drop = [...url.searchParams.keys()].filter((k) => /^(utm_|ref|source|cmpid|taid|mod|itm_)/i.test(k));
+    for (const k of drop) url.searchParams.delete(k);
+    url.hostname = url.hostname.replace(/^www\./, '');
+    url.searchParams.sort();
+    return url.toString();
+  } catch {
+    return raw;
+  }
+}
+
+export function contentHash(title: string, publishedAt: string | null): string {
+  const payload = `${title.trim().toLowerCase()}|${publishedAt ?? ''}`;
+  let hash = 2166136261;
+  for (let i = 0; i < payload.length; i += 1) {
+    hash ^= payload.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}

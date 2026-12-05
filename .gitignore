@@ -1,10 +1,26 @@
-runtime/
+# dependencies
+node_modules/
+frontend/node_modules/
+
+# local data & runtime (never committed)
 data/
+runtime/
 logs/
 reports/
-.secret.json
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+*.db
+
+# secrets
+.secret.json
+.env
+.env.*
+
+# build output
+frontend/dist/
+dist/
+target/
+
 .DS_Store
-node_modules/
+*.log

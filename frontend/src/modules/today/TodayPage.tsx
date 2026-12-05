@@ -1,0 +1,162 @@
+import { useCommand } from '../../shared/api/useCommand.ts';
+import type { TodayDigest } from '../../shared/api/types.ts';
+import { Badge, Card, CardHead, Empty, ErrorNote, Loading } from '../../shared/design-system/ui.tsx';
+import { fmtPct, fmtPrice, freshnessLabel, signClass, timeAgo } from '../../shared/format.ts';
+
+const EVENT_LABEL: Record<string, string> = {
+  earnings: '财报', mna: '并购', legal: '法律', regulation: '监管',
+  product: '产品', personnel: '人事', news: '新闻', macro: '宏观',
+};
+
+export function TodayPage({ navigate }: { navigate: (to: string) => void }) {
+  const { data, error, loading, reload } = useCommand<TodayDigest>('today.digest');
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <div className="page-kicker">
+            {new Date().toLocaleDateString('zh-CN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+          </div>
+          <h1 className="page-title">今日</h1>
+          <p className="page-sub">
+            {data ? data.marketNote : '正在读取本地数据…'}
+          </p>
+        </div>
+        <button className="btn" onClick={reload} disabled={loading}>
+          {loading ? '刷新中…' : '刷新'}
+        </button>
+      </div>
+
+      {error ? <ErrorNote message={error.message} hint="本地核心服务可能在重启；稍后重试。" /> : null}
+
+      {loading && !data ? (
+        <Card className="card-pad">
+          <Loading lines={6} />
+        </Card>
+      ) : data ? (
+        data.headlines.length === 0 ? (
+          <Card>
+            <Empty
+              title="今天还没有可核验的内容"
+              hint={data.emptyReason ?? '先运行一次新闻同步。'}
+              action={
+                <button className="btn primary" onClick={() => navigate('#/settings')}>
+                  前往同步
+                </button>
+              }
+            />
+          </Card>
+        ) : (
+          <div className="grid two">
+            <div className="stack" style={{ gap: 16 }}>
+              {data.headlines[0] ? (
+                <Card>
+                  <article className="lead-story">
+                    <div className="row" style={{ gap: 8 }}>
+                      <Badge tone="accent">编辑精选</Badge>
+                      <span className="tiny faint">{data.headlines[0].reason}</span>
+                    </div>
+                    <h2>
+                      <a href={data.headlines[0].url} target="_blank" rel="noreferrer">
+                        {data.headlines[0].title}
+                      </a>
+                    </h2>
+                    {data.headlines[0].summary ? <p className="dek clamp-3">{data.headlines[0].summary}</p> : null}
+                    <div className="byline">
+                      <span>{data.headlines[0].source}</span>
+                      <span>·</span>
+                      <span>{timeAgo(data.headlines[0].publishedAt)}</span>
+                      <span>·</span>
+                      <button className="btn ghost sm" onClick={() => navigate('#/news')}>
+                        在资讯中打开
+                      </button>
+                    </div>
+                  </article>
+                </Card>
+              ) : null}
+
+              <Card>
+                <CardHead title="其他值得关注" meta={`${Math.max(data.headlines.length - 1, 0)} 条`} />
+                <div className="card-pad" style={{ paddingTop: 4, paddingBottom: 6 }}>
+                  <div className="story-list">
+                    {data.headlines.slice(1).map((h) => (
+                      <a key={h.articleId} className="story" href={h.url} target="_blank" rel="noreferrer">
+                        <h3 className="story-title clamp-2">{h.title}</h3>
+                        <div className="story-meta">
+                          <span>{h.source}</span>
+                          <span>·</span>
+                          <span>{timeAgo(h.publishedAt)}</span>
+                          <span>·</span>
+                          <span className="faint">{h.reason}</span>
+                        </div>
+                      </a>
+                    ))}
+                    {data.headlines.length === 1 ? <p className="small muted">没有更多经过整理的条目。</p> : null}
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            <div className="stack" style={{ gap: 16 }}>
+              <Card>
+                <CardHead title="关注列表" meta="延迟 15 分钟" />
+                <table className="data">
+                  <tbody>
+                    {data.companyFocus.map(({ company, quote }) =>
+                      company ? (
+                        <tr key={company.companyId} style={{ cursor: 'pointer' }} onClick={() => navigate(`#/research/${company.ticker ?? company.companyId}`)}>
+                          <td>
+                            <div style={{ fontWeight: 550 }}>{company.ticker}</div>
+                            <div className="tiny faint">{company.name}</div>
+                          </td>
+                          <td className="right num">{fmtPrice(quote?.price)}</td>
+                          <td className={`right num ${signClass(quote?.changePct)}`} style={{ width: 78 }}>
+                            {fmtPct(quote?.changePct)}
+                          </td>
+                        </tr>
+                      ) : null,
+                    )}
+                  </tbody>
+                </table>
+                {!data.companyFocus.length ? <Empty title="关注列表为空" hint="在设置中添加标的。" /> : null}
+              </Card>
+
+              <Card>
+                <CardHead title="事件" meta="近 72 小时" />
+                <div className="card-pad" style={{ paddingTop: 6 }}>
+                  {data.events.length ? (
+                    <div className="stack" style={{ gap: 12 }}>
+                      {data.events.map((e) => (
+                        <div key={e.eventId}>
+                          <div className="row" style={{ gap: 6 }}>
+                            <Badge tone={e.importance >= 4 ? 'accent' : undefined}>{EVENT_LABEL[e.type] ?? e.type}</Badge>
+                            <span className="tiny faint">{e.articleCount} 篇 · {timeAgo(e.occurredAt)}</span>
+                          </div>
+                          <p className="small" style={{ margin: '4px 0 0', lineHeight: 1.4 }}>{e.title}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="small muted" style={{ margin: '4px 0 8px' }}>
+                      还没有形成多来源事件；单条重要新闻会先进入上方列表。
+                    </p>
+                  )}
+                </div>
+              </Card>
+
+              <Card>
+                <CardHead title="数据状态" />
+                <div className="card-pad tiny muted stack" style={{ gap: 6 }}>
+                  <span>生成时间：{timeAgo(data.generatedAt)}</span>
+                  <span>所有标题均来自已登记来源，保留原文链接。</span>
+                  <span>行情状态：{freshnessLabel('delayed')}，不做插值。</span>
+                </div>
+              </Card>
+            </div>
+          </div>
+        )
+      ) : null}
+    </div>
+  );
+}

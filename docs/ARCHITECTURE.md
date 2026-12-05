@@ -1,98 +1,56 @@
-# 架构
+# 架构说明
 
-## 运行形态
-
-一个常驻的 Node 进程 + 一个 SQLite 文件 + 一组静态前端模块。没有构建步骤、没有前端框架、没有外部 CDN。
-
-```text
-launchd (com.wealthos.terminal)
-   └── node src/server.mjs  ── 127.0.0.1:8765
-         ├── /api/*        JSON 路由（同步查询 + 后台采集任务）
-         ├── /             web/index.html（ES modules）
-         ├── scheduler     60s tick：新闻/行情/宏观/自动简报
-         └── SQLite        data/wealthos.sqlite（WAL）
-
-外部：
-  RSS ×10        → 事件
-  Nasdaq API     → 报价
-  FRED CSV       → 宏观观测
-  SEC EDGAR      → 申报 + XBRL 财务
-  DeepSeek API   → 简报 / 事件研究
-  Obsidian Vault → Markdown 报告
+```
+┌─────────────── 浏览器窗口 ───────────────┐
+│ React 模块（today/news/markets/research/ │
+│ knowledge/settings）+ Design System       │
+└───────────────┬──────────────────────────┘
+                │ POST /api/cmd { name, payload }
+┌───────────────▼──────────────────────────┐
+│ core/http/server.ts  (127.0.0.1, Host 校验)│
+│ core/commands/handlers.ts  命令注册表      │
+│ core/services/*            查询与领域编排  │
+│ core/domain/*              纯函数（可测）  │
+│ core/infrastructure/*      DB / HTTP /     │
+│                            Provider / Sync │
+└───────────────┬──────────────────────────┘
+                │ node:sqlite (WAL)
+         data/wealthos.sqlite
 ```
 
-## 模块职责
+## 依赖方向
 
-| 模块 | 职责 | 失败时的行为 |
-| --- | --- | --- |
-| `src/server.mjs` | 路由、静态资源、调度、设置读写 | 路由异常返回 JSON 错误，不崩溃 |
-| `src/lib/db.mjs` | schema、迁移、设置、备份、来源健康 | 迁移失败直接退出（避免半写） |
-| `src/lib/net.mjs` | `curl` 封装：超时、重试、UA、代理继承 | 抛出带 stderr 摘要的错误 |
-| `src/lib/text.mjs` | 去标签、实体解码、日期、URL 归一化 | 纯函数 |
-| `collectors/news.mjs` | RSS 解析、相关性/促销过滤、主题与实体、打分 | 单源失败只记录健康，不影响其他源 |
-| `collectors/macro.mjs` | FRED CSV → 观测表 | 单序列失败记录错误，其他继续 |
-| `collectors/quotes.mjs` | Nasdaq 报价 → 报价表 | 单标的失败计数，返回部分成功 |
-| `collectors/sec.mjs` | submissions / companyfacts | 超时或结构变化时返回错误，不写脏数据 |
-| `research/deepseek.mjs` | chat/completions、用量、错误分类 | 401/402/429 映射为可读中文 |
-| `research/briefing.mjs` | 选事件、拼上下文、提示词、规则降级 | AI 失败自动模板化并标注原因 |
-| `knowledge.mjs` | 写入 Obsidian Vault（frontmatter + 来源索引） | 写入失败只记日志 |
+`UI → commands → services → domain → infrastructure adapter`。domain 不 import services；services 不 import http；adapters 不 import services。迁移到 Tauri 时只需替换 `http/server.ts` 为 command bridge。
 
-## 数据模型（SQLite）
+## 命令契约
 
-| 表 | 主键 | 说明 |
-| --- | --- | --- |
-| `events` | id（url 唯一） | 标题、链接、来源、发布时间、摘要、主题、评分 |
-| `event_details` | id | 实体标签、正文状态、AI 摘要状态 |
-| `events_fts` | rowid | FTS5 外部内容表，触发器同步 |
-| `reports` | id | 日报/周报/事件研究/公司研究正文与来源 |
-| `notes` | id | 手写笔记、研究记录、划线（kind 区分） |
-| `quotes` | (symbol, trade_at) | 带来源交易时间的报价快照 |
-| `macro_observations` | (series, date) | FRED 观测值 |
-| `filings` | accession | SEC 申报 |
-| `financials` | (symbol, period_ending) | XBRL 关键科目，按财年 |
-| `link_checks` | url | 阅读矩阵链接的最近一次可达性检查 |
-| `source_health` / `sources` | name | 来源健康与启停 |
-| `settings` | key | 非敏感配置 |
-| `usage` | id | AI token 与成本估算 |
-| `jobs` | id | 每次采集/生成任务的运行记录 |
+请求：`{ "name": "research.dossier", "payload": { "symbol": "AAPL" } }`
 
-迁移采用 `CREATE TABLE IF NOT EXISTS` + `PRAGMA user_version` 约定；升级前用 `VACUUM INTO` 备份（`lib/db.mjs#backup`）。
+成功：`{ "ok": true, "data": … }`
 
-## 调度
+失败：HTTP 400/404 + `{ "ok": false, "error": { "code": "VALIDATION|NOT_FOUND|CONFLICT|UNAVAILABLE|PROVIDER_ERROR|INTERNAL", "message": "…", "details": {} } }`
 
-`tick()` 每 60 秒执行一次，读 `settings` 中的上次时间戳：
+命令清单见 `core/src/commands/handlers.ts`；共享类型见 `core/src/contracts/types.ts`（前端通过 `frontend/src/shared/api/types.ts` 直接引用同一份文件，避免契约漂移）。
 
-- 新闻：`news_interval_min`（默认 10，可调 10–1440）
-- 行情：`quote_interval_min`（默认 10）
-- 宏观：固定 24 小时
-- 自动简报：本地时间 07:30 之后、当天未生成、且存在事件时触发
+## 同步管线
 
-`busy` 标志防止同一类任务重入；每类任务都写 `jobs` 表，页面“设置 → 来源诊断”与 `/api/status` 可查。
+| 管线 | 适配器 | 落库 | 幂等键 |
+| --- | --- | --- | --- |
+| 新闻 | RSS/Atom（自写解析器） | `articles` + FTS + 实体关联 | `canonical_url`、`content_hash` |
+| 事件 | 确定性聚类（token Jaccard + 48h 窗口） | `events` + `event_articles` | `event_id = ev-<hash(seed title, time)>` |
+| 申报 | SEC submissions JSON | `filings` | `accession` |
+| 财务 | SEC companyfacts JSON | `financial_facts` | `(company, concept, period_end, type, accession)` |
+| 行情 | Nasdaq info/historical，Yahoo/Stooq 兜底 | `quotes`、`bars` | `(instrument, ts)` |
+| 宏观 | FRED CSV | `macro_observations` | `(series, date)` |
 
-## AI 管线
+每次运行写入 `sync_jobs`；每个来源更新 `sources.last_fetch_at / last_status / last_error`。失败不抛出到 UI 顶层，而是作为可读状态返回。
 
-```text
-selectEvents(days, limit)
-  → buildContext(行情 + 宏观 + 候选新闻，全部带 URL)
-  → system prompt（只允许提供的数据；区分事实/陈述/推断/待核查；禁交易建议）
-  → chat(deepseek-chat, 4096 tokens, 90s)
-  → 成功：Markdown 报告 + 用量入库 + Obsidian 发布
-  → 失败：fallbackBriefing(数据快照, 原因) + ai_status=fallback
-```
+## 研究闭环
 
-事件研究复用同一 system prompt，输入为目标事件 + 同源/近义报道，输出写入 `reports(kind=event)` 并回填 `event_details.ai_summary`。
+`research.dossier` 汇总公司身份 + 行情 + 财务事实 + 申报 + 报道 + 项目。财务事实按概念取最新年度值，并**丢弃最新期间前 400 天以外的概念**（例如被 `RevenueFromContractWithCustomer*` 取代的旧 `Revenues` 标签），避免把历史口径当作当前口径展示。
 
-## 安全模型
+Thesis 采用版本化追加（每次保存 `version+1`），`research.memo` 生成 Markdown：结论、支撑证据、反证、财务表、申报链接、数据缺口。`knowledge.export` 写入新的 `Export <timestamp>` 目录，从不覆盖已有 Vault。
 
-- 绑定 `127.0.0.1`；Host 白名单；CSP `default-src 'self'`；`X-Frame-Options: DENY`。
-- 写接口校验 `Origin`；请求体上限 200 KB。
-- 密钥只从 `.secret.json` 或 `DEEPSEEK_API_KEY` 读取；API 永不返回密钥，只返回是否配置。
-- 前端不使用 `innerHTML` 渲染未净化内容：报告走 marked + DOMPurify，事件/标题一律 `esc()`。
-- 应用层不提供 shell 执行、文件浏览或任意 URL 代理。
+## 设计系统
 
-## 扩展点
-
-- 新来源：在 `src/config.mjs#SOURCES` 增加一条，`sources` 表自动播种，重启生效。
-- 新宏观序列：`MACRO_SERIES` 增加 id/名称/单位，图表在 `web/js/views/markets.js` 注册即可。
-- 新公司：`COMPANIES` 增加 symbol/CIK，SEC 与报价自动覆盖。
-- 新视图：`web/js/views/<name>.js` 导出 `title` 与 `render(root, ctx)`，在 `web/js/app.js` 的 `VIEWS` 注册。
+Warm Paper / Ink / 单一 Accent（赤陶）；UI 用系统无衬线，标题与长文用衬线；数字 tabular-nums；4/8/12/16/24/32 间距；正文阅读宽度 ≤ 74ch；浅色与深色分别定义（非简单反转）。所有行情状态同时用文字与颜色表达。

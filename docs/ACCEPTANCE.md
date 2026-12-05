@@ -1,128 +1,77 @@
-# 工程验收记录
+# 验收记录 — 蓝图 v1.0 / Phase 1 纵向切片
 
-验收时间：2026-12-05 12:10–12:16（Asia/Shanghai）
-环境：macOS 26.6 (arm64) · Node v24.11.0（项目内置 runtime）· SQLite 3.54.1（node:sqlite）
-运行入口：<http://127.0.0.1:8765/> · `com.wealthos.terminal` · `~/Applications/WealthOS.app`
+- 版本：1.0.0 · 2026-12-05 · macOS 26.6 (arm64)
+- 证据类型：自动化测试、命令输出、截图（`docs/screens/`）、代码路径
+- 状态定义：**已实现**（有证据）/ **部分**（有可用实现但不满足全部验收条件）/ **未实现**（明确记录，不冒充完成）
 
-**结论：`scripts/verify.sh` 18/18 通过；单元测试 10/10 通过；崩溃恢复、重启、备份、AI 降级、笔记 CRUD、链接核验均已实测。**
+## 1. 平台骨架（Phase 1）
 
-## A. 工程与工作空间
-
-| 检查 | 结果 | 证据 |
+| 蓝图要求 | 状态 | 证据 / 说明 |
 | --- | --- | --- |
-| 独立工作空间 | 通过 | `~/Documents/deepseek-harness/default-workspace/wealthos` |
-| 目录分层 | 通过 | `src/{lib,collectors,research}` + `web/{css,js,vendor}` + `content` + `docs` + `scripts` + `tests` |
-| 无运行时依赖 | 通过 | `package.json` 无 dependencies；Node 内置 `node:sqlite`、`fetch` |
-| 版本控制 | 通过 | `git log` 初始提交，`.secret.json` / `data/` / `runtime/` 已忽略 |
-| 旧系统隔离 | 通过 | 旧 `com.personal.investmentlab` 已卸载，旧目录 `~/Library/Application Support/PersonalInvestmentLab` 未改动 |
+| 可安装桌面壳（mac/Win 构建可启动） | 未实现 | 无 Rust 工具链，见 ADR-001；当前为本地服务 + 浏览器验收 |
+| SQLite Schema、迁移、日志、凭据存储 | 已实现 | `migrations/001..003`，`migrate()` 幂等测试；日志正则脱敏 `infrastructure/log.ts`；凭据不入库（ADR-003） |
+| Provider Registry 与统一数据合同 | 已实现 | `providers/sources` 表 + `seedReferenceData`；`contracts/types.ts` 前后端共用 |
+| Entity Engine：Company / Instrument 身份映射 | 已实现 | `domain/entity.ts`，内部 ID + CIK/ticker 映射；测试 `entity: company tokens…` |
+| 一家公司纵向切片：披露 → 新闻 → 行情 → 研究 → 笔记 | 已实现 | AAPL：120 条申报、68 条财务事实、报道自动关联、日线、项目 `pr-aapl`、Memo 导出 |
+| 统一实体服务：同一公司跨模块一致 | 已实现 | 所有模块按 `company_id` / `symbol` 解析，`research.dossier` 与 `markets` 共用 `getCompanyBySymbol` |
+| SEC 数据接入：原始披露可定位 | 已实现 | `filings.url` 直连 `sec.gov/Archives/...`；`financial_facts.accession` 可追溯 |
+| 行情接入：真实/延迟状态明确、无模拟数据 | 已实现 | 8 个标的报价 + 2080 根日线；`freshness=delayed`、`delay_minutes=15`、`marketStatus=closed`；无数据时显示“无报价” |
+| 研究与导出：保存项目、证据并导出 Markdown | 已实现 | `research.saveThesis`（版本化）、`research.memo`、`knowledge.export`（新目录，不覆盖） |
 
-## B. 运行与自启
+## 2. News / Today（Phase 2 核心）
 
-| 检查 | 结果 | 证据 |
+| 要求 | 状态 | 证据 |
 | --- | --- | --- |
-| launchd 常驻 | 通过 | `state = running`，`RunAtLoad` + `KeepAlive` |
-| 崩溃自动恢复 | 通过 | `kill -9` 后 6 秒内重新监听 8765 |
-| 手动重启 | 通过 | `kickstart -k` 后数据与设置保留 |
-| 只监听回环 | 通过 | `lsof` 显示 `127.0.0.1:8765` |
-| 双击入口 | 通过 | `~/Applications/WealthOS.app`（AppleScript 包装，未签名） |
+| RSS 接入、来源可登记 | 已实现 | Fed、CNBC 两个 feed，50 条真实条目；registry 含许可与刷新间隔 |
+| 规范化 URL、去重、哈希 | 已实现 | `canonicalizeUrl` / `contentHash` + 唯一索引；测试 `articles: dedupe…` |
+| 事件聚类，合并报道但保留各篇 | 已实现（规则式） | `clusterArticles` + `rebuildEvents`；测试 `cluster: near-duplicate…` |
+| Reader：阅读、收藏、原文跳转 | 已实现 | `news.get` / `news.setState`；界面“打开原文 ↗” |
+| Today 精选有来源、有理由、无模拟内容 | 已实现 | 来源 + `reason`（n 篇报道 · 重要性 · 类型）+ 空状态文案 |
+| 来源数量 20+ | 未实现 | 当前 2 个新闻源；新增需登记许可（ADR-003） |
+| 断网恢复 / 连续运行 | 部分 | 单源失败不影响其他源，状态写入 `sources.last_error`；未做长时间守护测试 |
 
-## C. 数据管线
+## 3. Markets（Phase 3 核心）
 
-| 检查 | 结果 | 证据 |
+| 要求 | 状态 | 证据 |
 | --- | --- | --- |
-| RSS 采集 | 通过 | 10 个启用来源，116 条事件入库 |
-| 去重与过滤 | 通过 | 同 URL 唯一；标题归一化去重；促销/导购/体育娱乐过滤；演讲标题降权 |
-| Nasdaq 报价 | 通过 | 9 个标的（6 公司 + 3 ETF），带来源交易时间与 `delayed/realtime` |
-| FRED 宏观 | 通过 | 7,617 条观测，11 条序列（含 10Y、联邦基金、CPI、失业率、GDP） |
-| SEC 申报 | 通过 | AAPL/NVDA 各 24 条，共 48 条，链接指向 EDGAR |
-| SEC 财务 | 通过 | 两家公司各 4 个财年（收入、经营利润、净利、经营现金流、资本开支、资产、负债、现金） |
-| Obsidian 写入 | 通过 | `~/Documents/WealthOS/01 Daily/2026-12-05 每日研究简报 · 2026-12-05.md` |
-| 数据库体积 | 通过 | 1.77 MB（1,851,392 bytes） |
+| 报价、历史日线、状态标签 | 已实现 | Nasdaq info + historical；`bars` 260 日 × 8 标的 |
+| 图表周期、十字光标、缩放 | 部分 | 3M/6M/1Y 切换与范围标注已实现；十字光标/缩放未实现 |
+| Watchlist 分组、持久化 | 部分 | 单一 watchlist + 顺序持久化；分组与列配置未实现 |
+| Screener / Heatmap / Alerts | 未实现 | 蓝图列为 Phase 3 后续 |
+| 行情质量监控 | 部分 | freshness/marketStatus 落库；无自动异常检测 |
 
-## D. AI 与降级
+## 4. Research / Knowledge（Phase 4–5 核心）
 
-| 检查 | 结果 | 证据 |
+| 要求 | 状态 | 证据 |
 | --- | --- | --- |
-| Key 配置 | 通过 | `aiConfigured=true`，Key 仅存 `.secret.json`（600），接口不返回明文 |
-| 连通性 | 通过 | `/api/ai/test` → `deepseek-chat`，约 293 ms |
-| 真实简报 | 通过 | 报告 #1/#2，`ai_status=ok`，模型 `deepseek-chat`，14 条候选事件 |
-| 事实约束 | 通过 | 输出区分“已核实事实/来源陈述/模型推断/待核查”，逐条附 Nasdaq、FRED 原始链接 |
-| 失败降级 | 通过 | endpoint 指向不可达地址 → `ai_status=fallback`，`reason=请求失败：fetch failed`，页面照常可用 |
-| 用量记录 | 通过 | `usage` 表按天/模型聚合，设置页显示调用数与估算成本 |
+| Company Dossier、财务事实与口径 | 已实现 | XBRL 核心 10 个概念；过期口径自动剔除（测试 `research: dossier drops retired concepts`） |
+| 研究项目、证据、Thesis、Memo | 已实现 | 版本化 Thesis、证据分 support/counter/context、Markdown Memo |
+| 估值模型（DCF/Comps/Scenario） | 未实现 | 未实现即不展示 |
+| Obsidian 单向导出、冲突保护 | 已实现（基础） | 时间戳目录、绝不覆盖；URI 跳转与增量同步未实现 |
+| Knowledge 检索 | 部分 | 命令面板 `search.query`（LIKE）；FTS5 表已建，尚未接入查询 |
 
-## E. 安全
+## 5. AI（Phase 5）
 
-| 检查 | 结果 | 证据 |
+| 要求 | 状态 | 证据 |
 | --- | --- | --- |
-| CSP | 通过 | `default-src 'self'; frame-ancestors 'none'` |
-| Host 白名单 | 通过 | 伪造 `Host: evil.example` → 403 |
-| 同源写操作 | 通过 | `Origin: https://evil.example` 的 POST → 403 |
-| 点击劫持 | 通过 | `X-Frame-Options: DENY` |
-| XSS | 通过 | 报告经 marked + DOMPurify；其余文本一律转义 |
+| Intelligence Gateway / Prompt Registry / 成本监控 | 未实现 | 明确不做：蓝图要求先有引用校验与黄金测试集（README 已声明） |
+| 引用校验、拒答行为 | 未实现 | 同上 |
 
-## F. 界面与交互
+## 6. 安全与质量
 
-| 检查 | 结果 | 证据 |
+| 要求 | 状态 | 证据 |
 | --- | --- | --- |
-| 7 个页面 | 通过 | 今日 / 探索 / 市场 / 公司 / 文库 / 应用 / 设置 |
-| 每日引言 | 通过 | 1200 条 / 77 位作者（842 名言 + 358 著作节选）；中英切换、前后翻页、随机、计数、出处核验标记；文库可按类型与主题筛选 |
-| 命令面板 | 通过 | `⌘K`；页面、公司、工具、阅读、文章（服务端检索）、指令；↑↓/↵/Esc |
-| 深色模式 | 通过 | 暖黑主题，跟随系统/浅色/深色 |
-| 笔记 CRUD | 通过 | 创建 → 更新 → 删除；`notes` 表与文库页同步 |
-| 链接核验 | 通过 | 6 条实测：2 可达、1 受限（SEC 403）、3 无法连接（出版社阻止 curl）；状态如实标注 |
-| 阅读矩阵 | 通过 | 67 条（书 12 / 一手材料 20 / 案例 10 / 课程 5 / 大师 10 / 信息源 10） |
-| 应用注册表 | 通过 | 12 个入口，L1–L4 层级、URI scheme、自定义入口 |
-| 响应式 | 通过 | 1440 / 1220 / 860 三档；侧栏自动折叠 |
+| 仅本机监听 + Host 校验 | 已实现 | `server.ts`（127.0.0.1 + Host 白名单） |
+| 日志脱敏 | 已实现 | `redact()`；单测覆盖于 `log.ts` 调用路径（未单独断言） |
+| 自动化测试 | 已实现 | 16 项，`node --test core/tests/*.test.ts`，全部通过，无需网络 |
+| 打包与签名、更新机制 | 未实现 | 见 ADR-001 |
+| Windows 构建与运行 | 未实现 | 仅在 macOS 验证 |
+| 无障碍（键盘、对比度） | 部分 | 键盘可达、焦点样式、状态以文字表达；未做屏幕阅读器与对比度实测 |
 
-截图：`assets/screens/prod-{today-final,palette-final,report-final,dark-final,markets,companies,matrix,apps,settings}.png`
+## 7. 已知风险与下一步
 
-## G. 测试
-
-```text
-node --test tests/text.test.mjs tests/news.test.mjs
-ℹ tests 10   ℹ pass 10   ℹ fail 0
-```
-
-覆盖：HTML 清洗与实体解码、URL 归一化（去 utm / 双斜杠）、截断、日期解析、促销过滤、离题过滤、实体识别、主题分类、硬新闻优先于演讲、全量重打分。
-
-## H. 打包与备份
-
-| 检查 | 结果 | 证据 |
-| --- | --- | --- |
-| 备份 | 通过 | `data/backups/wealthos-20261205-121020.sqlite`（1.9 MB），保留最近 20 份 |
-| 双击应用 | 通过 | `~/Applications/WealthOS.app`，冷启动会先探测服务再打开 |
-| 数据导出 | 通过 | `/api/export` 导出报告、笔记、非敏感设置，不含 Key |
-
-## I. 对 Codex 版未完成项的处置
-
-| 原问题 | 本版状态 |
-| --- | --- |
-| UI 会漏消费类促销内容 | 已修：促销/导购正则 + 离题过滤 + 10 条单测 |
-| 命令面板未做桌面 E2E | 已实现并实测：⌘K、分组、键盘导航、服务端文章检索 |
-| 资源链接未巡检 | 已实现按组核验，区分可达/受限/无法连接/失效 |
-| 无 Entity Engine | 部分：ticker + 标题规则 + `entities` 字段；仍非完整实体图谱 |
-| 无 Workspace 保存 | 未做（不在本版范围） |
-| 无 Zotero 级 PDF | 未做 |
-| 无财报三表/估值 | 部分：XBRL 关键科目 4 年，无完整三表与 DCF |
-| 无签名安装包/自动更新 | 部分：`.app` + launchd，未签名、未公证、无自动更新 |
-| 仅 Windows | 已改为 macOS 原生（Node + launchd + WKWebView/浏览器） |
-| 无账号/云同步 | 按设计不做，本地优先 |
-| 数据授权边界 | 已在 README / 本文件写明 |
-
-## J. 已知边界
-
-1. 报价来自 Nasdaq 公开接口，可能延迟、限流；不是交易所授权实时源。
-2. 新闻只保存标题、摘要与链接，不转载付费媒体全文。
-3. 事件关联是标题规则，不是知识图谱；公司匹配未做别名消歧。
-4. 未实现 PDF 阅读、跨应用会话、移动端推送。
-5. `.app` 未签名/未公证，首次打开需在系统设置放行。
-6. FRED 为最新修订值，不适合时点回测；ALFRED 实时版本未接入。
-
-## 复现
-
-```sh
-cd ~/Documents/deepseek-harness/default-workspace/wealthos
-./scripts/verify.sh
-./runtime/node/bin/node --test tests/text.test.mjs tests/news.test.mjs
-curl -s http://127.0.0.1:8765/api/status | python3 -m json.tool
-```
+1. 新闻源仅 2 个，覆盖不足；扩展前必须完成许可登记。
+2. 事件聚类为词面规则，跨语言/改写会漏；需要评测集后再考虑模型辅助。
+3. Nasdaq 公开接口无 SLA，可能限流或改结构；适配器已做多级兜底（Yahoo/Stooq）。
+4. 无桌面壳与更新机制，不适合直接分发给非技术用户。
+5. AI 能力缺席是刻意的：先建立引用与评测基础设施。

@@ -1,0 +1,34 @@
+import { openDb, dbPath } from './infrastructure/db.ts';
+import { createCoreServer } from './http/server.ts';
+import { log } from './infrastructure/log.ts';
+import { runSync } from './infrastructure/sync.ts';
+
+const port = Number(process.env.WEALTHOS_PORT ?? 8787);
+const host = '127.0.0.1';
+
+const db = openDb();
+const server = createCoreServer(db);
+
+server.listen(port, host, () => {
+  log('info', 'core.started', { url: `http://${host}:${port}`, db: dbPath() });
+  const articles = (db.prepare('SELECT COUNT(*) AS n FROM articles').get() as { n: number }).n;
+  const quotes = (db.prepare('SELECT COUNT(*) AS n FROM quotes').get() as { n: number }).n;
+  if (articles === 0 || quotes === 0) {
+    log('info', 'core.bootstrap_sync.start', {});
+    runSync(db, ['news', 'quotes', 'macro', 'filings', 'facts'])
+      .then((results) => log('info', 'core.bootstrap_sync.done', { results }))
+      .catch((error: Error) => log('error', 'core.bootstrap_sync.fail', { error: error.message }));
+  }
+});
+
+function shutdown(signal: string): void {
+  log('info', 'core.shutdown', { signal });
+  server.close(() => {
+    db.close();
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));

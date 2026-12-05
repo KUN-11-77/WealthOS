@@ -1,0 +1,152 @@
+import { Component, useEffect, useState, type ReactNode } from 'react';
+import { useRoute } from './router.ts';
+import { CommandPalette } from '../shared/navigation/CommandPalette.tsx';
+import { TodayPage } from '../modules/today/TodayPage.tsx';
+import { NewsPage } from '../modules/news/NewsPage.tsx';
+import { MarketsPage } from '../modules/markets/MarketsPage.tsx';
+import { ResearchPage } from '../modules/research/ResearchPage.tsx';
+import { KnowledgePage } from '../modules/knowledge/KnowledgePage.tsx';
+import { SettingsPage } from '../modules/settings/SettingsPage.tsx';
+import { useCommand } from '../shared/api/useCommand.ts';
+import type { SystemStatus } from '../shared/api/types.ts';
+
+const NAV = [
+  { key: 'today', label: '今日', glyph: '◉', hint: 'Daily brief' },
+  { key: 'news', label: '资讯', glyph: '☰', hint: 'News' },
+  { key: 'markets', label: '市场', glyph: '◭', hint: 'Markets' },
+  { key: 'research', label: '研究', glyph: '◇', hint: 'Research' },
+  { key: 'knowledge', label: '知识', glyph: '❖', hint: 'Knowledge' },
+  { key: 'settings', label: '设置', glyph: '⚙', hint: 'Settings' },
+];
+
+const TITLES: Record<string, string> = {
+  today: '今日', news: '资讯', markets: '市场', research: '研究', knowledge: '知识', settings: '设置与数据源',
+};
+
+export class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="page">
+          <div className="err" role="alert">
+            <strong>界面渲染失败</strong>
+            <div className="small" style={{ marginTop: 6 }}>{this.state.error.message}</div>
+            <button className="btn sm" style={{ marginTop: 10 }} onClick={() => window.location.reload()}>重新加载</button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function App() {
+  const { segments, query, navigate } = useRoute();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [theme, setTheme] = useState<string>(() => {
+    const fromUrl = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('theme');
+    if (fromUrl === 'dark' || fromUrl === 'light') return fromUrl;
+    return localStorage.getItem('wealthos.theme') ?? 'light';
+  });
+
+  const known = ['today', 'news', 'markets', 'research', 'knowledge', 'settings'];
+  const section = known.includes(segments[0] ?? '') ? segments[0] : 'today';
+  const param = segments[1];
+  const status = useCommand<SystemStatus>('system.status');
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('wealthos.theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+      if (e.key === 'Escape') setPaletteOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const sourcesOk = status.data ? status.data.sources.filter((s) => s.lastStatus === 'ok').length : 0;
+  const sourcesTotal = status.data?.sources.length ?? 0;
+
+  return (
+    <div className="app">
+      <aside className="rail">
+        <div className="brand">
+          <div className="brand-mark">W</div>
+          <div className="brand-text">
+            <div className="brand-name">WealthOS</div>
+            <div className="brand-sub">Research OS</div>
+          </div>
+        </div>
+
+        <nav className="nav" aria-label="主导航">
+          <div className="nav-label">工作区</div>
+          {NAV.slice(0, 5).map((item) => (
+            <button
+              key={item.key}
+              className="nav-item"
+              aria-current={section === item.key ? 'page' : undefined}
+              onClick={() => navigate(`#/${item.key}`)}
+            >
+              <span className="glyph" aria-hidden>{item.glyph}</span>
+              <span className="lbl">{item.label}</span>
+            </button>
+          ))}
+          <div className="nav-label">系统</div>
+          <button className="nav-item" aria-current={section === 'settings' ? 'page' : undefined} onClick={() => navigate('#/settings')}>
+            <span className="glyph" aria-hidden>⚙</span>
+            <span className="lbl">设置</span>
+          </button>
+        </nav>
+
+        <div className="rail-foot">
+          <button className="nav-item" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
+            <span className="glyph" aria-hidden>{theme === 'light' ? '◐' : '◑'}</span>
+            <span className="lbl">{theme === 'light' ? '深色模式' : '浅色模式'}</span>
+          </button>
+          <div className="hint tiny faint row" style={{ gap: 6, padding: '0 10px' }}>
+            <span className={`status-dot ${sourcesOk === sourcesTotal && sourcesTotal > 0 ? '' : sourcesTotal === 0 ? 'warn' : 'warn'}`} />
+            <span>{sourcesTotal ? `来源 ${sourcesOk}/${sourcesTotal} 正常` : '来源未初始化'}</span>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <div className="crumbs">
+            <span>WealthOS</span>
+            <span>/</span>
+            <b>{TITLES[section] ?? '今日'}</b>
+            {section === 'research' && param ? <><span>/</span><span>{param}</span></> : null}
+          </div>
+          <div className="topbar-actions">
+            <button className="btn ghost sm" onClick={() => setPaletteOpen(true)} aria-label="打开命令面板">
+              <span className="kbd">⌘K</span>
+              <span className="small">搜索</span>
+            </button>
+            <button className="btn sm" onClick={() => status.reload()}>状态</button>
+          </div>
+        </header>
+
+        {section === 'today' ? <TodayPage navigate={navigate} /> : null}
+        {section === 'news' ? <NewsPage initialArticle={query.get('article') ?? undefined} /> : null}
+        {section === 'markets' ? <MarketsPage navigate={navigate} initialSymbol={param} /> : null}
+        {section === 'research' ? <ResearchPage symbol={param ?? 'AAPL'} navigate={navigate} /> : null}
+        {section === 'knowledge' ? <KnowledgePage initialNote={query.get('note') ?? undefined} /> : null}
+        {section === 'settings' ? <SettingsPage /> : null}
+      </main>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} navigate={navigate} />
+    </div>
+  );
+}
