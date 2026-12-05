@@ -51,6 +51,7 @@ import {
 } from '../services/research.ts';
 import { exportVault, getNote, listNotes, listTags, saveNote } from '../services/knowledge.ts';
 import { audit, listAudit } from '../infrastructure/audit.ts';
+import { curriculumTree, generateLesson, listLessons } from '../services/lesson.ts';
 import { generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -87,6 +88,19 @@ export const handlers: Record<string, Handler> = {
   },
 
   'today.digest': (db) => buildToday(db),
+
+  'curriculum.tree': (db) => ({ modules: curriculumTree(db) }),
+
+  'lesson.list': (db, payload) => ({ items: listLessons(db, typeof payload.limit === 'number' ? payload.limit : 20) }),
+
+  'lesson.generate': async (db, payload) => {
+    const result = await generateLesson(db, {
+      conceptId: typeof payload.conceptId === 'string' ? payload.conceptId : undefined,
+      caseId: typeof payload.caseId === 'string' ? payload.caseId : undefined,
+    });
+    audit(db, 'lesson.generate', 'lesson', result.lessonId, { status: result.status });
+    return result;
+  },
 
   'briefing.today': (db) => ({ items: todayBriefings(db) }),
 

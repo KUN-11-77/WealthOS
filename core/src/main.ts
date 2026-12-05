@@ -4,6 +4,7 @@ import { log } from './infrastructure/log.ts';
 import { markStaleJobs, runSync } from './infrastructure/sync.ts';
 import { startScheduler } from './infrastructure/scheduler.ts';
 import { ensureDailyBriefings } from './services/briefing.ts';
+import { ensureLessonCadence } from './services/lesson.ts';
 
 const port = Number(process.env.WEALTHOS_PORT ?? 8787);
 const host = '127.0.0.1';
@@ -24,6 +25,11 @@ server.listen(port, host, () => {
       .catch((error: Error) => log('error', 'core.bootstrap_sync.fail', { error: error.message }));
   }
   if (!process.argv.includes('--no-scheduler')) startScheduler(db);
+  if (!process.argv.includes('--no-lessons')) {
+    const tick = () => ensureLessonCadence(db).catch((error: Error) => log('warn', 'lesson.failed', { error: error.message }));
+    setTimeout(tick, 45_000).unref();
+    setInterval(tick, 15 * 60_000).unref();
+  }
   if (!process.argv.includes('--no-briefings')) {
     setTimeout(() => {
       ensureDailyBriefings(db, 2)

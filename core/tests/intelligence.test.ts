@@ -195,3 +195,15 @@ test('briefing: valid teaching JSON is stored with verified citations; fabricate
     cleanup();
   }
 });
+
+test('lesson: style lint rejects AI tells and thin structure', async () => {
+  const { lintLesson } = await import('../src/services/lesson.ts');
+  const good = {
+    title: 't', hook: '2011 年 9 月，Netflix 用户打开邮箱，看到一封涨价和拆分的通知。', conceptPlain: 'c', caseNarrative: 'n',
+    mechanism: ['a', 'b', 'c'], textbookSays: 'x', counterpoint: '反方观点：这个解释可能只是事后叙事，真正的原因也许不同。',
+    takeaway: 'y', questions: ['q1', 'q2'],
+  };
+  assert.deepEqual(lintLesson(good), []);
+  assert.ok(lintLesson({ ...good, hook: '在当今快速变化的市场中，我们...' }).some((p) => p.includes('banned')));
+  assert.ok(lintLesson({ ...good, mechanism: ['a'] }).some((p) => p.includes('mechanism')));
+});

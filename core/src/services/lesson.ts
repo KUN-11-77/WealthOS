@@ -1,0 +1,190 @@
+import type { Db } from '../infrastructure/db.ts';
+import { newId, log } from '../infrastructure/log.ts';
+import { addSpendUsd, defaultGenerator, estimateCost, isConfigured, validateCitations, type EvidenceItem } from '../infrastructure/intelligence.ts';
+import { execFile } from 'node:child_process';
+
+export type LessonPayload = {
+  title: string;
+  hook: string;
+  conceptPlain: string;
+  caseNarrative: string;
+  mechanism: string[];
+  textbookSays: string;
+  counterpoint: string;
+  takeaway: string;
+  questions: string[];
+};
+
+const STYLE = `你是给聪明但非金融专业读者上课的商学院教授。写法要求：
+- 开头用一个具体场景、数字或冲突，禁止"在当今""随着...的发展"
+- 短句，一段一个意思；不用"首先/其次/总之/值得注意的是"
+- 专业词第一次出现，用一句人话解释，再往下讲
+- 必须有一处反方或不确定性，不许把故事讲成必然
+- 结尾问一个读者能自己验证的问题
+- 只使用给定的事实，不许新增数字、日期、人名、公司名
+返回严格 JSON：{"title":string,"hook":string,"conceptPlain":string,"caseNarrative":string,"mechanism":string[],"textbookSays":string,"counterpoint":string,"takeaway":string,"questions":string[]}`;
+
+const BANNED = ['在当今', '随着', '首先', '其次', '综上所述', '值得注意的是', '总而言之'];
+
+export function pickPair(db: Db): { concept: Record<string, string>; kase: Record<string, unknown> } | null {
+  const concept = db
+    .prepare(
+      `SELECT c.* FROM curriculum_concepts c
+       LEFT JOIN (SELECT concept_id, MAX(created_at) AS t FROM lessons GROUP BY concept_id) l ON l.concept_id = c.concept_id
+       ORDER BY COALESCE(l.t, '1970') ASC, RANDOM() LIMIT 1`,
+    )
+    .get() as Record<string, string> | undefined;
+  if (!concept) return null;
+  const candidates = db
+    .prepare('SELECT * FROM case_studies WHERE concept_ids_json LIKE ? ORDER BY RANDOM() LIMIT 5')
+    .all(`%${concept.concept_id}%`) as Array<Record<string, unknown>>;
+  const kase = candidates[0] ?? (db.prepare('SELECT * FROM case_studies ORDER BY RANDOM() LIMIT 1').get() as Record<string, unknown>);
+  if (!kase) return null;
+  return { concept, kase };
+}
+
+function parse(raw: string): Record<string, unknown> | null {
+  const t = raw.trim().replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+  try {
+    return JSON.parse(t) as Record<string, unknown>;
+  } catch {
+    const a = t.indexOf('{');
+    const b = t.lastIndexOf('}');
+    return a >= 0 && b > a ? (JSON.parse(t.slice(a, b + 1)) as Record<string, unknown>) : null;
+  }
+}
+
+export function lintLesson(payload: LessonPayload): string[] {
+  const problems: string[] = [];
+  const text = [payload.title, payload.hook, payload.conceptPlain, payload.caseNarrative, payload.textbookSays, payload.counterpoint, payload.takeaway].join('\n');
+  for (const w of BANNED) if (text.includes(w)) problems.push(`banned phrase: ${w}`);
+  if (payload.hook.length < 20) problems.push('hook too short');
+  if (payload.mechanism.length < 3) problems.push('mechanism needs >=3 steps');
+  if (payload.questions.length < 2) problems.push('needs >=2 questions');
+  if (payload.counterpoint.length < 20) problems.push('counterpoint too short');
+  return problems;
+}
+
+function notify(title: string, body: string): void {
+  if (process.env.WEALTHOS_NO_NOTIFY === '1') return;
+  execFile('osascript', ['-e', `display notification ${JSON.stringify(body)} with title "WealthOS · 学习" subtitle ${JSON.stringify(title)}`], () => {});
+}
+
+export async function generateLesson(db: Db, input?: { conceptId?: string; caseId?: string }) {
+  if (!isConfigured()) return { status: 'unconfigured', lessonId: null as string | null, message: '未配置 DeepSeek API Key' };
+  const pair = input?.conceptId
+    ? {
+        concept: db.prepare('SELECT * FROM curriculum_concepts WHERE concept_id = ?').get(input.conceptId) as Record<string, string>,
+        kase: (input.caseId
+          ? db.prepare('SELECT * FROM case_studies WHERE case_id = ?').get(input.caseId)
+          : db.prepare('SELECT * FROM case_studies ORDER BY RANDOM() LIMIT 1').get()) as Record<string, unknown>,
+      }
+    : pickPair(db);
+  if (!pair?.concept || !pair.kase) return { status: 'empty', lessonId: null, message: '课程库为空' };
+
+  const kase = pair.kase;
+  const facts = JSON.parse(String(kase.facts_json)) as string[];
+  const sources = JSON.parse(String(kase.sources_json)) as Array<{ label: string; url: string }>;
+  const evidence: EvidenceItem[] = [
+    {
+      sourceId: `case:${String(kase.case_id)}`,
+      title: `${String(kase.title)}（${String(kase.year ?? '')}）`,
+      summary: `${String(kase.summary)}\n事实：${facts.join('；')}`,
+      url: sources[0]?.url ?? '',
+      source: sources[0]?.label ?? '案例库',
+      publishedAt: String(kase.year ?? ''),
+    },
+  ];
+  const gen = defaultGenerator(1800);
+  if (!gen) return { status: 'unconfigured', lessonId: null, message: '未配置 DeepSeek API Key' };
+
+  const user = JSON.stringify(
+    {
+      concept: { title: pair.concept.title, plain: pair.concept.plain, textbook: pair.concept.textbook },
+      case: { title: kase.title, year: kase.year, summary: kase.summary, facts },
+      style: '商学院案例课，中文，给非金融专业读者',
+    },
+    null,
+    2,
+  );
+  let out;
+  try {
+    out = await gen({ system: STYLE, user });
+  } catch (error) {
+    return { status: 'error', lessonId: null, message: (error as Error).message };
+  }
+  const cost = estimateCost(out.promptTokens, out.completionTokens);
+  addSpendUsd(db, cost);
+  const raw = parse(out.raw);
+  if (!raw) return { status: 'invalid', lessonId: null, message: '模型输出不是 JSON' };
+
+  const payload: LessonPayload = {
+    title: String(raw.title ?? ''),
+    hook: String(raw.hook ?? ''),
+    conceptPlain: String(raw.conceptPlain ?? ''),
+    caseNarrative: String(raw.caseNarrative ?? ''),
+    mechanism: Array.isArray(raw.mechanism) ? raw.mechanism.map(String).slice(0, 6) : [],
+    textbookSays: String(raw.textbookSays ?? ''),
+    counterpoint: String(raw.counterpoint ?? ''),
+    takeaway: String(raw.takeaway ?? ''),
+    questions: Array.isArray(raw.questions) ? raw.questions.map(String).slice(0, 4) : [],
+  };
+  const problems = lintLesson(payload);
+  if (problems.length) return { status: 'style_rejected', lessonId: null, message: problems.join('; ') };
+
+  const id = newId('lesson');
+  db.prepare(
+    'INSERT INTO lessons (lesson_id, concept_id, case_id, title, payload_json, sources_json, model, cost_usd) VALUES (?,?,?,?,?,?,?,?)',
+  ).run(id, pair.concept.concept_id, String(kase.case_id), payload.title, JSON.stringify(payload), JSON.stringify(sources), 'deepseek-chat', cost);
+  log('info', 'lesson.generated', { lessonId: id, concept: pair.concept.concept_id, case: kase.case_id });
+  notify(payload.title, payload.hook.slice(0, 80));
+  return { status: 'ok', lessonId: id, title: payload.title };
+}
+
+export function listLessons(db: Db, limit = 20) {
+  const rows = db.prepare(
+    `SELECT l.*, c.title AS concept_title, c.textbook, k.title AS case_title, k.year, k.facts_json
+     FROM lessons l LEFT JOIN curriculum_concepts c ON c.concept_id = l.concept_id
+     LEFT JOIN case_studies k ON k.case_id = l.case_id ORDER BY l.created_at DESC LIMIT ?`,
+  ).all(limit) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    lessonId: String(r.lesson_id),
+    title: String(r.title),
+    payload: JSON.parse(String(r.payload_json)) as LessonPayload,
+    concept: r.concept_title ? { title: String(r.concept_title), textbook: String(r.textbook) } : null,
+    caseTitle: r.case_title ? String(r.case_title) : null,
+    year: r.year === null ? null : Number(r.year),
+    sources: JSON.parse(String(r.sources_json)) as Array<{ label: string; url: string }>,
+    facts: r.facts_json ? (JSON.parse(String(r.facts_json)) as string[]) : [],
+    createdAt: String(r.created_at),
+    costUsd: Number(r.cost_usd),
+  }));
+}
+
+export function curriculumTree(db: Db) {
+  const modules = db.prepare('SELECT * FROM curriculum_modules ORDER BY sort').all() as Array<Record<string, unknown>>;
+  return modules.map((m) => ({
+    moduleId: String(m.module_id),
+    title: String(m.title),
+    subtitle: String(m.subtitle),
+    concepts: (db.prepare('SELECT concept_id,title,plain,textbook,textbook_url FROM curriculum_concepts WHERE module_id = ?').all(String(m.module_id)) as Array<Record<string, unknown>>).map((c) => ({
+      conceptId: String(c.concept_id),
+      title: String(c.title),
+      plain: String(c.plain),
+      textbook: String(c.textbook),
+      textbookUrl: c.textbook_url ? String(c.textbook_url) : null,
+    })),
+  }));
+}
+
+/** One lesson every 3 hours while the app runs; at most 6/day. */
+export async function ensureLessonCadence(db: Db): Promise<number> {
+  if (!isConfigured()) return 0;
+  const last = db.prepare('SELECT MAX(created_at) AS t FROM lessons').get() as { t: string | null };
+  if (last.t && Date.now() - Date.parse(last.t) < 3 * 3600_000) return 0;
+  const today = new Date().toISOString().slice(0, 10);
+  const n = (db.prepare('SELECT COUNT(*) AS n FROM lessons WHERE created_at LIKE ?').get(`${today}%`) as { n: number }).n;
+  if (n >= 6) return 0;
+  const result = await generateLesson(db);
+  return result.status === 'ok' ? 1 : 0;
+}
