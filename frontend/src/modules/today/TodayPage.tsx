@@ -10,7 +10,14 @@ type Analysis = {
 };
 type Paper = {
   date: string; analysis: Analysis | null;
-  overview: { indices: Array<{ symbol: string; label?: string; quote: { price: number | null; changePct: number | null } | null }> };
+  overview: {
+    indices: Array<{ symbol: string; label?: string; quote: { price: number | null; changePct: number | null } | null }>;
+    vix?: { value: number; date: string } | null;
+    rates?: Array<{ label: string; value: number; date: string }>;
+    dollar?: { label: string; value: number } | null;
+    commodity?: { label: string; value: number } | null;
+  };
+  caseLesson?: null | { lessonId: string; payload: { title: string; hook: string } };
   rotation: { rows: Array<{ symbol: string; name: string; relative: number | null }> };
   concept: null | { title: string; plain: string; terms: Array<{ term: string; plain: string }> };
   counts: { news: number; filings: number; facts: number; concepts: number };
@@ -109,6 +116,10 @@ export function TodayPage() {
                   <td className={`num ${signClass(r.quote?.changePct)}`}>{fmtPct(r.quote?.changePct)}</td>
                 </tr>
               ))}
+              {paper.data?.overview.vix ? <tr><td>VIX</td><td className="num">{paper.data.overview.vix.value.toFixed(2)}</td><td /></tr> : null}
+              {(paper.data?.overview.rates ?? []).slice(0, 1).map((r) => <tr key={r.label}><td>US {r.label}</td><td className="num">{r.value.toFixed(2)}%</td><td /></tr>)}
+              {paper.data?.overview.dollar ? <tr><td>DXY</td><td className="num">{paper.data.overview.dollar.value.toFixed(2)}</td><td /></tr> : null}
+              {paper.data?.overview.commodity ? <tr><td>WTI</td><td className="num">{paper.data.overview.commodity.value.toFixed(2)}</td><td /></tr> : null}
             </tbody></table>
             <div className="front-note">{digest.data?.marketNote ?? '行情为延迟/收盘数据'}</div>
           </section>
@@ -141,6 +152,15 @@ export function TodayPage() {
                   ))}
                 </div>
               ) : null}
+            </section>
+          ) : null}
+
+          {paper.data?.caseLesson ? (
+            <section>
+              <h3 className="front-section">HISTORY REPEATS · 历史案例</h3>
+              <h4 className="front-concept">{paper.data.caseLesson.payload.title}</h4>
+              <p className="front-small">{paper.data.caseLesson.payload.hook}</p>
+              <button className="front-link" onClick={() => { window.location.hash = '#/learn'; }}>读这一节 →</button>
             </section>
           ) : null}
 
