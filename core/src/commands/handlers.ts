@@ -371,6 +371,42 @@ export const handlers: Record<string, Handler> = {
     return { conceptId: id, cases: cases.map((c) => ({ caseId: c.case_id, title: c.title, year: c.year, summary: c.summary })) };
   },
 
+
+  'academy.dossier': (db, payload) => {
+    const id = need(payload, 'conceptId');
+    const c = db.prepare('SELECT * FROM curriculum_concepts WHERE concept_id=?').get(id) as Record<string, unknown> | undefined;
+    if (!c) throw new CommandFailure('NOT_FOUND', 'concept not found');
+    const reading = conceptReading(db, id, 8);
+    const byKind = (kind: string) => reading.excerpts.filter((e) => e.kind === kind);
+    const cases = db.prepare("SELECT case_id,title,year,summary FROM case_studies WHERE concept_ids_json LIKE ? ORDER BY year DESC").all(`%${id}%`) as Array<Record<string, unknown>>;
+    const gaps: string[] = [];
+    if (!byKind('定义').length) gaps.push('缺少教材原始定义');
+    if (!byKind('例子').length) gaps.push('缺少教材例子');
+    if (!byKind('分歧').length) gaps.push('缺少不同教材/理论的分歧');
+    return {
+      conceptId: id,
+      title: c.title,
+      plain: c.plain,
+      module: c.module_id,
+      level: c.level,
+      chapter: c.chapter,
+      textbook: c.textbook,
+      textbookUrl: c.textbook_url ?? null,
+      formula: c.formula ?? null,
+      objectives: JSON.parse(String(c.objectives_json ?? '[]')),
+      terms: JSON.parse(String(c.terms_json ?? '[]')),
+      pitfalls: JSON.parse(String(c.pitfalls_json ?? '[]')),
+      definition: byKind('定义'),
+      mechanism: byKind('机制'),
+      examples: byKind('例子'),
+      debates: byKind('分歧'),
+      reading: reading.excerpts,
+      cases: cases.map((x) => ({ caseId: x.case_id, title: x.title, year: x.year, summary: x.summary })),
+      sources: [...new Set(reading.excerpts.map((e) => `${e.book} · 第 ${e.page} 页`))],
+      gaps,
+    };
+  },
+
   'academy.cases': (db) => {
     const rows = db.prepare('SELECT case_id,title,year,era,summary,concept_ids_json,image_url FROM case_studies ORDER BY year DESC').all() as Array<Record<string, unknown>>;
     return {
