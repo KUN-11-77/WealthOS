@@ -19,7 +19,7 @@ type Dossier = {
   cases: Array<{ caseId: string; title: string; year: number | null; summary: string }>; sources: string[]; gaps: string[];
   evidenceGrade?: string; evidenceCounts?: { A: number; B: number; C: number };
 };
-type LessonMeta = { id: string; title: string; dek: string; readMinutes: number; conceptIds: string[] };
+type LessonMeta = { id: string; title: string; dek: string; readMinutes: number; conceptIds: string[]; order?: number; track?: string };
 type Lesson = LessonMeta & { question: string; sections: Array<{ title: string; body: string[] }>; sources: Array<{ label: string; url: string }> };
 type Path = { id: string; title: string; subtitle: string; goal: string; modules: string[]; conceptCount: number; caseCount: number; concepts: Array<{ concept_id: string; title: string; module_id: string; level: number; chapter: number }>; cases: Array<{ case_id: string; title: string; year: number | null }> };
 
@@ -75,7 +75,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
             {(lessons.data?.items ?? []).map((l) => (
               <button key={l.id} className={`toc-item ${lessonId === l.id ? 'active' : ''}`} onClick={() => setLessonId(l.id)}>
                 <span className="toc-name">{readLessons.has(l.id) ? '✓ ' : ''}{l.title}</span>
-                <span className="toc-chapter">{l.readMinutes} 分钟</span>
+                <span className="toc-chapter">{l.track ? `${l.track} · ` : ''}{l.readMinutes} 分钟</span>
               </button>
             ))}
           </aside>
