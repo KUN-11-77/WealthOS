@@ -90,9 +90,9 @@ export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
   if (sym) {
     const co = db.prepare('SELECT company_id FROM companies WHERE ticker=?').get(sym) as { company_id: string } | undefined;
     if (co) {
-      const filings = db.prepare("SELECT form_type, filed_at, url, description FROM filings WHERE company_id=? AND form_type IN ('10-Q','10-K','8-K','NT 10-Q') ORDER BY filed_at DESC LIMIT 3").all(co.company_id) as Array<{ form_type: string; filed_at: string; url: string; description: string | null }>;
+      const filings = db.prepare("SELECT f.filing_id, f.form_type, f.filed_at, f.url, f.description, t.text FROM filings f LEFT JOIN filing_texts t ON t.filing_id=f.filing_id WHERE f.company_id=? AND f.form_type IN ('10-Q','10-K','8-K','NT 10-Q') ORDER BY f.filed_at DESC LIMIT 3").all(co.company_id) as Array<{ filing_id: string; form_type: string; filed_at: string; url: string; description: string | null; text: string | null }>;
       for (const f of filings) {
-        evidence.push({ sourceId: `sec:${f.form_type}:${f.filed_at}`, title: `${f.form_type} · ${f.filed_at}`, summary: f.description ?? f.form_type, url: f.url, source: 'SEC EDGAR', publishedAt: f.filed_at });
+        evidence.push({ sourceId: `sec:${f.filing_id}`, title: `${f.form_type} · ${f.filed_at}`, summary: (f.text ? f.text.slice(0, 1400) : f.description) ?? f.form_type, url: f.url, source: 'SEC EDGAR', publishedAt: f.filed_at });
       }
       const wanted = ['Revenues','RevenueFromContractWithCustomerExcludingAssessedTax','CostOfRevenue','GrossProfit','NetCashProvidedByUsedInOperatingActivities','AccountsReceivableNetCurrent','Assets'];
       const ff = db.prepare(`SELECT label, value, unit, period_end, form FROM financial_facts WHERE company_id=? AND concept IN (${wanted.map(() => '?').join(',')}) ORDER BY period_end DESC LIMIT 8`).all(co.company_id, ...wanted.map((w) => `us-gaap:${w}`)) as Array<{ label: string; value: number; unit: string; period_end: string; form: string }>;

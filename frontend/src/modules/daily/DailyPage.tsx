@@ -54,7 +54,7 @@ export function DailyPage() {
           <div className="daily-concepts">
             <span className="kicker">本文涉及概念</span>
             {a.concepts.map((c) => (
-              <button key={c.conceptId} className="concept-link" onClick={() => { window.location.hash = `#/learn?mode=textbook&concept=${c.conceptId}`; }}>
+              <button key={c.conceptId} className="concept-link" onClick={() => { window.location.hash = `#/academy?concept=${c.conceptId}`; }}>
                 {c.title}
               </button>
             ))}
@@ -118,7 +118,7 @@ export function DailyPage() {
             <div className="daily-rail-label">CHART LAB</div>
             <h3>{data.chartLesson.payload.title}</h3>
             <p>{data.chartLesson.payload.hook}</p>
-            <button className="front-link" onClick={() => { window.location.hash = '#/learn'; }}>打开图表课 →</button>
+            <button className="front-link" onClick={() => { window.location.hash = '#/academy'; }}>打开图表课 →</button>
           </section>
         ) : null}
         <section>

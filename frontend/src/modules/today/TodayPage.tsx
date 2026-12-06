@@ -179,7 +179,7 @@ export function TodayPage() {
               <h3 className="front-section">TODAY'S SYLLABUS · 今日课程</h3>
               <div className="front-progress">{syllabus.data.progress.taught} / {syllabus.data.progress.total} 概念已讲</div>
               {syllabus.data.newConcepts.map((c, i) => (
-                <button key={c.conceptId} className="syllabus-item" onClick={() => { window.location.hash = `#/learn?mode=textbook&concept=${c.conceptId}`; }}>
+                <button key={c.conceptId} className="syllabus-item" onClick={() => { window.location.hash = `#/academy?concept=${c.conceptId}`; }}>
                   <span className="syllabus-num">{String(i + 1).padStart(2, '0')}</span>
                   <span>{c.title}</span>
                 </button>
@@ -188,7 +188,7 @@ export function TodayPage() {
                 <div className="syllabus-review">
                   <div className="front-note">复习到期</div>
                   {syllabus.data.review.map((c) => (
-                    <button key={c.conceptId} className="syllabus-item" onClick={() => { window.location.hash = `#/learn?mode=textbook&concept=${c.conceptId}`; }}>
+                    <button key={c.conceptId} className="syllabus-item" onClick={() => { window.location.hash = `#/academy?concept=${c.conceptId}`; }}>
                       <span className="syllabus-num">↺</span><span>{c.title} · {c.due}</span>
                     </button>
                   ))}
@@ -202,7 +202,7 @@ export function TodayPage() {
               <h3 className="front-section">HISTORY REPEATS · 历史案例</h3>
               <h4 className="front-concept">{paper.data.caseLesson.payload.title}</h4>
               <p className="front-small">{paper.data.caseLesson.payload.hook}</p>
-              <button className="front-link" onClick={() => { window.location.hash = '#/learn'; }}>读这一节 →</button>
+              <button className="front-link" onClick={() => { window.location.hash = '#/academy'; }}>读这一节 →</button>
             </section>
           ) : null}
 
@@ -211,7 +211,7 @@ export function TodayPage() {
               <h3 className="front-section">THE ECONOMIC IDEA · 今日概念</h3>
               <h4 className="front-concept">{paper.data.concept.title}</h4>
               <p className="front-small">{paper.data.concept.plain}</p>
-              <button className="front-link" onClick={() => navigate('#/learn')}>进入知识学院 →</button>
+              <button className="front-link" onClick={() => navigate('#/academy')}>进入知识学院 →</button>
             </section>
           ) : null}
         </aside>

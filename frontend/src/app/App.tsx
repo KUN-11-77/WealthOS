@@ -7,6 +7,7 @@ import { MarketsPage } from '../modules/markets/MarketsPage.tsx';
 import { DossierPage } from '../modules/research/DossierPage.tsx';
 import { LibraryPage } from '../modules/library/LibraryPage.tsx';
 import { LearnPage } from '../modules/learn/LearnPage.tsx';
+import { AcademyPage } from '../modules/academy/AcademyPage.tsx';
 import { DailyPage } from '../modules/daily/DailyPage.tsx';
 import { SettingsPage } from '../modules/settings/SettingsPage.tsx';
 import { useCommand } from '../shared/api/useCommand.ts';
@@ -18,13 +19,13 @@ const NAV: Array<{ key: string; label: string; icon: IconName }> = [
   { key: 'today', label: '今日', icon: 'today' },
   { key: 'paper', label: '商业日报', icon: 'news' },
   
-  { key: 'learn', label: '知识学院', icon: 'bookmark' },
+  { key: 'academy', label: '知识学院', icon: 'bookmark' },
   { key: 'research', label: '研究档案', icon: 'research' },
   { key: 'knowledge', label: '图书馆', icon: 'knowledge' },
 ];
 
 const TITLES: Record<string, string> = {
-  today: '今日', paper: '商业日报', news: '资讯', learn: '知识学院', markets: '市场', research: '研究档案', knowledge: '图书馆', settings: '设置与数据源',
+  today: '今日', paper: '商业日报', news: '资讯', learn: '学习', academy: '知识学院', markets: '市场', research: '研究档案', knowledge: '图书馆', settings: '设置与数据源',
 };
 
 export class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -59,7 +60,7 @@ export function App() {
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   });
 
-  const known = ['today', 'paper', 'news', 'learn', 'markets', 'research', 'knowledge', 'settings'];
+  const known = ['today', 'paper', 'news', 'learn', 'academy', 'markets', 'research', 'knowledge', 'settings'];
   const section = known.includes(segments[0] ?? '') ? segments[0] : 'today';
   const param = segments[1];
   const status = useCommand<SystemStatus>('system.status');
@@ -164,6 +165,7 @@ export function App() {
           <DossierPage symbol={param ?? 'NVDA'} />
         ) : null}
         {section === 'paper' ? <DailyPage /> : null}
+        {section === 'academy' ? <AcademyPage initialConcept={query.get('concept') ?? undefined} /> : null}
         {section === 'learn' ? <LearnPage initialId={param} initialMode={query.get('mode') ?? undefined} initialConcept={query.get('concept') ?? undefined} /> : null}
         {section === 'knowledge' ? <LibraryPage /> : null}
         {section === 'settings' ? <SettingsPage /> : null}

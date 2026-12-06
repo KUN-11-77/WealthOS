@@ -1,0 +1,128 @@
+import { useEffect, useState } from 'react';
+import { useCommand } from '../../shared/api/useCommand.ts';
+import { ACADEMY } from '../../shared/publication.ts';
+
+type Concept = {
+  conceptId: string; title: string; plain: string; textbook: string; textbookUrl: string | null;
+  chapter: number; level: number; objectives: string[]; terms: Array<{ term: string; plain: string }>;
+  pitfalls: string[]; formula: string | null; lessonCount: number;
+};
+type Module = { moduleId: string; title: string; subtitle: string; concepts: Concept[] };
+type CaseItem = { caseId: string; title: string; year: number | null; era: string; summary?: string | null; concepts?: Array<{ title: string }> };
+type Book = { book_id: string; title: string; license: string; module_id: string | null; pages?: number };
+
+const TABS = [['knowledge', '知识体系'], ['cases', '案例研究'], ['reading', '阅读']] as const;
+
+export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
+  const tree = useCommand<{ modules: Module[] }>('curriculum.tree');
+  const cases = useCommand<{ items: CaseItem[] }>('research.cases');
+  const books = useCommand<{ items: Book[] }>('kb.books');
+  const [tab, setTab] = useState<'knowledge' | 'cases' | 'reading'>('knowledge');
+  const [conceptId, setConceptId] = useState<string | null>(initialConcept ?? null);
+
+  useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
+  const concept = tree.data?.modules.flatMap((m) => m.concepts).find((c) => c.conceptId === conceptId) ?? null;
+  const reading = useCommand<{ concept: string; excerpts: Array<{ book: string; page: number; text: string; kind: string }> }>('kb.reading', { conceptId: conceptId ?? '', limit: 3 }, [conceptId]);
+
+  return (
+    <div className="academy2">
+      <header className="academy2-head">
+        <div className="front-eyebrow">{ACADEMY.eyebrow}</div>
+        <h1 className="academy2-name">{ACADEMY.name}</h1>
+        <p className="academy2-tagline">{ACADEMY.tagline} {ACADEMY.nameZh}</p>
+        <div className="academy2-tabs">
+          {TABS.map(([k, label]) => <button key={k} className={`chip ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
+        </div>
+      </header>
+
+      {tab === 'knowledge' ? (
+        <div className="academy2-grid">
+          <aside className="academy2-toc">
+            <div className="level-strip">
+              {[1, 2, 3, 4, 5].map((lv) => {
+                const cs = tree.data?.modules.flatMap((m) => m.concepts).filter((c) => c.level === lv) ?? [];
+                return (
+                  <button key={lv} className={`level-card ${concept?.level === lv ? 'active' : ''}`} disabled={!cs.length} onClick={() => setConceptId(cs[0]?.conceptId ?? null)}>
+                    <b>L{lv}</b><span>{['基础','分析','财务','市场','独立'][lv - 1]}</span><em>{cs.length}</em>
+                  </button>
+                );
+              })}
+            </div>
+            {tree.data?.modules.map((m) => (
+              <div key={m.moduleId} className="toc-module">
+                <div className="toc-module-title">{m.title}<span>{m.subtitle}</span></div>
+                {m.concepts.map((c) => (
+                  <button key={c.conceptId} className={`toc-item ${conceptId === c.conceptId ? 'active' : ''}`} onClick={() => setConceptId(c.conceptId)}>
+                    <span className="toc-chapter">L{c.level}</span><span className="toc-name">{c.title}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </aside>
+
+          <main className="academy2-main">
+            {concept ? (
+              <article className="academy2-article">
+                <div className="academy-module">L{concept.level} · 第 {concept.chapter} 章</div>
+                <h1>{concept.title}</h1>
+                <p className="academy2-lead">{concept.plain}</p>
+                {reading.data?.excerpts?.length ? (
+                  <section className="reading">
+                    <div className="kicker">教材原文</div>
+                    {reading.data.excerpts.map((e, i) => (
+                      <blockquote key={i}>
+                        <div className="reading-kind">{e.kind}</div>
+                        {e.text.slice(0, 560)}{e.text.length > 560 ? '…' : ''}
+                        <cite>{e.book} · 第 {e.page} 页</cite>
+                      </blockquote>
+                    ))}
+                  </section>
+                ) : null}
+                <div className="academy2-cols">
+                  <section>
+                    <div className="kicker">要点</div>
+                    <ul className="objectives">{concept.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>
+                    <div className="kicker" style={{ marginTop: 18 }}>关键术语</div>
+                    <div className="terms">{concept.terms.map((t) => <div key={t.term}><b>{t.term}</b>{t.plain}</div>)}</div>
+                    <div className="kicker" style={{ marginTop: 18 }}>容易混淆</div>
+                    <ul className="objectives">{concept.pitfalls.map((o, i) => <li key={i}>{o}</li>)}</ul>
+                  </section>
+                  <aside className="lesson-side">
+                    {concept.formula ? <><div className="kicker">公式</div><div className="formula">{concept.formula}</div></> : null}
+                    <div className="kicker" style={{ marginTop: 14 }}>教材</div>
+                    <p className="tiny muted">{concept.textbook}</p>
+                    {concept.textbookUrl ? <a className="btn ghost sm" href={concept.textbookUrl} target="_blank" rel="noreferrer">打开章节</a> : null}
+                  </aside>
+                </div>
+              </article>
+            ) : <div className="daily-empty">加载中…</div>}
+          </main>
+        </div>
+      ) : null}
+
+      {tab === 'cases' ? (
+        <div className="academy2-list">
+          {(cases.data?.items ?? []).map((c) => (
+            <article key={c.caseId} className="case-row">
+              <div className="tiny faint">{c.era}{c.year ? ` · ${c.year}` : ''}</div>
+              <h3>{c.title}</h3>
+              {c.summary ? <p>{c.summary}</p> : null}
+              <div className="row tiny faint" style={{ gap: 6 }}>{(c.concepts ?? []).slice(0, 4).map((k) => <span key={k.title}>{k.title}</span>)}</div>
+            </article>
+          ))}
+        </div>
+      ) : null}
+
+      {tab === 'reading' ? (
+        <div className="academy2-list">
+          {(books.data?.items ?? []).map((b) => (
+            <div key={b.book_id} className="lib-row">
+              <span>{b.title}</span>
+              <span className="tiny faint">{b.license}{b.pages ? ` · ${b.pages} 页` : ''}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
