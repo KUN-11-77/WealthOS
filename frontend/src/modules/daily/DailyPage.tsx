@@ -7,6 +7,7 @@ import { PUBLICATION } from '../../shared/publication.ts';
 type Paper = {
   date: string;
   leadImage?: string | null;
+  leadReturns?: Array<{ label: string; value: number }> | null;
   analysis: null | {
     title: string; topicKind: string; topicRef: string | null; createdAt: string;
     payload: { title: string; dek?: string; body?: string[]; counterpoint?: string; watch?: string[] };
@@ -46,6 +47,22 @@ export function DailyPage() {
         {a.payload.dek ? <p className="daily-dek">{a.payload.dek}</p> : null}
         <div className="daily-byline">WEALTHOS RESEARCH DESK · {timeAgo(a.createdAt)}</div>
         {data?.leadImage ? <img className="daily-lead-img" src={data.leadImage} alt="" loading="lazy" /> : null}
+        {data?.leadReturns?.length ? (
+          <div className="front-returns" style={{ margin: '12px 0 18px' }}>
+            <div className="front-ret-caption">区间收益 · 以最新价为终点</div>
+            {data.leadReturns.map((r) => {
+              const max = Math.max(...data.leadReturns!.map((x) => Math.abs(x.value)), 1);
+              const w = Math.max(2, (Math.abs(r.value) / max) * 46);
+              return (
+                <div key={r.label} className="front-ret-row">
+                  <span className="front-ret-label">{r.label}</span>
+                  <span className="front-ret-track"><span className={`front-ret-bar ${r.value >= 0 ? 'up' : 'down'}`} style={{ width: `${w}%`, left: r.value >= 0 ? '50%' : `${50 - w}%` }} /></span>
+                  <span className={`front-ret-val ${r.value >= 0 ? 'up' : 'down'}`}>{r.value > 0 ? '+' : ''}{r.value.toFixed(2)}%</span>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
         {a.reviewState === 'revise' && a.review?.issues?.length ? (
           <details className="daily-reviewnote">
             <summary>审稿意见：{a.review.issues.filter((i) => i.severity === 'high').length} 项高严重度问题未通过（点击查看）</summary>

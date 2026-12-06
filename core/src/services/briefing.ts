@@ -324,6 +324,7 @@ export const ANALYSIS_PROMPT = {
 - 不要形容词堆砌，不要"这标志着""无疑""众所周知"。
 - 结尾落在可观察的指标上，不要喊口号，也不要向读者提问。
 - 中文，克制、准确、有画面感。
+- 标题不要用“新手也能看懂 / 一文看懂 / 机制拆解 / 深度解析 / 揭秘”这类教程腔或点击诱饵表述；直接说发生了什么、幅度多大、关键变量是什么。
 - 禁止自行计算比率（PE、利润率、ROIC 等）；只能引用给定数字，或写成“粗略估算”并同时给出分子、分母与各自期间。
 - 跨期比较（如用年度 EPS 对比当日股价）必须写明两个日期与口径，否则不要写。
 - 理论推断不能写成已观察事实；没有波动率数据时，不要判断某次日涨跌“正常/异常”。
@@ -341,6 +342,8 @@ const AI_TELLS = ['值得注意的是', '总而言之', '综上所述', '在当�
 export function lintAnalysis(text: string): string[] {
   const problems: string[] = [];
   for (const w of AI_TELLS) if (text.includes(w)) problems.push(`banned: ${w}`);
+  const CLICKBAIT = /新手也能看懂|一文看懂|一文读懂|机制拆解|深度解析|揭秘|你必须知道|彻底搞懂|看懂这篇就够了/;
+  if (CLICKBAIT.test(text)) problems.push('clickbait phrasing');
   if (/[！!]/.test(text)) problems.push('no exclamation marks');
   return problems;
 }
