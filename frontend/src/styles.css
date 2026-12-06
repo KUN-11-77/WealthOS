@@ -604,6 +604,7 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .lesson-callout b { display: block; font-size: 10.5px; letter-spacing: 0.1em; color: var(--faint); margin-bottom: 4px; }
 .lesson-takeaway { font-family: var(--serif); font-size: 19px; line-height: 1.6; margin: 0 0 18px; }
 .lesson-questions ol { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.8; color: var(--ink-soft); }
+.lesson-actions { display: flex; gap: 8px; align-items: center; margin-top: 22px; }
 .lesson-sources { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 8px; }
 @media (max-width: 900px) { .learn-layout { grid-template-columns: 1fr; } .learn-rail { position: static; } .lesson-grid { grid-template-columns: 1fr; } .lesson-callout { grid-template-columns: 1fr; } }
 
@@ -871,6 +872,7 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .lesson-section h2, .lesson-section p { grid-column: 2; }
 .lesson-section h2 { font-family: var(--serif); font-size: 22px; font-weight: 500; margin: 0 0 8px; }
 .lesson-section p { font-size: 15px; line-height: 1.85; margin: 0 0 10px; }
+.lesson-actions { display: flex; gap: 8px; align-items: center; margin-top: 22px; }
 .lesson-sources { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
 .lesson-sources a { font-size: 12px; color: var(--accent); text-decoration: none; }
 .path-strip { grid-column: 1 / -1; border-bottom: 1px solid var(--line); padding: 0 0 20px; margin-bottom: 4px; }

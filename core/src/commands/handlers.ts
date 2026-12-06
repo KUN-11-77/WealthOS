@@ -488,6 +488,20 @@ export const handlers: Record<string, Handler> = {
   },
 
 
+
+  'primer.progress': (db) => {
+    const rows = db.prepare('SELECT lesson_id,status,updated_at FROM primer_progress ORDER BY updated_at DESC').all() as Array<Record<string, unknown>>;
+    return { items: rows.map((r) => ({ lessonId: r.lesson_id, status: r.status, updatedAt: r.updated_at })) };
+  },
+  'primer.progress.save': (db, payload) => {
+    const id = need(payload, 'lessonId');
+    const status = payload.status === 'unread' ? 'unread' : 'read';
+    if (status === 'unread') db.prepare('DELETE FROM primer_progress WHERE lesson_id=?').run(id);
+    else db.prepare(`INSERT INTO primer_progress (lesson_id,status,updated_at) VALUES (?,?,?)
+      ON CONFLICT(lesson_id) DO UPDATE SET status=excluded.status, updated_at=excluded.updated_at`).run(id, status, new Date().toISOString());
+    return { lessonId: id, status };
+  },
+
   'primer.lessons': () => ({ items: listPrimerLessons() }),
   'primer.lesson': (_db, payload) => {
     const id = need(payload, 'lessonId');

@@ -30,6 +30,8 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const cases = useCommand<{ items: CaseItem[] }>('academy.cases');
   const books = useCommand<{ items: Book[] }>('kb.books');
   const lessons = useCommand<{ items: LessonMeta[] }>('primer.lessons');
+  const progress = useCommand<{ items: Array<{ lessonId: string; status: string }> }>('primer.progress');
+  const [readLessons, setReadLessons] = useState<Set<string>>(new Set());
   const paths = useCommand<{ paths: Path[] }>('academy.paths');
   const initialTab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab');
   const [tab, setTab] = useState<'lesson' | 'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' || initialTab === 'knowledge' ? initialTab : (initialConcept ? 'knowledge' : 'lesson'));
@@ -51,6 +53,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
 
   useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
   useEffect(() => { const first = lessons.data?.items?.[0]?.id; if (!lessonId && first) setLessonId(first); }, [lessons.data, lessonId]);
+  useEffect(() => { setReadLessons(new Set((progress.data?.items ?? []).filter((p) => p.status === 'read').map((p) => p.lessonId))); }, [progress.data]);
   const concept = tree.data?.modules.flatMap((m) => m.concepts).find((c) => c.conceptId === conceptId) ?? null;
 
 
@@ -71,7 +74,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
             <div className="kicker">Pilot Lessons</div>
             {(lessons.data?.items ?? []).map((l) => (
               <button key={l.id} className={`toc-item ${lessonId === l.id ? 'active' : ''}`} onClick={() => setLessonId(l.id)}>
-                <span className="toc-name">{l.title}</span>
+                <span className="toc-name">{readLessons.has(l.id) ? '✓ ' : ''}{l.title}</span>
                 <span className="toc-chapter">{l.readMinutes} 分钟</span>
               </button>
             ))}
@@ -90,6 +93,10 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                     {sec.body.map((p, j) => <p key={j}>{p}</p>)}
                   </section>
                 ))}
+                <div className="lesson-actions">
+                  <button className="btn sm" onClick={async () => { await cmd('primer.progress.save', { lessonId: lesson.data?.id, status: 'read' }); setReadLessons((prev) => new Set(prev).add(lesson.data?.id ?? '')); }}>{readLessons.has(lesson.data.id) ? '✓ 已读' : '标记为已读'}</button>
+                  <a className="btn ghost sm" href="#/academy?tab=knowledge">进入知识体系</a>
+                </div>
                 <div className="lesson-sources">
                   <div className="kicker">Sources & Further Reading</div>
                   {lesson.data.sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>)}
