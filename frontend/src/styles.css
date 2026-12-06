@@ -873,6 +873,8 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .continue-bar span { font-size: 12px; color: var(--muted); line-height: 1.6; }
 .continue-bar.done { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .lesson-list { gap: 4px; }
+.lesson-list .toc-item { flex-direction: column; align-items: flex-start; gap: 2px; }
+.lesson-list .toc-chapter { width: auto; font-family: var(--sans); font-size: 10px; color: var(--faint); letter-spacing: 0; }
 .lesson-article { max-width: 720px; padding: 10px 0 40px; }
 .lesson-article h1 { font-family: var(--serif); font-size: 40px; line-height: 1.15; margin: 10px 0 12px; }
 .lesson-dek { font-family: var(--serif); font-size: 18px; line-height: 1.7; color: var(--muted); margin-bottom: 14px; }
