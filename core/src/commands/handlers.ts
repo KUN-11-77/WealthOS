@@ -343,6 +343,19 @@ export const handlers: Record<string, Handler> = {
 
   'briefing.today': (db) => ({ items: todayBriefings(db) }),
 
+  'academy.cases': (db) => {
+    const rows = db.prepare('SELECT case_id,title,year,era,summary,concept_ids_json,image_url FROM case_studies ORDER BY year DESC').all() as Array<Record<string, unknown>>;
+    return {
+      items: rows.map((r) => {
+        const ids = JSON.parse(String(r.concept_ids_json || '[]')) as string[];
+        const concepts = ids.length
+          ? db.prepare(`SELECT title FROM curriculum_concepts WHERE concept_id IN (${ids.map(() => '?').join(',')})`).all(...ids) as Array<{ title: string }>
+          : [];
+        return { caseId: r.case_id, title: r.title, year: r.year, era: r.era, summary: r.summary, imageUrl: r.image_url, concepts };
+      }),
+    };
+  },
+
   'briefing.list': (db, payload) => ({ items: listBriefings(db, typeof payload.limit === 'number' ? payload.limit : 20) }),
 
   'briefing.get': (db, payload) => {

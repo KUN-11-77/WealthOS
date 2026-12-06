@@ -15,9 +15,10 @@ const TABS = [['knowledge', '知识体系'], ['cases', '案例研究'], ['readin
 
 export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const tree = useCommand<{ modules: Module[] }>('curriculum.tree');
-  const cases = useCommand<{ items: CaseItem[] }>('research.cases');
+  const cases = useCommand<{ items: CaseItem[] }>('academy.cases');
   const books = useCommand<{ items: Book[] }>('kb.books');
-  const [tab, setTab] = useState<'knowledge' | 'cases' | 'reading'>('knowledge');
+  const initialTab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab');
+  const [tab, setTab] = useState<'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' ? initialTab : 'knowledge');
   const [conceptId, setConceptId] = useState<string | null>(initialConcept ?? null);
 
   useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
