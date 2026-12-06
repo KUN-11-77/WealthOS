@@ -578,12 +578,22 @@ async function reviewAndRevise(gen: RedTeamGen, payload: AnalysisPayload, packet
 
 export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (!isConfigured()) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
-  if (topic.kind === 'mover') {
+  if (topic.kind === 'mover' || topic.kind === 'event') {
     try {
-      const co = db.prepare('SELECT company_id FROM companies WHERE ticker=?').get(topic.ref) as { company_id: string } | undefined;
-      if (co) {
+      let companyId: string | undefined;
+      if (topic.kind === 'mover') {
+        companyId = (db.prepare('SELECT company_id FROM companies WHERE ticker=?').get(topic.ref) as { company_id: string } | undefined)?.company_id;
+      } else {
+        const ev = db.prepare('SELECT title FROM events WHERE event_id=?').get(topic.ref) as { title: string } | undefined;
+        if (ev) {
+          const t = ev.title.toLowerCase();
+          const companies = db.prepare('SELECT company_id, ticker, name FROM companies').all() as Array<{ company_id: string; ticker: string; name: string }>;
+          companyId = companies.find((c) => t.includes(c.ticker.toLowerCase()) || (c.name.length > 3 && t.includes(c.name.split(' ')[0].toLowerCase())))?.company_id;
+        }
+      }
+      if (companyId) {
         const { syncFilings } = await import('../infrastructure/sync.ts');
-        await syncFilings(db, [co.company_id]);
+        await syncFilings(db, [companyId]);
       }
     } catch { /* best effort; packet still works without filings */ }
   }
