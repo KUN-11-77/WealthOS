@@ -5,6 +5,7 @@ type Signal = {
   id: string; status: string; level: string; title: string; dek: string; readMinutes: number;
   sections: Array<{ title: string; body: string[] }>;
   sources: Array<{ label: string; url: string }>;
+  claims?: Array<{ claim: string; source: string; type: string }>;
 };
 
 export function PreviewPage() {
@@ -25,6 +26,17 @@ export function PreviewPage() {
           </section>
         ))}
       </article>
+      {data.claims?.length ? (
+        <section className="preview-claims">
+          <div className="kicker">核查记录 · 审稿用</div>
+          <table>
+            <thead><tr><th>主张</th><th>来源</th><th>类型</th></tr></thead>
+            <tbody>
+              {data.claims.map((c, i) => <tr key={i}><td>{c.claim}</td><td>{c.source}</td><td>{c.type}</td></tr>)}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
       <div className="daily-sources">
         <div className="kicker">来源</div>
         {data.sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>)}
