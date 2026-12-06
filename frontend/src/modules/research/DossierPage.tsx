@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useCommand } from '../../shared/api/useCommand.ts';
 import { fmtPct, signClass } from '../../shared/format.ts';
 
@@ -18,8 +19,10 @@ type Brief = {
 };
 
 export function DossierPage({ symbol }: { symbol: string }) {
-  const d = useCommand<Dossier>('research.dossier', { symbol }, [symbol]);
-  const b = useCommand<Brief>('research.brief', { symbol }, [symbol]);
+  const [sym, setSym] = useState(symbol.toUpperCase());
+  const [input, setInput] = useState(symbol.toUpperCase());
+  const d = useCommand<Dossier>('research.dossier', { symbol: sym }, [sym]);
+  const b = useCommand<Brief>('research.brief', { symbol: sym }, [sym]);
   const c = d.data?.company;
   const q = d.data?.quote;
   if (!c) return <div className="daily-empty">加载研究中…</div>;
@@ -28,6 +31,14 @@ export function DossierPage({ symbol }: { symbol: string }) {
     <div className="dossier">
       <header className="dossier-head">
         <div className="daily-kicker">RESEARCH DOSSIER · 研究档案</div>
+        <div className="row" style={{ gap: 6, margin: '6px 0 10px' }}>
+          <input className="input" value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} style={{ maxWidth: 140 }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && input.trim()) setSym(input.trim()); }} />
+          <button className="btn sm" onClick={() => input.trim() && setSym(input.trim())}>查看</button>
+          {['NVDA', 'AMD', 'JPM', 'WMT', 'XOM', 'GOOGL', 'AAPL', 'MSFT'].map((s) => (
+            <button key={s} className={`btn ghost sm ${sym === s ? 'active' : ''}`} onClick={() => { setSym(s); setInput(s); }}>{s}</button>
+          ))}
+        </div>
         <div className="dossier-title-row">
           <h1>{c.name}</h1>
           <div className="dossier-quote">

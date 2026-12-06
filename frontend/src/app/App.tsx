@@ -19,7 +19,8 @@ const NAV: Array<{ key: string; label: string; icon: IconName }> = [
   { key: 'paper', label: '商业日报', icon: 'today' },
   
   { key: 'learn', label: '知识学院', icon: 'bookmark' },
-  
+  { key: 'research', label: '研究档案', icon: 'research' },
+  { key: 'knowledge', label: '图书馆', icon: 'knowledge' },
 ];
 
 const TITLES: Record<string, string> = {
