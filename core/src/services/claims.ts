@@ -16,7 +16,21 @@ export function buildClaimLedger(db: Db, briefingId: string) {
   for (const [pi, para] of body.entries()) {
     for (const [si, raw] of para.split(/(?<=[。！？])/).map((s) => s.trim()).filter(Boolean).entries()) {
       if (raw.length < 12) continue;
-      const cit = citations.find((c) => c.quote && (raw.includes(c.quote.slice(0, 18)) || c.quote.includes(raw.slice(0, 18))));
+      const tokens = (t: string) => new Set(t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').split(/\s+/).filter((w) => w.length > 2));
+      const st = tokens(raw);
+      let cit: { quote?: string; url?: string; source?: string } | undefined;
+      let best = 0;
+      for (const c of citations) {
+        const ct = tokens(c.quote ?? '');
+        if (!ct.size) continue;
+        let inter = 0;
+        for (const t of st) if (ct.has(t)) inter += 1;
+        const score = inter / Math.max(1, Math.min(st.size, ct.size));
+        if (score > best) { best = score; cit = c; }
+      }
+      if (best < 0.35) cit = undefined;
+      const sourceMatch = citations.find((c) => c.source && raw.includes(c.source));
+      if (!cit && sourceMatch && /据|报道|披露|公告/.test(raw)) cit = sourceMatch;
       let type: ClaimType = 'editorial_inference';
       if (cit) type = 'third_party';
       else if (/据.{2,12}(报道|披露|公告|显示)/.test(raw)) type = 'third_party';
@@ -32,4 +46,9 @@ export function buildClaimLedger(db: Db, briefingId: string) {
 
 export function listClaims(db: Db, briefingId: string, limit = 50) {
   return db.prepare('SELECT * FROM claims WHERE briefing_id=? ORDER BY location LIMIT ?').all(briefingId, limit);
+}
+
+export function claimCoverage(db: Db, briefingId: string) {
+  const row = db.prepare("SELECT COUNT(*) n, SUM(status='verified') v FROM claims WHERE briefing_id=?").get(briefingId) as { n: number; v: number | null };
+  return { briefingId, claims: row.n, verified: row.v ?? 0, ratio: row.n ? Math.round(((row.v ?? 0) / row.n) * 100) / 100 : 0 };
 }
