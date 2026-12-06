@@ -1433,6 +1433,66 @@
       "prereq": "c-fiveforces",
       "formula": null,
       "level": 5
+    },
+    {
+      "id": "c-termstructure",
+      "module": "m-markets",
+      "title": "期限结构",
+      "plain": "同一标的在不同到期日的价格关系；期货曲线可以升水（contango）或贴水（backwardation）。",
+      "textbook": "OpenStax《Money and Banking》· 利率期限结构",
+      "url": "",
+      "chapter": 4,
+      "objectives": [
+        "读懂收益率曲线与期货曲线",
+        "区分升水与贴水"
+      ],
+      "terms": [
+        {
+          "term": "升水",
+          "plain": "远月价格高于近月"
+        },
+        {
+          "term": "贴水",
+          "plain": "远月价格低于近月"
+        }
+      ],
+      "pitfalls": [
+        "把曲线形态直接当预测",
+        "忽略库存与便利收益"
+      ],
+      "formula": "F(t,T) = S(t) × e^{(r+u−y)(T−t)}",
+      "en": "term structure",
+      "level": 4
+    },
+    {
+      "id": "c-storage",
+      "module": "m-macro",
+      "title": "库存与便利收益",
+      "plain": "持有实物库存有仓储成本，也能带来随时可用的便利收益；两者决定期货升贴水。",
+      "textbook": "OpenStax《Principles of Economics 3e》· 供给与库存",
+      "url": "",
+      "chapter": 5,
+      "objectives": [
+        "理解仓储成本与便利收益",
+        "解释库存紧张时的负价格"
+      ],
+      "terms": [
+        {
+          "term": "便利收益",
+          "plain": "持有实物带来的便利"
+        },
+        {
+          "term": "仓储成本",
+          "plain": "储存、保险与运输成本"
+        }
+      ],
+      "pitfalls": [
+        "认为商品价格不可能为负",
+        "忽略库容上限"
+      ],
+      "formula": "持有成本 = 仓储 + 保险 + 资金成本",
+      "en": "crude oil storage cost",
+      "level": 4
     }
   ],
   "cases": [
