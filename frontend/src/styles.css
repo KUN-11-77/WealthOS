@@ -636,10 +636,10 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .flipclock { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .flip-row { display: flex; align-items: center; gap: 6px; }
 .flip-pair { display: inline-flex; gap: 4px; }
-.flip-card { position: relative; width: 34px; height: 46px; border-radius: 6px; background: #0B0C0F; color: #E7BE6A; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.2); display: inline-flex; flex-direction: column; animation: flap .35s ease-out; }
-.flip-half { flex: 1; display: grid; place-items: center; font-family: var(--mono); font-size: 26px; font-weight: 600; line-height: 1; }
-.flip-half.top { border-bottom: 1px solid #1c1d22; }
-.flip-half.bottom { background: #101116; }
+.flip-card { position: relative; width: 34px; height: 46px; border-radius: 6px; background: #0B0C0F; color: #E7BE6A; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.2); display: block; animation: flap .35s ease-out; }
+.flip-half { position: absolute; inset: 0; height: 46px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 30px; font-weight: 600; line-height: 1; }
+.flip-half.top { clip-path: inset(0 0 50% 0); }
+.flip-half.bottom { clip-path: inset(50% 0 0 0); background: #101116; }
 .flip-hinge { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #050506; }
 .flip-colon { color: #E7BE6A; font-family: var(--mono); font-size: 22px; }
 .flip-meta { display: flex; gap: 8px; font-family: var(--mono); font-size: 9.5px; color: var(--faint); letter-spacing: .04em; }

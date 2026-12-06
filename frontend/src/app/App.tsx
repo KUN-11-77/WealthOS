@@ -16,7 +16,7 @@ import type { SystemStatus } from '../shared/api/types.ts';
 
 const NAV: Array<{ key: string; label: string; icon: IconName }> = [
   { key: 'today', label: '今日', icon: 'today' },
-  { key: 'paper', label: '商业日报', icon: 'today' },
+  { key: 'paper', label: '商业日报', icon: 'news' },
   
   { key: 'learn', label: '知识学院', icon: 'bookmark' },
   { key: 'research', label: '研究档案', icon: 'research' },
