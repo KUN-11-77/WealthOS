@@ -85,6 +85,21 @@ export function LearnPage({ initialId, initialMode, initialConcept }: { initialI
           </>
         ) : (
           <div className="toc">
+            {tree.data ? (
+              <div className="level-strip">
+                {[1, 2, 3, 4, 5].map((lv) => {
+                  const cs = tree.data!.modules.flatMap((m) => m.concepts).filter((c) => c.level === lv);
+                  const first = cs[0];
+                  return (
+                    <button key={lv} className={`level-card ${first && conceptId === first.conceptId ? 'active' : ''}`} disabled={!first} onClick={() => first && setConceptId(first.conceptId)}>
+                      <b>L{lv}</b>
+                      <span>{['基础', '分析', '财务', '市场', '独立'][lv - 1]}</span>
+                      <em>{cs.length}</em>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
             {tree.loading && !tree.data ? <Loading lines={8} /> : null}
             {tree.data?.modules.map((m) => (
               <div key={m.moduleId} className="toc-module">
