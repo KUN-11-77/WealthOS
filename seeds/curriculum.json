@@ -472,7 +472,7 @@
       "plain": "资本开支是当期现金流出，折旧是未来逐年计入利润；两者错位会扭曲利润与现金流。",
       "textbook": "OpenStax《Principles of Finance》现金流章节",
       "chapter": 3,
-      "en": "capital expenditure depreciation",
+      "en": "capital expenditures",
       "objectives": [
         "从现金流表找资本开支",
         "理解折旧对利润与税的影响"
@@ -853,7 +853,7 @@
       "id": "c-multiples",
       "module": "m-valuation",
       "title": "相对估值",
-      "en": "price earnings",
+      "en": "valuation multiples",
       "plain": "用 PE、EV/EBITDA 等倍数定价；倍数只是把假设压缩成一个数字。",
       "chapter": 4,
       "textbook": "Damodaran 估值讲义",
