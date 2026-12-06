@@ -1493,6 +1493,36 @@
       "formula": "持有成本 = 仓储 + 保险 + 资金成本",
       "en": "crude oil storage cost",
       "level": 4
+    },
+    {
+      "id": "c-inflation",
+      "module": "m-macro",
+      "title": "通胀与预期",
+      "plain": "通胀是整体价格水平的持续上涨；一旦预期固化，工资与价格会自我强化，压低通胀需要付出产出代价。",
+      "textbook": "OpenStax《Principles of Economics 3e》· 通胀与失业",
+      "url": "",
+      "chapter": 6,
+      "objectives": [
+        "区分一次性价格冲击与持续通胀",
+        "理解预期在实际利率与政策传导中的作用"
+      ],
+      "terms": [
+        {
+          "term": "实际利率",
+          "plain": "名义利率减通胀"
+        },
+        {
+          "term": "通胀预期",
+          "plain": "家庭与企业对未来涨价的判断"
+        }
+      ],
+      "pitfalls": [
+        "把单次供给冲击当持续通胀",
+        "用名义利率判断政策松紧"
+      ],
+      "formula": "实际利率 ≈ 名义利率 − 通胀率",
+      "en": "inflation expectations",
+      "level": 2
     }
   ],
   "cases": [
