@@ -60,6 +60,7 @@ import { getWeeklyReview } from '../services/weekly.ts';
 import { buildPacket, decidePacket, editorialQueue, editorialStats, savePacket } from '../services/packet.ts';
 import { notify } from '../services/notify.ts';
 import { getJob, listJobs, submitJob } from '../services/jobs.ts';
+import { conceptReading } from '../services/reading.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -175,6 +176,8 @@ export const handlers: Record<string, Handler> = {
     if (!['morning', 'closing', 'weekly'].includes(slot)) throw new CommandFailure('VALIDATION', 'slot must be morning|closing|weekly');
     return generateEdition(db, slot);
   },
+
+  'kb.reading': (db, payload) => conceptReading(db, need(payload, 'conceptId'), typeof payload.limit === 'number' ? payload.limit : 4),
 
   'job.submit': (db, payload) => {
     const kind = String(payload.kind ?? 'mover');

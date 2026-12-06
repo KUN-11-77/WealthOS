@@ -130,7 +130,7 @@ export function LearnPage({ initialId, initialMode, initialConcept }: { initialI
 
 function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept; moduleTitle: string; onTeach: () => void; busy: boolean }) {
   const prog = useCommand<{ status: string; last_studied: string } | null>('progress.get', { conceptId: concept.conceptId }, [concept.conceptId]);
-  const passage = useCommand<{ items: Array<{ book: string; page_no: number; text: string }> }>('kb.retrieve', { conceptId: concept.conceptId, limit: 3 }, [concept.conceptId]);
+  const reading = useCommand<{ concept: string; excerpts: Array<{ book: string; page: number; text: string; cue: string }> }>('kb.reading', { conceptId: concept.conceptId, limit: 3 }, [concept.conceptId]);
   const mark = async (status: 'studied' | 'mastered') => {
     await cmd('progress.mark', { conceptId: concept.conceptId, status });
     prog.reload();
@@ -143,7 +143,7 @@ function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept
       </header>
       <div className="row wrap tiny faint" style={{ gap: 8 }}>
         <span>{concept.textbook}</span>
-        {passage.data?.items?.[0] ? <span>· 教材原文：{passage.data.items[0].book} 第 {passage.data.items[0].page_no} 页</span> : null}
+        
       </div>
       <h1 className="lesson-title">{concept.title}</h1>
       <p className="lesson-hook">{concept.plain}</p>
@@ -159,24 +159,17 @@ function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept
         <button className="btn ghost sm" onClick={() => mark('mastered')} disabled={prog.data?.status === 'mastered'}>标记已掌握</button>
       </div>
 
-      {(() => {
-        const excerpt = (passage.data?.items ?? []).find((p) => {
-          const t = p.text.replace(/\s+/g, ' ').trim();
-          if (t.length < 260) return false;
-          if (/\bContents\b|Chapter \d|Review Questions|\b\d+\.\d+\b/.test(t)) return false;
-          const letters = (t.match(/[A-Za-z]/g) ?? []).length;
-          return letters / t.length > 0.55;
-        });
-        return excerpt ? (
-          <section className="reading">
-            <div className="kicker">教材原文</div>
-            <blockquote>
-              {excerpt.text.replace(/\s+/g, ' ').slice(0, 460)}{excerpt.text.length > 460 ? '…' : ''}
-              <cite>{excerpt.book} · 第 {excerpt.page_no} 页</cite>
+      {reading.data?.excerpts?.length ? (
+        <section className="reading">
+          <div className="kicker">精读 · 教材原文</div>
+          {reading.data.excerpts.map((e, i) => (
+            <blockquote key={i}>
+              {e.text.slice(0, 620)}{e.text.length > 620 ? '…' : ''}
+              <cite>{e.book} · 第 {e.page} 页</cite>
             </blockquote>
-          </section>
-        ) : null;
-      })()}
+          ))}
+        </section>
+      ) : null}
 
       <div className="lesson-grid">
         <section>
