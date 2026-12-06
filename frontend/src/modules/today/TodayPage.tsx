@@ -112,7 +112,7 @@ export function TodayPage() {
           <span className="front-readmore">继续阅读全文 →</span>
         </section>
       ) : (
-        <p className="front-empty">今日暂无达到发布标准的文章。宁可少一篇，也不降低核实与编辑标准。</p>
+        <div className="front-empty">今日暂无达到发布标准的文章。宁可少一篇，也不降低核实与编辑标准。<a href="#/preview">查看一篇审稿中的样稿 →</a></div>
       )}
 
       {archive.data?.items?.length ? (

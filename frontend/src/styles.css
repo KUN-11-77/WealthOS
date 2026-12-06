@@ -768,6 +768,9 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .daily-rail p { font-size: 12px; line-height: 1.7; color: var(--muted); margin: 0; }
 .daily-term { margin-top: 8px; font-size: 11.5px; line-height: 1.6; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 8px; }
 .daily-term b { display: block; color: var(--ink); }
+.preview-banner { display: flex; gap: 10px; align-items: baseline; border: 1px solid var(--accent); background: var(--surface); padding: 8px 12px; margin: 10px 0 18px; font-size: 11px; }
+.preview-banner b { color: var(--accent); letter-spacing: .1em; }
+.preview-banner span { color: var(--muted); }
 .daily-empty { padding: 40px; font-family: var(--serif); color: var(--muted); }
 @media (max-width: 1000px) { .daily { grid-template-columns: 1fr; } .daily-toc, .daily-rail { display: none; } .front-columns { grid-template-columns: 1fr; } .front-headline { font-size: 32px; } .front-name { font-size: 40px; } }
 

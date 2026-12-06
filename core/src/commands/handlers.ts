@@ -61,6 +61,7 @@ import { buildPacket, decidePacket, editorialQueue, editorialStats, savePacket }
 import { notify } from '../services/notify.ts';
 import { getJob, jobStats, listJobs, submitJob } from '../services/jobs.ts';
 import { getLesson as getPrimerLesson, listLessons as listPrimerLessons } from './primer.ts';
+import { getSignalSample, listSignalSamples } from './signals.ts';
 import { conceptReading } from '../services/reading.ts';
 import { copyedit } from '../services/copyedit.ts';
 import { buildClaimLedger, claimCoverage, listClaims } from '../services/claims.ts';
@@ -517,6 +518,15 @@ export const handlers: Record<string, Handler> = {
     else db.prepare(`INSERT INTO primer_progress (lesson_id,status,updated_at) VALUES (?,?,?)
       ON CONFLICT(lesson_id) DO UPDATE SET status=excluded.status, updated_at=excluded.updated_at`).run(id, status, new Date().toISOString());
     return { lessonId: id, status };
+  },
+
+
+  'signal.samples': () => ({ items: listSignalSamples() }),
+  'signal.sample': (_db, payload) => {
+    const id = need(payload, 'id');
+    const sample = getSignalSample(id);
+    if (!sample) throw new CommandFailure('NOT_FOUND', 'sample not found');
+    return sample;
   },
 
   'primer.lessons': () => ({ items: listPrimerLessons() }),
