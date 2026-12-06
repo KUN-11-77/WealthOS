@@ -17,7 +17,7 @@ function paragraphs(text: string): string[] {
       const cut = p.indexOf('. ');
       return cut > 0 && cut < 140 && /^[a-z(“]/.test(p) ? p.slice(cut + 2).trim() : p;
     })
-    .filter((p) => p.length >= 220 && p.length <= 1600);
+    .filter((p) => p.length >= 180 && p.length <= 1800);
 }
 
 function scoreParagraph(p: string, terms: string[]): { score: number; cue: string } {
@@ -50,6 +50,18 @@ export function conceptReading(db: Db, conceptId: string, limit = 4): { concept:
   } catch {
     pages = [];
   }
+  const linked = db.prepare(
+    `SELECT s.book_id, s.page_no, p.text, b.title
+     FROM kb_concept_sources s JOIN kb_pages p ON p.book_id = s.book_id AND p.page_no = s.page_no
+     JOIN kb_books b ON b.book_id = s.book_id
+     WHERE s.concept_id = ? ORDER BY s.score DESC LIMIT 80`,
+  ).all(conceptId) as typeof pages;
+  const seen = new Set<string>();
+  for (const page of pages) seen.add(`${page.book_id}:${page.page_no}`);
+  for (const page of linked) {
+    const key = `${page.book_id}:${page.page_no}`;
+    if (!seen.has(key)) { seen.add(key); pages.push(page); }
+  }
   if (!pages.length) {
     pages = db.prepare(
       `SELECT p.book_id, p.page_no, p.text, b.title FROM kb_pages p JOIN kb_books b ON b.book_id = p.book_id
@@ -58,14 +70,34 @@ export function conceptReading(db: Db, conceptId: string, limit = 4): { concept:
   }
   const best = new Map<string, Excerpt & { score: number }>();
   for (const page of pages) {
+    let found = false;
     for (const para of paragraphs(page.text)) {
       const { score, cue } = scoreParagraph(para, terms);
-      if (score < 3) continue;
+      if (score < 2) continue;
+      found = true;
       const cur = best.get(page.book_id);
       if (!cur || score > cur.score) {
         best.set(page.book_id, { book: page.title, bookId: page.book_id, page: page.page_no, text: para, cue, score });
       }
     }
+    if (found) continue;
+    // Fallback: a sentence window around the first occurrence on the page.
+    const flat = page.text.replace(/\s+/g, ' ').trim();
+    const low = flat.toLowerCase();
+    let at = -1;
+    for (const t of terms) {
+      const i = low.indexOf(t.toLowerCase());
+      if (i >= 0 && (at < 0 || i < at)) at = i;
+    }
+    if (at < 0) continue;
+    const start = Math.max(0, at - 260);
+    const end = Math.min(flat.length, at + 620);
+    let win = flat.slice(start, end).trim();
+    const first = win.indexOf('. ');
+    if (first > 0 && first < 120) win = win.slice(first + 2);
+    if (win.length < 160) continue;
+    const cur = best.get(page.book_id);
+    if (!cur) best.set(page.book_id, { book: page.title, bookId: page.book_id, page: page.page_no, text: win, cue: 'context', score: 1 });
   }
   const excerpts = [...best.values()]
     .sort((a, b) => b.score - a.score)
