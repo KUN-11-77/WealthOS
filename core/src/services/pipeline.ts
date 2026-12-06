@@ -10,7 +10,7 @@ export function startRun(db: Db, topic: { kind: string; ref: string }) {
   return id;
 }
 
-export function reclaimStaleRuns(db: Db, minutes = 60): number {
+export function reclaimStaleRuns(db: Db, minutes = 15): number {
   const cutoff = new Date(Date.now() - minutes * 60_000).toISOString();
   const r = db.prepare("UPDATE pipeline_runs SET status='abandoned', finished_at=?, reasons_json=? WHERE status='started' AND created_at < ?")
     .run(new Date().toISOString(), JSON.stringify(['pipeline heartbeat expired']), cutoff);
