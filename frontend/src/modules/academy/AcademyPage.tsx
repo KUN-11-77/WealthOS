@@ -32,6 +32,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const lessons = useCommand<{ items: LessonMeta[] }>('primer.lessons');
   const progress = useCommand<{ items: Array<{ lessonId: string; status: string }> }>('primer.progress');
   const [readLessons, setReadLessons] = useState<Set<string>>(new Set());
+  const nextLesson = lessons.data?.items.find((l) => !readLessons.has(l.id)) ?? null;
   const paths = useCommand<{ paths: Path[] }>('academy.paths');
   const initialTab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab');
   const [tab, setTab] = useState<'lesson' | 'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' || initialTab === 'knowledge' ? initialTab : (initialConcept ? 'knowledge' : 'lesson'));
@@ -70,6 +71,18 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
 
       {tab === 'lesson' ? (
         <div className="academy2-grid">
+          {nextLesson ? (
+            <section className="continue-bar">
+              <div>
+                <div className="kicker">Continue Learning · 继续学习</div>
+                <b>{nextLesson.title}</b>
+                <span>{nextLesson.dek}</span>
+              </div>
+              <button className="btn sm" onClick={() => setLessonId(nextLesson.id)}>继续 →</button>
+            </section>
+          ) : (
+            <section className="continue-bar done"><b>✓ 十篇课程已读完</b><span>可以回到知识体系，或重读任意一篇。</span></section>
+          )}
           <aside className="academy2-toc lesson-list">
             <div className="kicker">Pilot Lessons</div>
             {(lessons.data?.items ?? []).map((l) => (
