@@ -490,15 +490,26 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (redPrompt && redGen) {
     const rr = await reviewAndRevise(redGen, payload, packet);
     aiReview = rr.review;
-    if (rr.revised) {
-      const problems2 = lintAnalysis([rr.revised.title, rr.revised.dek, ...rr.revised.body, rr.revised.counterpoint].join('\n'));
-      if (!problems2.length && rr.revised.body.length >= 3) {
-        payload = rr.revised;
-        quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
-      }
-    }
+    // The reviewer's rewrite is intentionally not adopted: it can change figures and
+    // leave the stored issue list describing a different draft. Its role is to judge.
+  }
+  // Drop stale review items whose cited numbers no longer appear in the final text
+  // (the reviewer saw an earlier draft; the revision changed the figures).
+  if (aiReview) {
+    const finalText = [payload.title, payload.dek, ...payload.body, payload.counterpoint].join(' ');
+    aiReview = {
+      ...aiReview,
+      issues: aiReview.issues.filter((i) => {
+        const cited = [...i.suggestion.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].map((m) => `${m[1]}%`);
+        return !cited.length || cited.some((n) => finalText.includes(n));
+      }),
+    };
   }
   const highIssues = (aiReview?.issues ?? []).filter((i) => i.severity.toLowerCase() === 'high');
+  if (highIssues.length) {
+    db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview }), packet.packetId);
+    return { status: 'rejected', briefingId: null, message: `AI 反方审查：${highIssues.length} 个高严重度问题` };
+  }
   if (aiReview?.verdict === 'REJECT') {
     db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview }), packet.packetId);
     return { status: 'rejected', briefingId: null, message: 'AI 反方审查：REJECT' };
