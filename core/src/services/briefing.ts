@@ -517,6 +517,7 @@ async function secondAudit(gen: RedTeamGen, payload: AnalysisPayload, packet: Re
       system: `你是第二位独立审稿人，没有看过第一位审稿人的意见。
 只判断：文中每个事实/数字/归属能否由 packet 直接支持；是否有把推测写成事实；标题是否超出证据。
 high 仅用于：数值错误、引用不存在或与来源相反、把未发生写成事实、稻草人反方。
+单位：1B USD = 10 亿美元；58.15B = 581.5 亿正确。
 返回 JSON：{"verdict":"PASS|REVISE|REJECT","issues":[{"location":"","type":"","severity":"high|medium|low","suggestion":""}],"summary":""}`,
       user: JSON.stringify({ article: { title: payload.title, dek: payload.dek, body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch }, evidence: packet.evidence, market: packet.market, calculations: packet.calculations, facts: packet.facts }, null, 2),
     });
@@ -539,6 +540,7 @@ async function reviewAndRevise(gen: RedTeamGen, payload: AnalysisPayload, packet
 {"verdict":"PASS|REVISE|REJECT","issues":[{"location":"","type":"","severity":"high|medium|low","suggestion":""}],"summary":"","revised":{"title":"","dek":"","body":[""],"counterpoint":"","watch":[""]}}
 规则：
 - high 仅用于：数值错误、引用不存在或与来源相反、把未发生的事写成事实、稻草人反方。
+- 单位换算：1 billion USD = 10 亿美元；58.15B = 581.5 亿是正确换算，不得判为错误。
 - 口径说明不足但数值正确、缺少起止日期但可复算、已标注的因果假设、修辞与风格问题，标 medium。
 - 若 verdict 不是 PASS，必须在 revised 中给出修订全文；只修正问题，不新增事实、数字或来源。
 - 若 PASS，revised 可为 null。`,
@@ -594,6 +596,8 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
       if (companyId) {
         const { syncFilings } = await import('../infrastructure/sync.ts');
         await syncFilings(db, [companyId]);
+        const { ensureFilingTexts } = await import('./filings.ts');
+        await ensureFilingTexts(db, companyId);
       }
     } catch { /* best effort; packet still works without filings */ }
   }
