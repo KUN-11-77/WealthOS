@@ -158,3 +158,11 @@ export function decidePacket(db: Db, packetId: string, decision: 'approve' | 're
     .run(decision, new Date().toISOString(), packetId);
   return { packetId, decision };
 }
+
+export function editorialStats(db: Db) {
+  const golden = (db.prepare("SELECT COUNT(*) AS n FROM research_packets WHERE editorial_decision='golden'").get() as { n: number }).n;
+  const approved = (db.prepare("SELECT COUNT(*) AS n FROM research_packets WHERE editorial_decision='approve'").get() as { n: number }).n;
+  const rejected = (db.prepare("SELECT COUNT(*) AS n FROM research_packets WHERE editorial_decision='reject'").get() as { n: number }).n;
+  const published = (db.prepare("SELECT COUNT(*) AS n FROM briefings WHERE status='ok'").get() as { n: number }).n;
+  return { golden, approved, rejected, published, target: 20 };
+}

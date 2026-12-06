@@ -15,6 +15,7 @@ export function LibraryPage() {
   const lessons = useCommand<{ items: Lesson[] }>('lesson.list');
   const library = useCommand<{ saved: Article[]; read: Article[] }>('news.library');
   const views = useCommand<{ items: View[] }>('knowledge.viewpoints');
+  const stats = useCommand<{ golden: number; approved: number; rejected: number; published: number; target: number }>('editorial.stats');
   const jobs = useCommand<{ items: Array<{ jobId: string; kind: string; status: string; result: { title?: string } | null; error: string | null; createdAt: string }> }>('job.list', { limit: 6 });
   const [symbol, setSymbol] = useState('');
   const [query, setQuery] = useState('');
@@ -97,6 +98,15 @@ export function LibraryPage() {
           </div>
         ) : null}
       </section>
+
+      {stats.data ? (
+        <div className="row tiny faint" style={{ gap: 14, margin: '2px 0 14px' }}>
+          <span>黄金样本 <b style={{ color: 'var(--accent)' }}>{stats.data.golden}</b> / {stats.data.target}</span>
+          <span>已认可 {stats.data.approved}</span>
+          <span>已发布 {stats.data.published}</span>
+          <span>已退回 {stats.data.rejected}</span>
+        </div>
+      ) : null}
 
       {queue.data?.items.length ? (
         <section className="weekly" style={{ borderTopColor: 'var(--accent)' }}>
