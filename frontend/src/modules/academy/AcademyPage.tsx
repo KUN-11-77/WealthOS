@@ -20,6 +20,8 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const initialTab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab');
   const [tab, setTab] = useState<'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' ? initialTab : 'knowledge');
   const [conceptId, setConceptId] = useState<string | null>(initialConcept ?? null);
+  const [caseId, setCaseId] = useState<string | null>(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('case'));
+  const detail = useCommand<null | { title: string; year: number | null; era: string; summary: string; facts: string[]; sources: Array<{ label: string; url: string }>; concepts: Array<{ conceptId: string; title: string; plain: string }>; readings: Array<{ conceptId: string; title: string; excerpts: Array<{ book: string; page: number; text: string; kind: string }> }> }>('academy.case', { caseId: caseId ?? '' }, [caseId]);
 
   useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
   const concept = tree.data?.modules.flatMap((m) => m.concepts).find((c) => c.conceptId === conceptId) ?? null;
@@ -102,16 +104,38 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
       ) : null}
 
       {tab === 'cases' ? (
-        <div className="academy2-list">
-          {(cases.data?.items ?? []).map((c) => (
-            <article key={c.caseId} className="case-row">
-              <div className="tiny faint">{c.era}{c.year ? ` · ${c.year}` : ''}</div>
-              <h3>{c.title}</h3>
-              {c.summary ? <p>{c.summary}</p> : null}
-              <div className="row tiny faint" style={{ gap: 6 }}>{(c.concepts ?? []).slice(0, 4).map((k) => <span key={k.title}>{k.title}</span>)}</div>
-            </article>
-          ))}
-        </div>
+        detail.data ? (
+          <article className="academy2-article case-detail">
+            <button className="btn ghost sm" onClick={() => setCaseId(null)}>← 返回案例列表</button>
+            <div className="academy-module">{detail.data.era}{detail.data.year ? ` · ${detail.data.year}` : ''}</div>
+            <h1>{detail.data.title}</h1>
+            <p className="academy2-lead">{detail.data.summary}</p>
+            <div className="kicker">已核实事实</div>
+            <ul className="objectives">{detail.data.facts.map((f, i) => <li key={i}>{f}</li>)}</ul>
+            <div className="kicker" style={{ marginTop: 18 }}>机制与概念</div>
+            <div className="terms">{detail.data.concepts.map((c) => <div key={c.conceptId}><b>{c.title}</b>{c.plain}</div>)}</div>
+            {detail.data.readings.map((r) => r.excerpts[0] ? (
+              <blockquote key={r.conceptId}>
+                <div className="reading-kind">{r.title}</div>
+                {r.excerpts[0].text.slice(0, 520)}…
+                <cite>{r.excerpts[0].book} · 第 {r.excerpts[0].page} 页</cite>
+              </blockquote>
+            ) : null)}
+            <div className="kicker" style={{ marginTop: 18 }}>来源</div>
+            <div className="tiny faint">{detail.data.sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label} </a>)}</div>
+          </article>
+        ) : (
+          <div className="academy2-list">
+            {(cases.data?.items ?? []).map((c) => (
+              <button key={c.caseId} className="case-row" style={{ textAlign: 'left', background: 'none', border: 0, borderBottom: '1px solid var(--line)', width: '100%', cursor: 'pointer' }} onClick={() => setCaseId(c.caseId)}>
+                <div className="tiny faint">{c.era}{c.year ? ` · ${c.year}` : ''}</div>
+                <h3>{c.title}</h3>
+                {c.summary ? <p>{c.summary}</p> : null}
+                <div className="row tiny faint" style={{ gap: 6 }}>{(c.concepts ?? []).slice(0, 4).map((k) => <span key={k.title}>{k.title}</span>)}</div>
+              </button>
+            ))}
+          </div>
+        )
       ) : null}
 
       {tab === 'reading' ? (
