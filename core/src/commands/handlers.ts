@@ -429,11 +429,15 @@ export const handlers: Record<string, Handler> = {
       ? db.prepare(`SELECT concept_id,title,plain FROM curriculum_concepts WHERE concept_id IN (${ids.map(() => '?').join(',')})`).all(...ids) as Array<{ concept_id: string; title: string; plain: string }>
       : [];
     const readings = concepts.slice(0, 2).map((c) => ({ conceptId: c.concept_id, title: c.title, excerpts: conceptReading(db, c.concept_id, 2).excerpts }));
+    const theory = db.prepare(`SELECT ct.concept_id, ct.question, c.title, c.textbook, c.chapter
+      FROM case_theory ct JOIN curriculum_concepts c ON c.concept_id=ct.concept_id
+      WHERE ct.case_id=? ORDER BY ct.sort`).all(id) as Array<Record<string, unknown>>;
     return {
       caseId: r.case_id, title: r.title, year: r.year, era: r.era, summary: r.summary,
       facts: JSON.parse(String(r.facts_json || '[]')), sources: JSON.parse(String(r.sources_json || '[]')),
       background: r.background ?? null, processText: r.process ?? null, mechanismText: r.mechanism ?? null, debate: r.debate ?? null, impact: r.impact ?? null,
       concepts: concepts.map((c) => ({ conceptId: c.concept_id, title: c.title, plain: c.plain })), readings,
+      theory: theory.map((t) => ({ conceptId: t.concept_id, question: t.question, title: t.title, textbook: t.textbook, chapter: t.chapter })),
     };
   },
 

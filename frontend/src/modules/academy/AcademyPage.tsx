@@ -32,7 +32,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const [caseId, setCaseId] = useState<string | null>(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('case'));
   const related = useCommand<{ cases: Array<{ caseId: string; title: string; year: number | null }> }>('academy.concept', { conceptId: conceptId ?? '' }, [conceptId]);
   const dossier = useCommand<Dossier>('academy.dossier', { conceptId: conceptId ?? '' }, [conceptId]);
-  const detail = useCommand<null | { title: string; year: number | null; era: string; summary: string; facts: string[]; sources: Array<{ label: string; url: string }>; concepts: Array<{ conceptId: string; title: string; plain: string }>; readings: Array<{ conceptId: string; title: string; excerpts: Array<{ book: string; page: number; text: string; kind: string }> }>; background?: string | null; processText?: string | null; mechanismText?: string | null; debate?: string | null; impact?: string | null }>('academy.case', { caseId: caseId ?? '' }, [caseId]);
+  const detail = useCommand<null | { title: string; year: number | null; era: string; summary: string; facts: string[]; sources: Array<{ label: string; url: string }>; concepts: Array<{ conceptId: string; title: string; plain: string }>; readings: Array<{ conceptId: string; title: string; excerpts: Array<{ book: string; page: number; text: string; kind: string }> }>; theory: Array<{ conceptId: string; question: string; title: string; textbook: string; chapter: number }>; background?: string | null; processText?: string | null; mechanismText?: string | null; debate?: string | null; impact?: string | null }>('academy.case', { caseId: caseId ?? '' }, [caseId]);
 
   useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
   const concept = tree.data?.modules.flatMap((m) => m.concepts).find((c) => c.conceptId === conceptId) ?? null;
@@ -185,6 +185,19 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
             {detail.data.processText ? <><div className="kicker" style={{ marginTop: 16 }}>发生过程</div><p className="academy2-body">{detail.data.processText}</p></> : null}
             <div className="kicker">已核实事实</div>
             <ul className="objectives">{detail.data.facts.map((f, i) => <li key={i}>{f}</li>)}</ul>
+            {detail.data.theory?.length ? (
+              <>
+                <div className="kicker" style={{ marginTop: 18 }}>理论地图</div>
+                <div className="theory-map">
+                  {detail.data.theory.map((t) => (
+                    <button key={t.conceptId} className="theory-row" onClick={() => { setTab('knowledge'); setConceptId(t.conceptId); }}>
+                      <span className="theory-q">{t.question}</span>
+                      <span className="theory-link">{t.title} · 第 {t.chapter} 章 →</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : null}
             <div className="kicker" style={{ marginTop: 18 }}>机制与概念</div>
             <div className="terms">{detail.data.concepts.map((c) => <div key={c.conceptId}><b>{c.title}</b>{c.plain}</div>)}</div>
             {detail.data.mechanismText ? <><div className="kicker" style={{ marginTop: 16 }}>机制</div><p className="academy2-body">{detail.data.mechanismText}</p></> : null}

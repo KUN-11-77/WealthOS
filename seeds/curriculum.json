@@ -1643,6 +1643,246 @@
       "formula": "C = S_0 N(d_1) - K e^{-rT} N(d_2)",
       "en": "Black Scholes",
       "level": 4
+    },
+    {
+      "id": "c-liquidity",
+      "module": "m-markets",
+      "title": "流动性风险",
+      "plain": "资产能否在需要时、以接近公允价值的价格变现；当所有机构同时想卖，流动性会瞬间消失。",
+      "textbook": "公司理财/金融市场教材 · 流动性与挤兑",
+      "url": "",
+      "chapter": 8,
+      "objectives": [
+        "区分融资流动性与市场流动性",
+        "理解挤兑与折价抛售的自我强化"
+      ],
+      "terms": [
+        {
+          "term": "融资流动性",
+          "plain": "能否滚动负债、获得资金"
+        },
+        {
+          "term": "市场流动性",
+          "plain": "能否快速成交而不显著影响价格"
+        }
+      ],
+      "pitfalls": [
+        "把资产账面价值当作可变现价值",
+        "忽视同时抛售的拥挤"
+      ],
+      "formula": "",
+      "en": "liquidity risk",
+      "level": 4
+    },
+    {
+      "id": "c-collateral",
+      "module": "m-markets",
+      "title": "抵押品与保证金",
+      "plain": "杠杆融资需要抵押品；价格下跌会触发追加保证金，迫使机构卖资产，进一步压低抵押品价格。",
+      "textbook": "金融市场教材 · 抵押品与保证金",
+      "url": "",
+      "chapter": 9,
+      "objectives": [
+        "理解保证金与抵押品折扣",
+        "识别保证金螺旋"
+      ],
+      "terms": [
+        {
+          "term": "追加保证金",
+          "plain": "抵押品不足时被要求补交现金或证券"
+        },
+        {
+          "term": "折扣率",
+          "plain": "抵押品按市值打折后的借款比例"
+        }
+      ],
+      "pitfalls": [
+        "假设抵押品价格不变",
+        "忽略折扣率在压力下上升"
+      ],
+      "formula": "",
+      "en": "collateral and margin",
+      "level": 4
+    },
+    {
+      "id": "c-governance",
+      "module": "m-strategy",
+      "title": "公司治理与代理问题",
+      "plain": "股东、管理层与董事会目标不一致时，需要监督、激励与信息披露；治理失效会把个人行为变成公司风险。",
+      "textbook": "战略/公司治理教材 · 代理问题",
+      "url": "",
+      "chapter": 12,
+      "objectives": [
+        "识别代理问题",
+        "理解董事会与审计委员会的作用"
+      ],
+      "terms": [
+        {
+          "term": "代理问题",
+          "plain": "委托人与其代理人目标不一致"
+        },
+        {
+          "term": "控制环境",
+          "plain": "管理层为内控设定的基调与流程"
+        }
+      ],
+      "pitfalls": [
+        "把治理当合规文件",
+        "把个人违规只当个人问题"
+      ],
+      "formula": "",
+      "en": "corporate governance",
+      "level": 4
+    },
+    {
+      "id": "c-repo",
+      "module": "m-markets",
+      "title": "回购融资",
+      "plain": "用证券作抵押短期借款，到期回购；抵押品价格下跌或对手方不续作，会让长期资产被迫去杠杆。",
+      "textbook": "金融市场教材 · 回购市场",
+      "url": "",
+      "chapter": 9,
+      "objectives": [
+        "理解回购的抵押融资结构",
+        "识别回购挤兑"
+      ],
+      "terms": [
+        {
+          "term": "回购",
+          "plain": "卖出证券并约定未来买回，本质是抵押贷款"
+        },
+        {
+          "term": "折扣率",
+          "plain": "抵押品市值与借款额的差额"
+        }
+      ],
+      "pitfalls": [
+        "把回购当无风险负债",
+        "忽略展期风险"
+      ],
+      "formula": "",
+      "en": "repurchase agreement",
+      "level": 4
+    },
+    {
+      "id": "c-supplyshock",
+      "module": "m-macro",
+      "title": "供给冲击",
+      "plain": "能源、粮食或供应链突然减少，会同时推高价格与压低产出，使央行面临通胀与衰退的两难。",
+      "textbook": "宏观经济学教材 · 供给冲击",
+      "url": "",
+      "chapter": 7,
+      "objectives": [
+        "区分需求冲击与供给冲击",
+        "理解滞胀的政策困境"
+      ],
+      "terms": [
+        {
+          "term": "滞胀",
+          "plain": "通胀上升与增长/就业恶化同时出现"
+        },
+        {
+          "term": "潜在产出",
+          "plain": "经济在不推高通胀时的产出水平"
+        }
+      ],
+      "pitfalls": [
+        "用需求政策应对供给冲击",
+        "把一次性涨价当持续通胀"
+      ],
+      "formula": "",
+      "en": "supply shock",
+      "level": 3
+    },
+    {
+      "id": "c-monetary",
+      "module": "m-macro",
+      "title": "货币政策与可信度",
+      "plain": "央行通过利率与流动性影响需求；公众是否相信它会坚持目标，决定了收紧需要付出多少产出代价。",
+      "textbook": "宏观经济学教材 · 货币政策",
+      "url": "",
+      "chapter": 8,
+      "objectives": [
+        "理解政策利率传导",
+        "理解通胀预期与可信度"
+      ],
+      "terms": [
+        {
+          "term": "实际利率",
+          "plain": "名义利率减通胀"
+        },
+        {
+          "term": "可信度",
+          "plain": "市场相信央行会兑现目标的程度"
+        }
+      ],
+      "pitfalls": [
+        "只看名义利率",
+        "忽略预期渠道"
+      ],
+      "formula": "实际利率 ≈ 名义利率 − 通胀",
+      "en": "monetary policy",
+      "level": 3
+    },
+    {
+      "id": "c-restructuring",
+      "module": "m-finance",
+      "title": "重组与成本削减",
+      "plain": "需求下滑时，裁员、关厂与合同取消能降低现金消耗，但也会产生一次性支出并影响组织能力。",
+      "textbook": "公司理财教材 · 重组",
+      "url": "",
+      "chapter": 11,
+      "objectives": [
+        "理解重组现金流",
+        "区分一次性支出与持续成本"
+      ],
+      "terms": [
+        {
+          "term": "重组费用",
+          "plain": "裁员、关厂等产生的一次性支出"
+        },
+        {
+          "term": "现金消耗",
+          "plain": "经营与投资流出超过流入的速度"
+        }
+      ],
+      "pitfalls": [
+        "把重组当免费降本",
+        "忽略执行期现金需求"
+      ],
+      "formula": "",
+      "en": "restructuring",
+      "level": 4
+    },
+    {
+      "id": "c-brand",
+      "module": "m-marketing",
+      "title": "品牌资产",
+      "plain": "品牌是消费者对产品的信任、身份与习惯的总和；它影响支付意愿与危机时的容忍度，但难以直接计价。",
+      "textbook": "营销学教材 · 品牌资产",
+      "url": "",
+      "chapter": 9,
+      "objectives": [
+        "理解品牌资产的来源",
+        "区分态度忠诚与行为忠诚"
+      ],
+      "terms": [
+        {
+          "term": "品牌资产",
+          "plain": "品牌带来的溢价与信任"
+        },
+        {
+          "term": "转换成本",
+          "plain": "用户换用其他产品的代价"
+        }
+      ],
+      "pitfalls": [
+        "把知名度当品牌资产",
+        "用一次调研代替真实行为"
+      ],
+      "formula": "",
+      "en": "brand equity",
+      "level": 3
     }
   ],
   "cases": [
