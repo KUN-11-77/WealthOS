@@ -118,6 +118,9 @@ export function LibraryPage() {
                       {d === 'approve' ? '认可' : d === 'golden' ? '黄金' : '退回'}
                     </button>
                   ))}
+                  {q.briefingId ? (
+                    <button className="btn ghost sm" onClick={async () => { await cmd('briefing.hide', { briefingId: q.briefingId, reason: 'editorial' }); queue.reload(); }}>下架</button>
+                  ) : null}
                   <span className="tiny faint">{q.decision ? (q.decision === 'approve' ? '已认可' : q.decision === 'golden' ? '黄金样本' : '已退回') : '待定'}</span>
                 </div>
               </div>
