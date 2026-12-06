@@ -42,7 +42,7 @@ export function scoreReadability(payload: { title: string; dek: string; body: st
   if (body.some((p) => p.length > 320)) { rhythm -= 4; issues.push('存在超长段落'); }
 
   let flow = 15;
-  if (paragraphs > 9) { flow -= 5; issues.push('段落过多'); }
+  if (paragraphs > 16) { flow -= 5; issues.push('段落过多'); }
   const firsts = body.map((p) => p.slice(0, 6));
   if (firsts.length !== new Set(firsts).size) { flow -= 4; issues.push('段落开头重复'); }
 
