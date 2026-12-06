@@ -253,6 +253,19 @@ export const handlers: Record<string, Handler> = {
     return result;
   },
 
+  'briefing.auditTitles': (db) => {
+    const rows = db.prepare("SELECT briefing_id, title FROM briefings WHERE status='ok'").all() as Array<{ briefing_id: string; title: string }>;
+    const bad = rows.filter((r) => /新手也能看懂|一文看懂|一文读懂|机制拆解|深度解析|揭秘|你必须知道|彻底搞懂/.test(r.title));
+    return { items: bad };
+  },
+
+  'briefing.hide': (db, payload) => {
+    const id = need(payload, 'briefingId');
+    db.prepare("UPDATE briefings SET status='hidden' WHERE briefing_id=?").run(id);
+    audit(db, 'briefing.hide', 'briefing', id, { reason: payload.reason ?? null });
+    return { briefingId: id, status: 'hidden' };
+  },
+
   'analysis.generateTopic': async (db, payload) => {
     const kind = String(payload.kind ?? 'mover');
     if (!['event', 'mover', 'sector', 'macro'].includes(kind)) throw new CommandFailure('VALIDATION', 'bad kind');

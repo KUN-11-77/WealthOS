@@ -271,7 +271,7 @@ export function validateBriefingOutput(raw: string, evidence: EvidenceItem[], fa
 }
 
 export function listBriefings(db: Db, limit = 20) {
-  const rows = db.prepare('SELECT * FROM briefings ORDER BY created_at DESC LIMIT ?').all(limit) as Array<Record<string, unknown>>;
+  const rows = db.prepare("SELECT * FROM briefings WHERE status='ok' ORDER BY created_at DESC LIMIT ?").all(limit) as Array<Record<string, unknown>>;
   return rows.map((r) => ({
     briefingId: String(r.briefing_id),
     topicKind: String(r.topic_kind),
