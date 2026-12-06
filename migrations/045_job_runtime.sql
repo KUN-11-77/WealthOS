@@ -1,0 +1,11 @@
+ALTER TABLE jobs ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE jobs ADD COLUMN max_attempts INTEGER NOT NULL DEFAULT 2;
+ALTER TABLE jobs ADD COLUMN next_run_at TEXT;
+ALTER TABLE jobs ADD COLUMN lease_until TEXT;
+ALTER TABLE jobs ADD COLUMN heartbeat_at TEXT;
+ALTER TABLE jobs ADD COLUMN outcome TEXT;
+ALTER TABLE jobs ADD COLUMN dead_letter_reason TEXT;
+ALTER TABLE jobs ADD COLUMN idempotency_key TEXT;
+UPDATE jobs SET next_run_at = created_at WHERE next_run_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_jobs_claim ON jobs(status, next_run_at, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_idem ON jobs(idempotency_key) WHERE idempotency_key IS NOT NULL;

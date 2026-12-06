@@ -6,7 +6,7 @@ import { startScheduler } from './infrastructure/scheduler.ts';
 import { ensureAnalysisCadence, ensureDailyBriefings } from './services/briefing.ts';
 import { ensureLessonCadence } from './services/lesson.ts';
 import { ensureEditions } from './services/edition.ts';
-import { claimNext, finishJob } from './services/jobs.ts';
+import { claimNext, finishJob, reclaimStale } from './services/jobs.ts';
 import { generateAnalysis } from './services/briefing.ts';
 
 const port = Number(process.env.WEALTHOS_PORT ?? 8787);
@@ -33,6 +33,9 @@ server.listen(port, host, () => {
     setTimeout(tick, 60_000).unref();
     setInterval(tick, 15 * 60_000).unref();
   }
+  const reclaim = () => { const n = reclaimStale(db); if (n) log('warn', 'jobs.reclaimed', { count: n }); };
+  reclaim();
+  setInterval(reclaim, 60_000).unref();
   let jobBusy = false;
   setInterval(async () => {
     if (jobBusy) return;
@@ -43,7 +46,9 @@ server.listen(port, host, () => {
       if (job.kind === 'analysis') {
         const p = job.payload as { ref: string; kind?: string; title?: string };
         const result = await generateAnalysis(db, { kind: (p.kind ?? 'mover') as 'mover' | 'event' | 'sector' | 'macro', ref: p.ref, title: p.title ?? p.ref });
-        finishJob(db, job.jobId, result.status === 'ok' ? 'ok' : 'error', result, result.status === 'ok' ? undefined : result.message);
+        if (result.status === 'ok') finishJob(db, job.jobId, 'ok', result, undefined, 'published');
+        else if (result.status === 'held' || result.status === 'insufficient') finishJob(db, job.jobId, 'ok', result, result.message, 'held');
+        else finishJob(db, job.jobId, 'error', result, result.message, 'failed');
       } else {
         finishJob(db, job.jobId, 'error', null, `unknown job kind ${job.kind}`);
       }

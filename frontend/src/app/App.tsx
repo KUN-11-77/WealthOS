@@ -10,6 +10,7 @@ import { LearnPage } from '../modules/learn/LearnPage.tsx';
 import { AcademyPage } from '../modules/academy/AcademyPage.tsx';
 import { DailyPage } from '../modules/daily/DailyPage.tsx';
 import { SettingsPage } from '../modules/settings/SettingsPage.tsx';
+import { OpsPage } from '../modules/settings/OpsPage.tsx';
 import { useCommand } from '../shared/api/useCommand.ts';
 import { Icon, type IconName } from '../shared/design-system/icons.tsx';
 import { BrandMark } from '../shared/design-system/brand.tsx';
@@ -22,10 +23,11 @@ const NAV: Array<{ key: string; label: string; icon: IconName }> = [
   { key: 'academy', label: '知识学院', icon: 'bookmark' },
   { key: 'research', label: '研究档案', icon: 'research' },
   { key: 'knowledge', label: '图书馆', icon: 'knowledge' },
+  { key: 'ops', label: '运营', icon: 'settings' },
 ];
 
 const TITLES: Record<string, string> = {
-  today: '今日', paper: '商业日报', news: '资讯', learn: '学习', academy: '知识学院', markets: '市场', research: '研究档案', knowledge: '图书馆', settings: '设置与数据源',
+  today: '今日', paper: '商业日报', news: '资讯', learn: '学习', academy: '知识学院', markets: '市场', research: '研究档案', knowledge: '图书馆', ops: '运营', settings: '设置与数据源',
 };
 
 export class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -60,7 +62,7 @@ export function App() {
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   });
 
-  const known = ['today', 'paper', 'news', 'learn', 'academy', 'markets', 'research', 'knowledge', 'settings'];
+  const known = ['today', 'paper', 'news', 'learn', 'academy', 'markets', 'research', 'knowledge', 'ops', 'settings'];
   const section = known.includes(segments[0] ?? '') ? segments[0] : 'today';
   const param = segments[1];
   const status = useCommand<SystemStatus>('system.status');
@@ -168,6 +170,7 @@ export function App() {
         {section === 'academy' ? <AcademyPage initialConcept={query.get('concept') ?? undefined} /> : null}
         {section === 'learn' ? <LearnPage initialId={param} initialMode={query.get('mode') ?? undefined} initialConcept={query.get('concept') ?? undefined} /> : null}
         {section === 'knowledge' ? <LibraryPage /> : null}
+        {section === 'ops' ? <OpsPage /> : null}
         {section === 'settings' ? <SettingsPage /> : null}
       </main>
 

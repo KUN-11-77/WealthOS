@@ -158,6 +158,16 @@ a:hover { color: var(--accent); }
 .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
 .page { padding: 28px 28px 72px; max-width: 1280px; width: 100%; }
+.ops-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 18px 0; }
+.ops-card { border: 1px solid var(--line); background: var(--surface); padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.ops-card b { font-family: var(--serif); font-size: 26px; }
+.ops-card span { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ops-section { border-top: 1px solid var(--line); padding: 16px 0; }
+.ops-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ops-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+.ops-table th { text-align: left; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); padding: 6px; }
+.ops-table td { border-bottom: 1px solid var(--line); padding: 6px; vertical-align: top; }
+@media (max-width: 900px) { .ops-grid { grid-template-columns: repeat(3, 1fr); } }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
 .page-title { font-family: var(--serif); font-size: 30px; line-height: 1.15; letter-spacing: -0.015em; margin: 0; font-weight: 500; }
 .page-kicker { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); margin-bottom: 6px; }

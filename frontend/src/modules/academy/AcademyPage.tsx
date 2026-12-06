@@ -11,12 +11,13 @@ type Concept = {
 type Module = { moduleId: string; title: string; subtitle: string; concepts: Concept[] };
 type CaseItem = { caseId: string; title: string; year: number | null; era: string; summary?: string | null; concepts?: Array<{ title: string }> };
 type Book = { book_id: string; title: string; license: string; module_id: string | null; source_url?: string; pages?: number };
-type Excerpt = { book: string; page: number; text: string; kind: string };
+type Excerpt = { book: string; page: number; text: string; kind: string; grade?: string };
 type Dossier = {
   title: string; plain: string; level: number; chapter: number; textbook: string; textbookUrl: string | null;
   formula: string | null; objectives: string[]; terms: Array<{ term: string; plain: string }>; pitfalls: string[];
   definition: Excerpt[]; mechanism: Excerpt[]; examples: Excerpt[]; debates: Excerpt[]; reading: Excerpt[];
   cases: Array<{ caseId: string; title: string; year: number | null; summary: string }>; sources: string[]; gaps: string[];
+  evidenceGrade?: string; evidenceCounts?: { A: number; B: number; C: number };
 };
 type Path = { id: string; title: string; subtitle: string; goal: string; conceptCount: number; caseCount: number; concepts: Array<{ concept_id: string; title: string }>; cases: Array<{ case_id: string; title: string }> };
 
@@ -115,6 +116,12 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                 <div className="academy-module">L{concept.level} · 第 {concept.chapter} 章</div>
                 <h1>{concept.title}</h1>
                 <p className="academy2-lead">{concept.plain}</p>
+                {dossier.data ? (
+                  <div className="dossier-grade">
+                    证据等级 <b>{dossier.data.evidenceGrade ?? 'D'}</b>
+                    <span>A {dossier.data.evidenceCounts?.A ?? 0} · B {dossier.data.evidenceCounts?.B ?? 0} · C {dossier.data.evidenceCounts?.C ?? 0}</span>
+                  </div>
+                ) : null}
                 {dossier.data?.gaps?.length ? (
                   <div className="dossier-gap"><b>教材缺口</b>{dossier.data.gaps.join('；')}。以下只展示已核验原文，不补写。</div>
                 ) : null}
@@ -127,14 +134,14 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                 <section className="dossier-section">
                   <div className="kicker">02 · 教材定义</div>
                   {dossier.data?.definition?.length ? dossier.data.definition.map((e, i) => (
-                    <blockquote key={i}>{e.text.slice(0, 520)}{e.text.length > 520 ? '…' : ''}<cite>{e.book} · 第 {e.page} 页</cite></blockquote>
+                    <blockquote key={i}>{e.grade ? <span className={`egrade ${e.grade}`}>{e.grade}</span> : null}{e.text.slice(0, 520)}{e.text.length > 520 ? '…' : ''}<cite>{e.book} · 第 {e.page} 页</cite></blockquote>
                   )) : <p className="muted small">教材中没有可直接引用的定义段落。</p>}
                 </section>
 
                 <section className="dossier-section">
                   <div className="kicker">03 · 作用机制</div>
                   {dossier.data?.mechanism?.length ? dossier.data.mechanism.map((e, i) => (
-                    <blockquote key={i}>{e.text.slice(0, 520)}{e.text.length > 520 ? '…' : ''}<cite>{e.book} · 第 {e.page} 页</cite></blockquote>
+                    <blockquote key={i}>{e.grade ? <span className={`egrade ${e.grade}`}>{e.grade}</span> : null}{e.text.slice(0, 520)}{e.text.length > 520 ? '…' : ''}<cite>{e.book} · 第 {e.page} 页</cite></blockquote>
                   )) : (
                     <div>
                       <p className="muted small">教材尚未提供成段的机制解释。以下是编辑整理的理解要点，不是教材原文。</p>
@@ -152,7 +159,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                 <section className="dossier-section">
                   <div className="kicker">05 · 例子</div>
                   {dossier.data?.examples?.length ? dossier.data.examples.map((e, i) => (
-                    <blockquote key={i}>{e.text.slice(0, 520)}{e.text.length > 520 ? '…' : ''}<cite>{e.book} · 第 {e.page} 页</cite></blockquote>
+                    <blockquote key={i}>{e.grade ? <span className={`egrade ${e.grade}`}>{e.grade}</span> : null}{e.text.slice(0, 520)}{e.text.length > 520 ? '…' : ''}<cite>{e.book} · 第 {e.page} 页</cite></blockquote>
                   )) : dossier.data?.cases?.length ? (
                     <ul className="objectives">{dossier.data.cases.slice(0, 3).map((c) => <li key={c.caseId}><a href={`#/academy?tab=cases&case=${c.caseId}`}>{c.title}</a>{c.year ? ` · ${c.year}` : ''}</li>)}</ul>
                   ) : <p className="muted small">暂无教材例子或已映射案例。</p>}
@@ -166,7 +173,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                 <section className="dossier-section">
                   <div className="kicker">07 · 不同解释</div>
                   {dossier.data?.debates?.length ? dossier.data.debates.map((e, i) => (
-                    <blockquote key={i}>{e.text.slice(0, 520)}{e.text.length > 520 ? '…' : ''}<cite>{e.book} · 第 {e.page} 页</cite></blockquote>
+                    <blockquote key={i}>{e.grade ? <span className={`egrade ${e.grade}`}>{e.grade}</span> : null}{e.text.slice(0, 520)}{e.text.length > 520 ? '…' : ''}<cite>{e.book} · 第 {e.page} 页</cite></blockquote>
                   )) : <p className="muted small">目前没有不同教材/理论的分歧原文；不把单一解释当成定论。</p>}
                 </section>
 
@@ -182,7 +189,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                   {dossier.data?.reading?.length ? (
                     <>
                       {dossier.data.reading.slice(0, 4).map((e, i) => (
-                        <blockquote key={i}><div className="reading-kind">{e.kind}</div>{e.text.slice(0, 460)}{e.text.length > 460 ? '…' : ''}<cite>{e.book} · 第 {e.page} 页</cite></blockquote>
+                        <blockquote key={i}><div className="reading-kind">{e.kind}{e.grade ? ` · ${e.grade}` : ''}</div>{e.text.slice(0, 460)}{e.text.length > 460 ? '…' : ''}<cite>{e.book} · 第 {e.page} 页</cite></blockquote>
                       ))}
                       <p className="tiny muted">共 {dossier.data.reading.length} 段候选原文，来自 {dossier.data.sources.length} 处教材页码。</p>
                     </>

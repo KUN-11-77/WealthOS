@@ -59,7 +59,7 @@ import { getProgress, listProgress, markProgress } from '../services/progress.ts
 import { getWeeklyReview } from '../services/weekly.ts';
 import { buildPacket, decidePacket, editorialQueue, editorialStats, savePacket } from '../services/packet.ts';
 import { notify } from '../services/notify.ts';
-import { getJob, listJobs, submitJob } from '../services/jobs.ts';
+import { getJob, jobStats, listJobs, submitJob } from '../services/jobs.ts';
 import { conceptReading } from '../services/reading.ts';
 import { copyedit } from '../services/copyedit.ts';
 import { buildClaimLedger, claimCoverage, listClaims } from '../services/claims.ts';
@@ -94,6 +94,25 @@ function withDeadline<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
 }
 
 export const handlers: Record<string, Handler> = {
+
+  'ops.overview': (db) => {
+    const stats = jobStats(db);
+    const recentJobs = listJobs(db, 10);
+    const sync = db.prepare('SELECT kind,status,started_at,finished_at,error_msg AS error FROM sync_jobs ORDER BY started_at DESC LIMIT 10').all();
+    const sources = db.prepare(`SELECT COUNT(*) total, SUM(CASE WHEN enabled=1 THEN 1 ELSE 0 END) enabled,
+      SUM(CASE WHEN enabled=1 AND (last_fetch_at IS NULL OR datetime(last_fetch_at, '+' || refresh_secs || ' seconds') < datetime('now')) THEN 1 ELSE 0 END) stale
+      FROM sources`).get() as Record<string, unknown>;
+    const pipeline = db.prepare(`SELECT
+      (SELECT COUNT(*) FROM research_packets) packets,
+      (SELECT COUNT(*) FROM briefings WHERE status='ok') published,
+      (SELECT COUNT(*) FROM briefings WHERE status='hidden') hidden,
+      (SELECT COUNT(*) FROM pipeline_runs WHERE status='started') running,
+      (SELECT COUNT(*) FROM pipeline_runs WHERE status='finished') finished`).get() as Record<string, unknown>;
+    const editions = db.prepare('SELECT edition_date,slot,status FROM editions ORDER BY created_at DESC LIMIT 5').all();
+    const spend = db.prepare("SELECT value FROM settings WHERE key='ai.spend_usd'").get() as { value?: string } | undefined;
+    return { queue: stats, jobs: recentJobs, sync, sources, pipeline, editions, spendUsd: Number(spend?.value ?? 0) };
+  },
+
   'system.status': (db) => getSystemStatus(db),
 
   'system.pipeline': (db) => getPipeline(db),
@@ -377,7 +396,16 @@ export const handlers: Record<string, Handler> = {
     const c = db.prepare('SELECT * FROM curriculum_concepts WHERE concept_id=?').get(id) as Record<string, unknown> | undefined;
     if (!c) throw new CommandFailure('NOT_FOUND', 'concept not found');
     const reading = conceptReading(db, id, 8);
-    const byKind = (kind: string) => reading.excerpts.filter((e) => e.kind === kind);
+    const srcStats = db.prepare('SELECT COUNT(*) n, COUNT(DISTINCT book_id) b FROM kb_concept_sources WHERE concept_id=?').get(id) as { n: number; b: number };
+    const hasSources = Number(srcStats.n) > 0;
+    const graded = reading.excerpts.map((e) => {
+      const toc = /learning outcomes|table of contents|key terms|review questions|chapter \d+\b/i.test(e.text) && e.text.length < 1800;
+      const grade = !hasSources ? 'C' : toc || e.text.length < 160 ? 'C' : (e.kind === '定义' || e.kind === '机制') ? 'A' : (e.kind === '例子' || e.kind === '分歧') ? 'B' : 'C';
+      return { ...e, grade };
+    });
+    const byKind = (kind: string) => graded.filter((e) => e.kind === kind);
+    const counts = { A: graded.filter((e) => e.grade === 'A').length, B: graded.filter((e) => e.grade === 'B').length, C: graded.filter((e) => e.grade === 'C').length };
+    const evidenceGrade = !hasSources ? 'D' : graded.some((e) => e.grade === 'A') ? 'A' : graded.some((e) => e.grade === 'B') ? 'B' : graded.length ? 'C' : 'D';
     const cases = db.prepare("SELECT case_id,title,year,summary FROM case_studies WHERE concept_ids_json LIKE ? ORDER BY year DESC").all(`%${id}%`) as Array<Record<string, unknown>>;
     const gaps: string[] = [];
     if (!byKind('定义').length) gaps.push('缺少教材原始定义');
@@ -400,7 +428,11 @@ export const handlers: Record<string, Handler> = {
       mechanism: byKind('机制'),
       examples: byKind('例子'),
       debates: byKind('分歧'),
-      reading: reading.excerpts,
+      reading: graded,
+      evidenceGrade,
+      evidenceCounts: hasSources ? counts : { A: 0, B: 0, C: 0 },
+      sourceCount: Number(srcStats.n),
+      sourceBooks: Number(srcStats.b),
       cases: cases.map((x) => ({ caseId: x.case_id, title: x.title, year: x.year, summary: x.summary })),
       sources: [...new Set(reading.excerpts.map((e) => `${e.book} · 第 ${e.page} 页`))],
       gaps,
