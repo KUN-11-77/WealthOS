@@ -441,7 +441,7 @@ function tightenSentence(sentence: string): string {
       if (idx > 12 && idx < s.length - 12) {
         const left = s.slice(0, idx);
         const right = s.slice(idx + 1);
-        if (/(披露|报道|表示|称|公告|数据显示|标题|摘要)$/.test(left)) continue;
+        if (/(披露|报道|表示|称|公告|数据显示|标题|摘要|写道|引述)$/.test(left)) continue;
         if (/^(据|根据|按照|数据显示)/.test(right.trim())) continue;
         best = idx; break;
       }
@@ -675,6 +675,18 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   const packetForms = new Set([...JSON.stringify(packet.evidence).toUpperCase().matchAll(FORM_RE)].map((m) => m[1].toUpperCase()));
   const missingForms = [...forms].filter((f) => !packetForms.has(f));
   if (missingForms.length) return { status: 'held', briefingId: null, message: `正文提到证据包中不存在的申报：${missingForms.join('、')}` };
+
+  // A phrase that only appears in a headline may not be presented as a direct quote.
+  const quotes = [...all.matchAll(/[“"]([^”"]{6,120})[”"]/g)].map((m) => m[1]).filter((q) => /[A-Za-z]/.test(q));
+  for (const q of quotes) {
+    const inTitle = packet.evidence.some((e) => e.title.toLowerCase().includes(q.toLowerCase()));
+    const inSummary = packet.evidence.some((e) => (e.summary ?? '').toLowerCase().includes(q.toLowerCase()));
+    if (inTitle && !inSummary) {
+      const at = all.indexOf(q);
+      const sentence = all.slice(Math.max(0, at - 120), at + q.length + 20);
+      if (!sentence.includes('标题')) return { status: 'held', briefingId: null, message: '把标题短语当作直接引语；需标注“据…标题”' };
+    }
+  }
   const stray = strayPercents(all, packet);
   if (stray.length) problems.push(`unsupported percentages: ${stray.slice(0, 4).join(', ')}`);
   if (!payload.title || payload.body.length < 3) problems.push('body needs >=3 paragraphs');
