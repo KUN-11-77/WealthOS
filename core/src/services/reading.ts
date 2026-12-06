@@ -23,7 +23,7 @@ function paragraphs(text: string): string[] {
 
 function classify(text: string, cue: string): Excerpt['kind'] {
   const t = `${cue} ${text}`.toLowerCase();
-  if (/is defined as|refers to|is called|means that|principle|is the|are the/.test(t)) return '定义';
+  if (/is defined as|refers to|is called|means that|is the process of|is a method|is an accounting|is the recording|is the allocation|is a system of/.test(t)) return '定义';
   if (/for example|for instance|e\.g\.|such as|case of/.test(t)) return '例子';
   if (/however|although|but |limitation|caveat|critic/.test(t)) return '分歧';
   return '机制';
@@ -85,9 +85,10 @@ export function conceptReading(db: Db, conceptId: string, limit = 4): { concept:
       const { score, cue } = scoreParagraph(para, terms);
       if (score < 2) continue;
       found = true;
-      const cur = best.get(page.book_id);
+      const key = `${page.book_id}:${page.page_no}`;
+      const cur = best.get(key);
       if (!cur || score > cur.score) {
-        best.set(page.book_id, { book: page.title, bookId: page.book_id, page: page.page_no, text: para, cue, kind: classify(para, cue), score });
+        best.set(key, { book: page.title, bookId: page.book_id, page: page.page_no, text: para, cue, kind: classify(para, cue), score });
       }
     }
     if (found) continue;

@@ -398,9 +398,25 @@ export const handlers: Record<string, Handler> = {
     const reading = conceptReading(db, id, 8);
     const srcStats = db.prepare('SELECT COUNT(*) n, COUNT(DISTINCT book_id) b FROM kb_concept_sources WHERE concept_id=?').get(id) as { n: number; b: number };
     const hasSources = Number(srcStats.n) > 0;
+    const terms = [String(c.title ?? ''), String(c.alias ?? '')].filter(Boolean).map((x) => x.toLowerCase());
+    const isDefinition = (text: string) => {
+      const t = text.toLowerCase();
+      for (const term of terms) {
+        const at = t.indexOf(term);
+        if (at < 0) continue;
+        const window = t.slice(Math.max(0, at - 120), at + 180);
+        if (/is defined as|refers to|is called|means that|is the process of|is a method|is an accounting|is the recording|is the allocation|is a system of|records revenues and expenses|recognizes revenue.*when|records revenue.*when/.test(window)) return true;
+      }
+      return false;
+    };
+    const linked = db.prepare(`SELECT b.title AS book, s.page_no AS page, p.text AS text
+      FROM kb_concept_sources s JOIN kb_passages p ON p.passage_id=s.passage_id
+      JOIN kb_books b ON b.book_id=s.book_id WHERE s.concept_id=? ORDER BY s.page_no`).all(id) as Array<{ book: string; page: number; text: string }>;
+    const linkedDefs = linked.filter((e) => isDefinition(e.text)).map((e) => ({ ...e, kind: '定义' }));
     const graded = reading.excerpts.map((e) => {
       const toc = /learning outcomes|table of contents|key terms|review questions|chapter \d+\b/i.test(e.text) && e.text.length < 1800;
-      const grade = !hasSources ? 'C' : toc || e.text.length < 160 ? 'C' : (e.kind === '定义' || e.kind === '机制') ? 'A' : (e.kind === '例子' || e.kind === '分歧') ? 'B' : 'C';
+      const def = isDefinition(e.text);
+      const grade = !hasSources ? 'C' : toc || e.text.length < 160 ? 'C' : def || e.kind === '机制' ? 'A' : (e.kind === '例子' || e.kind === '分歧') ? 'B' : 'C';
       return { ...e, grade };
     });
     const byKind = (kind: string) => graded.filter((e) => e.kind === kind);
@@ -424,7 +440,7 @@ export const handlers: Record<string, Handler> = {
       objectives: JSON.parse(String(c.objectives_json ?? '[]')),
       terms: JSON.parse(String(c.terms_json ?? '[]')),
       pitfalls: JSON.parse(String(c.pitfalls_json ?? '[]')),
-      definition: byKind('定义'),
+      definition: linkedDefs.length ? linkedDefs : graded.filter((e) => isDefinition(e.text)),
       mechanism: byKind('机制'),
       examples: byKind('例子'),
       debates: byKind('分歧'),
