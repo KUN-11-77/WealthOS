@@ -4,7 +4,6 @@ import { newId } from '../infrastructure/log.ts';
 import type { EvidenceItem } from '../infrastructure/intelligence.ts';
 import { evidenceForTopic, type BriefingTopic } from './briefing.ts';
 import { getBars, getQuote } from './market.ts';
-import { getSyllabus } from './syllabus.ts';
 
 export type ResearchPacket = {
   packetId: string;
@@ -13,7 +12,7 @@ export type ResearchPacket = {
   facts: Array<{ sourceId: string; statement: string; source: string; publishedAt: string | null }>;
   market: Array<{ label: string; value: string }>;
   calculations: Array<{ name: string; formula: string; value: string; inputs?: Record<string, string | number | null> }>;
-  concepts: Array<{ conceptId: string; title: string; reason: string }>;
+  concepts: Array<{ conceptId: string; title: string; reason: string; plain?: string; chapter?: number; textbook?: string }>;
   evidence: EvidenceItem[];
   counter: string[];
   unknowns: string[];
@@ -36,9 +35,56 @@ function returns(db: Db, symbol: string) {
   return { last, d1: q?.changePct ?? ret(1), d5: ret(5), d20: ret(20), d60: ret(60) };
 }
 
+/** Theory retrieval: direct title/alias matches first; a small curated theme map as fallback. */
+export function retrieveConcepts(db: Db, text: string, limit = 4): Array<{ conceptId: string; title: string; reason: string; plain: string; chapter: number; textbook: string }> {
+  const lower = text.toLowerCase();
+  const GENERIC = new Set(['accounting','statement','statements','time','earnings','revenue','market','markets','company','companies','business','price','prices','value','values','risk','risks','cash','stock','stocks','rate','rates','debt','cost','costs','income','profit','profits','growth','capital','financial','finance']);
+  const rows = db.prepare('SELECT concept_id,title,alias,plain,chapter,textbook FROM curriculum_concepts').all() as Array<{ concept_id: string; title: string; alias: string | null; plain: string; chapter: number; textbook: string }>;
+  const byId = new Map(rows.map((r) => [r.concept_id, r]));
+  const out: Array<{ conceptId: string; title: string; reason: string; plain: string; chapter: number; textbook: string }> = [];
+  const seen = new Set<string>();
+  const push = (id: string, reason: string) => {
+    const c = byId.get(id);
+    if (!c || seen.has(id)) return;
+    seen.add(id);
+    out.push({ conceptId: id, title: c.title, reason, plain: c.plain, chapter: c.chapter, textbook: c.textbook });
+  };
+  // 1) Exact title or alias-token matches, highest confidence.
+  for (const c of rows) {
+    if (text.includes(c.title) && c.title.length >= 2) push(c.concept_id, `匹配到 “${c.title}”`);
+    const alias = (c.alias ?? '').toLowerCase();
+    const DOMAIN = new Set(['governance','liquidity','collateral','contango','backwardation','duration','leverage','inflation','deflation','recession','monopoly','oligopoly','arbitrage','volatility','correlation','restructuring','compliance','repo','repurchase']);
+    for (const phrase of alias.split(/[;|,]/).map((x) => x.trim()).filter((x) => x.length > 5)) {
+      if (lower.includes(phrase)) push(c.concept_id, `匹配到 “${phrase}”`);
+    }
+    for (const tok of alias.split(/[^a-z0-9]+/).filter((w) => DOMAIN.has(w) && !GENERIC.has(w))) {
+      if (new RegExp(`\\b${tok}\\b`, 'i').test(lower)) push(c.concept_id, `匹配到 “${tok}”`);
+    }
+    if (out.length >= limit) return out.slice(0, limit);
+  }
+  // 2) Curated theme fallback. Keep it small and transparent.
+  const THEMES: Array<[RegExp, string[]]> = [
+    [/internal control|material weakness|audit committee|tone at the top|10-q/i, ['c-governance', 'c-regulation', 'c-risk']],
+    [/export control|tariff|sanction/i, ['c-regulation', 'c-supplychain']],
+    [/inflation|cpi|monetary|fed\b|rate hike/i, ['c-inflation', 'c-monetary', 'c-supplyshock']],
+    [/bank run|deposit|liquidity/i, ['c-liquidity', 'c-credit', 'c-risk']],
+    [/short squeeze|short interest|buyback/i, ['c-short', 'c-bidask']],
+    [/oil|inventory|contango|backwardation/i, ['c-futures', 'c-storage', 'c-termstructure']],
+    [/ai capex|data center|capital expenditure/i, ['c-capex', 'c-aicapex', 'c-roic']],
+    [/earnings|revenue|guidance/i, ['c-revenue', 'c-expect', 'c-multiples']],
+  ];
+  for (const [re, ids] of THEMES) {
+    if (!re.test(text)) continue;
+    for (const id of ids) push(id, `主题匹配：${re.source.split('|')[0]}`);
+    break;
+  }
+  return out.slice(0, limit);
+}
+
 export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
   const evidence = evidenceForTopic(db, topic);
   const text = evidence.map((e) => `${e.title} ${e.summary ?? ''}`).join(' ').toLowerCase();
+  const theoryText = [topic.title, ...evidence.filter((e) => !/^(market|fact|sec|kb):/.test(e.sourceId)).map((e) => e.title)].join(' ');
 
   const facts = evidence.map((e) => ({
     sourceId: e.sourceId, statement: e.title, source: e.source, publishedAt: e.publishedAt ?? null,
@@ -72,20 +118,7 @@ export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
     }
   }
 
-  const concepts: Array<{ conceptId: string; title: string; reason: string }> = [];
-  const rows = db.prepare('SELECT concept_id,title,alias FROM curriculum_concepts').all() as Array<{ concept_id: string; title: string; alias: string | null }>;
-  for (const c of rows) {
-    const key = (c.alias ?? '').toLowerCase();
-    if (key && key.length > 3 && text.includes(key.split(' ')[0])) {
-      concepts.push({ conceptId: c.concept_id, title: c.title, reason: `证据中出现 “${key}”` });
-      if (concepts.length >= 2) break;
-    }
-  }
-  if (!concepts.length) {
-    for (const c of getSyllabus(db).newConcepts.slice(0, 2)) {
-      concepts.push({ conceptId: c.conceptId, title: c.title, reason: '按课程顺序匹配' });
-    }
-  }
+  const concepts = retrieveConcepts(db, theoryText, 4);
 
   if (sym) {
     const co = db.prepare('SELECT company_id FROM companies WHERE ticker=?').get(sym) as { company_id: string } | undefined;
