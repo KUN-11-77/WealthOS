@@ -129,7 +129,7 @@ function eventEvidence(db: Db, eventId: string): EvidenceItem[] {
 
 function marketEvidence(db: Db, symbol: string): EvidenceItem[] {
   const quote = getQuote(db, symbol);
-  const bars = getBars(db, symbol, 60);
+  const bars = getBars(db, symbol, 65);
   // Use the quote price as P_t so evidence and packet calculations agree.
   const lastPrice = quote?.price ?? bars[bars.length - 1]?.close ?? null;
   const ret = (days: number) => {
@@ -650,6 +650,11 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   }
   const all = [payload.title, payload.dek, ...payload.body, payload.counterpoint].join('\n');
   const problems = lintAnalysis(all);
+  const FORM_RE = /\b(8-K|10-Q|10-K|12b-25|20-F|6-K|S-1|DEF 14A|13F)\b/gi;
+  const forms = new Set([...all.matchAll(FORM_RE)].map((m) => m[1].toUpperCase()));
+  const packetForms = new Set([...JSON.stringify(packet.evidence).toUpperCase().matchAll(FORM_RE)].map((m) => m[1].toUpperCase()));
+  const missingForms = [...forms].filter((f) => !packetForms.has(f));
+  if (missingForms.length) return { status: 'held', briefingId: null, message: `正文提到证据包中不存在的申报：${missingForms.join('、')}` };
   const stray = strayPercents(all, packet);
   if (stray.length) problems.push(`unsupported percentages: ${stray.slice(0, 4).join(', ')}`);
   if (!payload.title || payload.body.length < 3) problems.push('body needs >=3 paragraphs');
