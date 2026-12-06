@@ -478,6 +478,35 @@ export function normalizePercents(text: string, allowed: number[]): { text: stri
   return { text: out, bad };
 }
 
+
+async function deleteOnlyRepair(gen: RedTeamGen, payload: AnalysisPayload, review: AiReview): Promise<AnalysisPayload | null> {
+  try {
+    const out = await gen({
+      system: `你是校对员，只能删除，不能改写。
+删除审稿意见指出的、没有来源或被改写的句子/从句。不得新增任何事实、数字、来源或时间。
+保留其余句子原样；返回同样结构的 JSON（title/dek/body/counterpoint/watch）。
+只返回 JSON。`,
+      user: JSON.stringify({ article: payload, issues: review.issues }, null, 2),
+    });
+    const t = out.raw.trim().replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+    let raw: Record<string, unknown> | null = null;
+    try { raw = JSON.parse(t) as Record<string, unknown>; } catch {
+      const a = t.indexOf('{'), b = t.lastIndexOf('}');
+      if (a >= 0 && b > a) { try { raw = JSON.parse(t.slice(a, b + 1)) as Record<string, unknown>; } catch { raw = null; } }
+    }
+    if (!raw) return null;
+    const body = Array.isArray(raw.body) ? raw.body.map((x) => String(x).trim()).filter(Boolean) : [];
+    if (body.length < 3) return null;
+    return {
+      title: String(raw.title ?? payload.title).trim(),
+      dek: String(raw.dek ?? payload.dek).trim(),
+      body,
+      counterpoint: String(raw.counterpoint ?? payload.counterpoint).trim(),
+      watch: Array.isArray(raw.watch) ? raw.watch.map(String).slice(0, 4) : payload.watch,
+    };
+  } catch { return null; }
+}
+
 type RedTeamGen = (input: { system: string; user: string }) => Promise<{ raw: string; promptTokens: number; completionTokens: number }>;
 
 export function isBlocking(review: AiReview | null): boolean {
