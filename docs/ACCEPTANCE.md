@@ -1,14 +1,14 @@
 # WealthOS 验收检查（自动生成）
 
-时间：2026-12-06T03:51:21.777Z
+时间：2026-12-06T04:06:56.749Z
 
-- ✅ local service healthy — {"status":"ok","uptime":109.706837458}
-- ✅ today has a published analysis — COST 收于 1105.14 美元，单日涨 0.9%
-- ✅ app version matches package — 3.40.0 / 3.40.0
-- ✅ published pieces >= 10 — 10
+- ✅ local service healthy — {"status":"ok","uptime":34.764416583}
+- ✅ market data available — 3
+- ✅ app version matches package — 4.0.0 / 4.0.0
+- ✅ no unapproved publication — 0 unapproved, 0 published
 - ✅ concepts >= 80 — 80
 - ✅ cases 11 and all researched — 11/11
 - ✅ books 25 — 25
-- ✅ golden samples >= 1 — 1
+- ✅ golden samples tracked — 0
 
 通过：8/8

@@ -605,6 +605,10 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   savePacket(db, packet);
   const evidence = packet.evidence;
   if (evidence.length < (topic.kind === 'event' ? 1 : 2)) return { status: 'insufficient', briefingId: null, message: '证据不足' };
+  if (topic.kind === 'mover') {
+    const news = evidence.filter((e) => !/^(market|fact|sec|kb):/.test(e.sourceId));
+    if (!news.length) return { status: 'held', briefingId: null, message: '仅有行情数据，不构成 Lead Story；应进入 Market Intelligence' };
+  }
   const gen = defaultGenerator(1800);
   if (!gen) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
 
