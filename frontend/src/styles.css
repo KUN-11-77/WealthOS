@@ -824,3 +824,17 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 
 .front-lead-img { width: 100%; max-height: 340px; object-fit: cover; margin: 6px 0 14px; filter: saturate(.92); }
 .daily-lead-img { width: 100%; max-height: 380px; object-fit: cover; margin: 8px 0 18px; }
+
+/* Return decomposition bars */
+.front-returns { margin: 10px 0 16px; max-width: 520px; }
+.front-ret-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-family: var(--mono); font-size: 9.5px; color: var(--faint); }
+.front-ret-label { width: 24px; }
+.front-ret-track { position: relative; flex: 1; height: 6px; background: var(--line); }
+.front-ret-bar { position: absolute; top: 0; height: 6px; }
+.front-ret-bar.up { background: #3d6b4f; }
+.front-ret-bar.down { background: #8c3b3b; }
+.front-ret-val { width: 58px; text-align: right; }
+.front-ret-val.up { color: #3d6b4f; }
+.front-ret-val.down { color: #8c3b3b; }
+
+.front-ret-caption { font-size: 8.5px; letter-spacing: .14em; color: var(--faint); text-transform: uppercase; margin-bottom: 5px; }

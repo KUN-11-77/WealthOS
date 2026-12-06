@@ -1,6 +1,6 @@
 import type { Db } from '../infrastructure/db.ts';
 import { listBriefings } from './briefing.ts';
-import { getCompanyBySymbol, getMacro, getOverview, getQuote, getSectorRotation } from './market.ts';
+import { getBars, getCompanyBySymbol, getMacro, getOverview, getQuote, getSectorRotation } from './market.ts';
 import { curriculumTree, listLessons } from './lesson.ts';
 
 /** Assemble the daily paper from already-generated, evidence-backed pieces. */
@@ -24,6 +24,21 @@ export function getPaper(db: Db) {
     : null;
   const leadSymbol = analysis?.topicRef && /^[A-Z.]{1,6}$/.test(analysis.topicRef) ? analysis.topicRef : null;
   const leadQuote = leadSymbol ? getQuote(db, leadSymbol) : null;
+  let leadReturns: Array<{ label: string; value: number }> | null = null;
+  if (leadSymbol && leadQuote?.price) {
+    const bars = getBars(db, leadSymbol, 65);
+    const ret = (n: number) => {
+      if (bars.length < n + 1) return null;
+      const start = bars[bars.length - 1 - n].close;
+      return start ? Number((((leadQuote.price! - start) / start) * 100).toFixed(2)) : null;
+    };
+    leadReturns = [
+      { label: '1D', value: leadQuote.changePct ?? 0 },
+      { label: '5D', value: ret(5) ?? 0 },
+      { label: '20D', value: ret(20) ?? 0 },
+      { label: '60D', value: ret(60) ?? 0 },
+    ].filter((r) => Number.isFinite(r.value));
+  }
   let leadImage: string | null = null;
   if (leadSymbol) {
     const company = getCompanyBySymbol(db, leadSymbol);
@@ -44,6 +59,7 @@ export function getPaper(db: Db) {
     analysis,
     quote: leadQuote,
     leadImage,
+    leadReturns,
     overview,
     rotation,
     macro,

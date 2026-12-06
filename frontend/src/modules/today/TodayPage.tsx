@@ -9,7 +9,7 @@ type Analysis = {
   citations: Array<{ source: string; url: string }>;
 };
 type Paper = {
-  date: string; analysis: Analysis | null; leadImage: string | null;
+  date: string; analysis: Analysis | null; leadImage: string | null; leadReturns: Array<{ label: string; value: number }> | null;
   overview: {
     indices: Array<{ symbol: string; label?: string; quote: { price: number | null; changePct: number | null } | null }>;
     vix?: { value: number; date: string } | null;
@@ -82,7 +82,24 @@ export function TodayPage() {
           <div className="front-kicker">{a.topicKind === 'mover' ? `公司 · ${a.topicRef}` : '头版 · 市场与商业'}</div>
           <h2 className="front-headline">{a.payload.title}</h2>
           {a.payload.dek ? <p className="front-dek">{a.payload.dek}</p> : null}
-          {paper.data?.leadImage ? <img className="front-lead-img" src={paper.data.leadImage} alt="" loading="lazy" /> : null}
+          {paper.data?.leadReturns?.length ? (
+            <div className="front-returns">
+              <div className="front-ret-caption">区间收益 · 以最新价为终点</div>
+              {paper.data.leadReturns.map((r) => {
+                const max = Math.max(...paper.data!.leadReturns!.map((x) => Math.abs(x.value)), 1);
+                const w = Math.max(2, (Math.abs(r.value) / max) * 46);
+                return (
+                  <div key={r.label} className="front-ret-row">
+                    <span className="front-ret-label">{r.label}</span>
+                    <span className="front-ret-track">
+                      <span className={`front-ret-bar ${r.value >= 0 ? 'up' : 'down'}`} style={{ width: `${w}%`, left: r.value >= 0 ? '50%' : `${50 - w}%` }} />
+                    </span>
+                    <span className={`front-ret-val ${r.value >= 0 ? 'up' : 'down'}`}>{r.value > 0 ? '+' : ''}{r.value.toFixed(2)}%</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
           <div className="front-lead-meta">本报研究部 · {timeAgo(a.createdAt)} · 约 {Math.max(4, (a.payload.body?.join('').length ?? 800) / 500)} 分钟</div>
           <div className="front-lead-body">
             {(a.payload.body ?? []).slice(0, 2).map((p, i) => <p key={i}>{p}</p>)}
