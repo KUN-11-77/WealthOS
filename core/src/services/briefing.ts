@@ -479,8 +479,10 @@ function publishDataBrief(db: Db, topic: BriefingTopic, packet: ReturnType<typeo
   const quote = packet.market[0];
   const rets = packet.calculations.map((c) => `${c.name} ${c.value}`).join('；');
   const facts = packet.facts.slice(0, 3).map((f) => `${f.company} ${f.label}：${f.value}${f.unit}（${f.periodEnd}）`);
+  const news = packet.evidence.slice(0, 2).map((e) => `据 ${e.source} 报道：${(e.summary ?? e.title).replace(/\s+/g, ' ').slice(0, 220)}${e.publishedAt ? `（${e.publishedAt.slice(0, 10)}）` : ''}。`);
   const body = [
     quote ? `${quote.label} ${quote.value}。` : `${topic.title}。`,
+    ...news,
     rets ? `可复算的区间收益：${rets}。以上均以最新报价为终点，数据状态为延迟/收盘。` : '该标的缺少可复算的区间收益数据。',
     facts.length ? `已披露的财务事实：${facts.join('；')}。这些是年度截面数据，与当日价格口径不同。` : '',
     packet.unknowns.length ? `尚缺：${packet.unknowns.slice(0, 3).join('；')}。因此无法判断当日波动的具体原因。` : '',
@@ -497,7 +499,7 @@ function publishDataBrief(db: Db, topic: BriefingTopic, packet: ReturnType<typeo
   db.prepare(
     `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status, checks_json, quality_score, packet_id, review_state)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), '[]', 'news.brief', 1, 'deterministic', 0, 'ok', JSON.stringify(quality.checks), quality.score, packet.packetId, 'data-brief');
+  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(packet.evidence.map((e) => ({ sourceId: e.sourceId, quote: (e.summary ?? e.title).slice(0, 200), url: e.url, source: e.source }))), 'news.brief', 1, 'deterministic', 0, 'ok', JSON.stringify(quality.checks), quality.score, packet.packetId, 'data-brief');
   return { status: 'ok', briefingId: id, title: payload.title, message: '分析稿未通过审稿，已发布数据简报' };
 }
 
@@ -506,7 +508,7 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   const packet = buildPacket(db, topic);
   savePacket(db, packet);
   const evidence = packet.evidence;
-  if (evidence.length < 2) return { status: 'insufficient', briefingId: null, message: '证据不足' };
+  if (evidence.length < (topic.kind === 'event' ? 1 : 2)) return { status: 'insufficient', briefingId: null, message: '证据不足' };
   const gen = defaultGenerator(1800);
   if (!gen) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
 
