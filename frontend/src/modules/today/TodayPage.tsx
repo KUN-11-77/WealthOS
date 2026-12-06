@@ -107,7 +107,7 @@ export function TodayPage() {
           <span className="front-readmore">继续阅读全文 →</span>
         </section>
       ) : (
-        <p className="front-empty">今日头版尚未生成。打开商业日报可先阅读已有分析。</p>
+        <p className="front-empty">今日暂无达到发布标准的文章。宁可少一篇，也不降低核实与编辑标准。</p>
       )}
 
       <div className="front-rule" />

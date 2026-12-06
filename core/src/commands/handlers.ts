@@ -62,6 +62,7 @@ import { notify } from '../services/notify.ts';
 import { getJob, listJobs, submitJob } from '../services/jobs.ts';
 import { conceptReading } from '../services/reading.ts';
 import { copyedit } from '../services/copyedit.ts';
+import { buildClaimLedger, listClaims } from '../services/claims.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
 import { compareEvent, status as intelligenceStatus, summarizeArticle } from '../infrastructure/intelligence.ts';
@@ -192,6 +193,9 @@ export const handlers: Record<string, Handler> = {
     audit(db, 'briefing.pruneLowQuality', 'briefing', null, { min, hidden: hidden.length });
     return { hidden: hidden.length, min, items: hidden };
   },
+
+  'claims.build': (db, payload) => buildClaimLedger(db, need(payload, 'briefingId')),
+  'claims.list': (db, payload) => ({ items: listClaims(db, need(payload, 'briefingId'), typeof payload.limit === 'number' ? payload.limit : 50) }),
 
   'analysis.copyedit': (db, payload) => copyedit(db, typeof payload.briefingId === 'string' ? payload.briefingId : undefined),
 
