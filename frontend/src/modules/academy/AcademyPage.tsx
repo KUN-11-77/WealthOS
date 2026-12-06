@@ -21,7 +21,7 @@ type Dossier = {
 };
 type LessonMeta = { id: string; title: string; dek: string; readMinutes: number; conceptIds: string[]; order?: number; track?: string };
 type Lesson = LessonMeta & { question: string; sections: Array<{ title: string; body: string[] }>; sources: Array<{ label: string; url: string }> };
-type Path = { id: string; title: string; subtitle: string; goal: string; modules: string[]; conceptCount: number; caseCount: number; concepts: Array<{ concept_id: string; title: string; module_id: string; level: number; chapter: number }>; cases: Array<{ case_id: string; title: string; year: number | null }> };
+type Path = { id: string; title: string; subtitle: string; goal: string; modules: string[]; conceptCount: number; caseCount: number; lessonCount?: number; lessons?: LessonMeta[]; concepts: Array<{ concept_id: string; title: string; module_id: string; level: number; chapter: number }>; cases: Array<{ case_id: string; title: string; year: number | null }> };
 
 const TABS = [['lesson', '课程'], ['knowledge', '知识体系'], ['cases', '案例研究'], ['reading', '阅读']] as const;
 
@@ -35,8 +35,9 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const nextLesson = lessons.data?.items.find((l) => !readLessons.has(l.id)) ?? null;
   const paths = useCommand<{ paths: Path[] }>('academy.paths');
   const initialTab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab');
+  const initialLessonId = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('lesson');
   const [tab, setTab] = useState<'lesson' | 'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' || initialTab === 'knowledge' ? initialTab : (initialConcept ? 'knowledge' : 'lesson'));
-  const [lessonId, setLessonId] = useState<string | null>(null);
+  const [lessonId, setLessonId] = useState<string | null>(initialLessonId);
   const lesson = useCommand<Lesson>('primer.lesson', { lessonId: lessonId ?? '' }, [lessonId]);
   const [conceptId, setConceptId] = useState<string | null>(initialConcept ?? null);
   const [pathId, setPathId] = useState<string | null>(null);
@@ -188,6 +189,16 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                   <div className="academy-module">Learning Path</div>
                   <h1>{path.title}</h1>
                   <p className="academy2-lead">{path.subtitle} · {path.goal}</p>
+                  {path.lessons?.length ? (
+                    <>
+                      <div className="kicker">课程</div>
+                      <ul className="objectives">
+                        {path.lessons.map((l) => (
+                          <li key={l.id}><button className="linklike" onClick={() => { setPathId(null); setTab('lesson'); setLessonId(l.id); }}>{l.title}</button></li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : null}
                   <div className="kicker">按顺序学习</div>
                   <ol className="path-steps">
                     {path.concepts.map((c, i) => (

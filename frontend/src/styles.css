@@ -860,6 +860,7 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .front-ret-caption { font-size: 8.5px; letter-spacing: .14em; color: var(--faint); text-transform: uppercase; margin-bottom: 5px; }
 
 /* Academy level strip */
+.linklike { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-align: left; }
 .path-steps { list-style: none; padding: 0; margin: 10px 0; border-top: 1px solid var(--line); }
 .path-steps li { border-bottom: 1px solid var(--line); }
 .path-steps button { width: 100%; display: flex; gap: 14px; align-items: flex-start; text-align: left; background: none; border: 0; padding: 10px 0; cursor: pointer; }
