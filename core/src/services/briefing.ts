@@ -391,6 +391,7 @@ export const ANALYSIS_PROMPT = {
 - 美元单位换算：1 billion USD = 10 亿美元。把 B 写成“亿”时必须 ×10；不确定就保留“USD 63.06B”，不要换算。
 - 不得添加 evidence 没有的时间先后（“随后”“在…之后不久”“同日”）；只能写来源明确给出的日期。
 - 转述标题只保留原词含义，不得替换成近义概念（“faults its own bosses”不能写成“高层基调”）。
+- 提到 8-K/10-Q/10-K/12b-25 等申报前，必须确认 packet.evidence 中确实有该 form；没有就完全不提申报。
 - 标题不要用“新手也能看懂 / 一文看懂 / 机制拆解 / 深度解析 / 揭秘”这类教程腔或点击诱饵表述；直接说发生了什么、幅度多大、关键变量是什么。
 - 禁止自行计算比率（PE、利润率、ROIC 等）；只能引用给定数字，或写成“粗略估算”并同时给出分子、分母与各自期间。
 - 跨期比较（如用年度 EPS 对比当日股价）必须写明两个日期与口径，否则不要写。
@@ -577,6 +578,15 @@ async function reviewAndRevise(gen: RedTeamGen, payload: AnalysisPayload, packet
 
 export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (!isConfigured()) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
+  if (topic.kind === 'mover') {
+    try {
+      const co = db.prepare('SELECT company_id FROM companies WHERE ticker=?').get(topic.ref) as { company_id: string } | undefined;
+      if (co) {
+        const { syncFilings } = await import('../infrastructure/sync.ts');
+        await syncFilings(db, [co.company_id]);
+      }
+    } catch { /* best effort; packet still works without filings */ }
+  }
   const packet = buildPacket(db, topic);
   savePacket(db, packet);
   const evidence = packet.evidence;
