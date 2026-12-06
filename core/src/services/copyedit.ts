@@ -27,14 +27,16 @@ export function copyedit(db: Db, briefingId?: string): CopyeditReport & { title:
     ? db.prepare('SELECT title, payload_json FROM briefings WHERE briefing_id=?').get(briefingId)
     : db.prepare("SELECT title, payload_json FROM briefings WHERE status='ok' ORDER BY created_at DESC LIMIT 1").get()) as { title: string; payload_json: string } | undefined;
   if (!row) return { title: '', score: 0, metrics: { sentences: 0, avgSentence: 0, longSentenceRatio: 0, paragraphs: 0, avgParagraph: 0, attributions: 0, numbers: 0, hedges: 0, adverbs: 0, cliches: [] }, issues: ['no briefing'] };
-  const payload = JSON.parse(row.payload_json) as { title: string; dek: string; body: string[]; counterpoint: string };
-  const text = [payload.title, payload.dek, ...payload.body, payload.counterpoint].join('\n');
+  const payload = JSON.parse(row.payload_json) as { title?: string; dek?: string; body?: unknown; counterpoint?: string };
+  const body = Array.isArray(payload.body) ? payload.body.map(String).filter(Boolean) : [];
+  const counterpoint = typeof payload.counterpoint === 'string' ? payload.counterpoint : '';
+  const text = [String(payload.title ?? row.title), String(payload.dek ?? ''), ...body, counterpoint].join('\n');
   const sentences = text.split(/[。！？!?]/).map((s) => s.trim()).filter(Boolean);
   const lens = sentences.map((s) => s.length);
   const avgSentence = lens.length ? lens.reduce((a, b) => a + b, 0) / lens.length : 0;
   const longSentenceRatio = lens.length ? lens.filter((n) => n > 45).length / lens.length : 0;
-  const paragraphs = payload.body.length;
-  const avgParagraph = paragraphs ? payload.body.reduce((a, b) => a + b.length, 0) / paragraphs : 0;
+  const paragraphs = body.length;
+  const avgParagraph = paragraphs ? body.reduce((a, b) => a + b.length, 0) / paragraphs : 0;
   const count = (words: string[]) => words.reduce((n, w) => n + (text.split(w).length - 1), 0);
   const cliches = CLICHES.filter((w) => text.includes(w));
   const metrics = {
