@@ -1671,7 +1671,7 @@
         "忽视同时抛售的拥挤"
       ],
       "formula": "",
-      "en": "liquidity risk",
+      "en": "liquidity",
       "level": 4
     },
     {
@@ -1701,7 +1701,7 @@
         "忽略折扣率在压力下上升"
       ],
       "formula": "",
-      "en": "collateral and margin",
+      "en": "collateral",
       "level": 4
     },
     {
