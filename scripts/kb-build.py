@@ -91,10 +91,24 @@ for cid, module, alias, title in concepts:
     take(same, cap=2, max_total=6)
     take(other, cap=2, max_total=12)
     take(same, cap=3, max_total=12)
+    domain = re.compile(r'contract|price|hedge|risk|market|cost|yield|stock|inventory|bond|derivative|commodity|bank|loan|funding|government|securities|borrow|投资|期货|价格|成本|库存|收益|债券|银行|融资', re.I)
     for book, page, text in picked:
+        tl = text.lower(); term = q.lower()
+        count = tl.count(term)
+        first = tl.find(term)
+        # Reject front matter/acknowledgements and passing mentions that are not
+        # about the concept itself.
+        if re.search(r'Stand Together|Charitable Foundation', text) and count < 3:
+            continue
+        if count < 1:
+            continue
+        if count < 2 and not (0 <= first < 1200 and domain.search(text)):
+            continue
         # find a passage on that page containing the term
         row = con.execute('SELECT passage_id,text FROM kb_passages WHERE book_id=? AND page_no=? ORDER BY seq LIMIT 20', (book, page)).fetchall()
-        target = next((r for r in row if q.lower() in r[1].lower()), row[0] if row else None)
+        target = next((r for r in row if q.lower() in r[1].lower()), None)
+        # Do not attach an arbitrary passage when the term is absent: that is how
+        # "term structure" ended up linked to a sustainability page.
         if not target: continue
         con.execute('INSERT OR REPLACE INTO kb_concept_sources (concept_id,passage_id,book_id,page_no,score) VALUES (?,?,?,?,?)',
                     (cid, target[0], book, page, 1.0))

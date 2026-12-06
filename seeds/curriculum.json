@@ -1461,7 +1461,7 @@
         "忽略库存与便利收益"
       ],
       "formula": "F(t,T) = S(t) × e^{(r+u−y)(T−t)}",
-      "en": "term structure",
+      "en": "yield curve",
       "level": 4
     },
     {
@@ -1491,7 +1491,7 @@
         "忽略库容上限"
       ],
       "formula": "持有成本 = 仓储 + 保险 + 资金成本",
-      "en": "crude oil storage cost",
+      "en": "convenience yield",
       "level": 4
     },
     {
