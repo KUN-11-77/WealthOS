@@ -2,7 +2,7 @@ import type { Db } from '../infrastructure/db.ts';
 import type { ResearchPacket } from './packet.ts';
 import { newId } from '../infrastructure/log.ts';
 
-export type ContentLevel = 'feature' | 'brief' | 'market_pulse' | 'hold';
+export type ContentLevel = 'news_brief' | 'business_explainer' | 'deep_dive' | 'market_pulse' | 'hold';
 
 export function startRun(db: Db, topic: { kind: string; ref: string }) {
   const id = newId('run');
@@ -42,7 +42,13 @@ export function decideLevel(input: {
   if (!hasNews) return { level: 'market_pulse', reasons: ['只有行情与数据，没有可核验的新闻事件'] };
   if (reviewVerdict !== 'PASS') return { level: 'hold', reasons: [`审稿未通过：${reviewVerdict ?? 'unknown'}`] };
   if (proseScore < 80) return { level: 'hold', reasons: [`文风 ${proseScore} < 80`] };
-  if (readabilityScore < 80) return { level: 'brief', reasons: [`可读性 ${readabilityScore} < 80，不得作为 Feature`] };
-  if (bodyParagraphs >= 4 && proseScore >= 85) return { level: 'feature', reasons: ['一手材料 + 独立来源 + 审稿 PASS + 段落充足'] };
-  return { level: 'brief', reasons: ['事实可靠，但分析深度或篇幅不足以成为 Feature'] };
+  if (readabilityScore < 80) return { level: 'news_brief', reasons: [`可读性 ${readabilityScore} < 80，降为 News Brief`] };
+  const independent = new Set(packet.evidence.map((e) => e.source).filter(Boolean)).size;
+  if (bodyParagraphs >= 6 && proseScore >= 88 && readabilityScore >= 85 && independent >= 3) {
+    return { level: 'deep_dive', reasons: ['一手材料 + ≥3 来源 + 审稿 PASS + 可读性 ≥85'] };
+  }
+  if (bodyParagraphs >= 4 && readabilityScore >= 80) {
+    return { level: 'business_explainer', reasons: ['一手材料 + 审稿 PASS + 可读性 ≥80，解释机制但不足以做 Deep Dive'] };
+  }
+  return { level: 'news_brief', reasons: ['事实可靠，但篇幅/深度只能作为 News Brief'] };
 }

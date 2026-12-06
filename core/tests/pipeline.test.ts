@@ -23,11 +23,12 @@ test('research gate: price-only evidence fails', () => {
 });
 
 test('level: feature requires pass, prose and readability', () => {
-  const base = { topicKind: 'event', packet, reviewVerdict: 'PASS', proseScore: 90, readabilityScore: 88, hasNews: true, bodyParagraphs: 5 };
-  assert.equal(decideLevel(base).level, 'feature');
-  assert.equal(decideLevel({ ...base, readabilityScore: 70 }).level, 'brief');
+  const base = { topicKind: 'event', packet, reviewVerdict: 'PASS', proseScore: 90, readabilityScore: 88, hasNews: true, bodyParagraphs: 6 };
+  assert.equal(decideLevel(base).level, 'deep_dive');
+  assert.equal(decideLevel({ ...base, readabilityScore: 70 }).level, 'news_brief');
   assert.equal(decideLevel({ ...base, reviewVerdict: 'REVISE' }).level, 'hold');
   assert.equal(decideLevel({ ...base, hasNews: false }).level, 'market_pulse');
+  assert.equal(decideLevel({ ...base, bodyParagraphs: 4 }).level, 'business_explainer');
 });
 
 test('readability: boilerplate and long sentences score below clean prose', () => {

@@ -2,6 +2,16 @@
 
 人工审核结论（2026-12-06）：10 篇全部退回；黄金样本归零。
 
+## 〇、内容形态
+
+| 形态 | 说明 | content_level |
+| --- | --- | --- |
+| News Brief | 3 分钟，事实、背景、影响、必要知识 | `news_brief` |
+| Business Explainer | 8–10 分钟，机制、商业模式、财务/经济逻辑 | `business_explainer` |
+| Deep Dive | 专题，公司/产业链/宏观/历史 | `deep_dive` |
+| Market Pulse | 只有行情数据，不强行分析 | `market_pulse` |
+| Hold | 证据不足或高风险，暂停 | `hold` |
+
 ## 一、日报结构
 
 1. **Lead Story**：当日最值得关注的一件商业事件。必须有事件、有原始材料、有机制、有不同解释。

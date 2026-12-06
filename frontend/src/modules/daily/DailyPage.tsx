@@ -48,7 +48,7 @@ export function DailyPage() {
 
       <article className="daily-article" id="lead">
         <div className="daily-masthead">{PUBLICATION.name} · {PUBLICATION.nameZh}</div>
-        <div className="daily-kicker">{a.contentLevel ? `${a.contentLevel.toUpperCase()} · ` : ''}{a.topicKind === 'mover' ? `COMPANY · ${a.topicRef}` : 'FRONT PAGE · MARKETS'}</div>
+        <div className="daily-kicker">{a.contentLevel ? `${contentLevelLabel(a.contentLevel)} · ` : ''}{a.topicKind === 'mover' ? `COMPANY · ${a.topicRef}` : 'FRONT PAGE · MARKETS'}</div>
         <h1 className="daily-headline">{a.payload.title}</h1>
         {a.payload.dek ? <p className="daily-dek">{a.payload.dek}</p> : null}
         <div className="daily-byline">WEALTHOS RESEARCH DESK · {timeAgo(a.createdAt)}</div>

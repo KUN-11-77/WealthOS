@@ -83,7 +83,7 @@ export function TodayPage() {
 
       {a ? (
         <section className="front-lead" onClick={() => navigate('#/daily')} role="button" tabIndex={0}>
-          <div className="front-kicker">{a.contentLevel ? `${a.contentLevel.toUpperCase()} · ` : ''}{a.topicKind === 'mover' ? `公司 · ${a.topicRef}` : '头版 · 市场与商业'}</div>
+          <div className="front-kicker">{a.contentLevel ? `${contentLevelLabel(a.contentLevel)} · ` : ''}{a.topicKind === 'mover' ? `公司 · ${a.topicRef}` : '头版 · 市场与商业'}</div>
           <h2 className="front-headline">{a.payload.title}</h2>
           {a.payload.dek ? <p className="front-dek">{a.payload.dek}</p> : null}
           {paper.data?.leadReturns?.length ? (
