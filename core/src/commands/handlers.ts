@@ -180,10 +180,11 @@ export const handlers: Record<string, Handler> = {
 
   'briefing.pruneLowQuality': (db, payload) => {
     const min = typeof payload.min === 'number' ? payload.min : 80;
-    const rows = db.prepare("SELECT briefing_id, title FROM briefings WHERE status='ok'").all() as Array<{ briefing_id: string; title: string }>;
+    const rows = db.prepare("SELECT briefing_id, title, review_state FROM briefings WHERE status='ok'").all() as Array<{ briefing_id: string; title: string; review_state: string | null }>;
     const hidden: string[] = [];
     for (const r of rows) {
-      if (copyedit(db, r.briefing_id).score < min) {
+      const floor = r.review_state === 'data-brief' ? Math.min(min, 70) : min;
+      if (copyedit(db, r.briefing_id).score < floor) {
         db.prepare("UPDATE briefings SET status='hidden' WHERE briefing_id=?").run(r.briefing_id);
         hidden.push(r.title);
       }

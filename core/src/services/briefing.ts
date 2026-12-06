@@ -488,8 +488,8 @@ function publishDataBrief(db: Db, topic: BriefingTopic, packet: ReturnType<typeo
   const payload: AnalysisPayload = {
     title: quote ? `${quote.label} ${quote.value}｜数据简报` : `${topic.title}｜数据简报`,
     dek: '数据简报：只列可核验的价格与财务事实，不推断原因。',
-    body,
-    counterpoint: '这是一份事实清单，不是因果解释；把价格变化归因于某条新闻需要额外的成交量、公告或分析师数据。',
+    body: body.map(tightenProse),
+    counterpoint: tightenProse('这是一份事实清单，不是因果解释。把价格变化归因于某条新闻，需要额外的成交量、公告或分析师数据。'),
     watch: packet.unknowns.slice(0, 3),
   };
   const id = newId('brief');
