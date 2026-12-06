@@ -58,6 +58,7 @@ import { generateEdition, listEditions, type Slot } from '../services/edition.ts
 import { getProgress, listProgress, markProgress } from '../services/progress.ts';
 import { getWeeklyReview } from '../services/weekly.ts';
 import { buildPacket, decidePacket, editorialQueue, editorialStats, savePacket } from '../services/packet.ts';
+import { notify } from '../services/notify.ts';
 import { getJob, listJobs, submitJob } from '../services/jobs.ts';
 import { generateAnalysis, generateBriefing, listBriefings, selectTopics, todayBriefings } from '../services/briefing.ts';
 import { addCaseEvidence, addHypothesis, concludeCase, createCase, exportCaseMarkdown, getCase, listCases, listViewpoints, reviewCase, suggestEvidence, triageCases } from '../services/cases.ts';
@@ -188,6 +189,7 @@ export const handlers: Record<string, Handler> = {
 
   'editorial.queue': (db, payload) => ({ items: editorialQueue(db, typeof payload.limit === 'number' ? payload.limit : 10) }),
   'editorial.stats': (db) => editorialStats(db),
+  'notify.test': () => { notify('The Ledger', '推送通道已连接：早报 07:00、收盘 16:10、周报周日 18:00'); return { ok: true }; },
 
   'editorial.decide': (db, payload) => {
     const decision = String(payload.decision ?? '');

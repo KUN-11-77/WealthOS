@@ -149,7 +149,7 @@ function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept
       <p className="lesson-hook">{concept.plain}</p>
 
       <div className="row" style={{ gap: 8, marginBottom: 16 }}>
-        <button className="btn primary sm" onClick={onTeach} disabled={busy}>{busy ? '备课中…' : '用真实案例讲这一节'}</button>
+        <button className="btn ghost sm" onClick={onTeach} disabled={busy}>{busy ? '生成中…' : '读这一节的案例'}</button>
         {concept.textbookUrl ? <a className="btn ghost sm" href={concept.textbookUrl} target="_blank" rel="noreferrer">打开教材章节</a> : null}
         <span className="tiny faint">已讲 {concept.lessonCount} 次</span>
         {prog.data ? <span className="badge accent">{prog.data.status === 'mastered' ? '已掌握' : '已学'}</span> : null}
@@ -161,13 +161,13 @@ function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept
 
       <div className="lesson-grid">
         <section>
-          <div className="kicker">学完你应该能</div>
+          <div className="kicker">本章要点</div>
           <ul className="objectives">{concept.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>
           <div className="kicker" style={{ marginTop: 18 }}>关键术语</div>
           <div className="terms">
             {concept.terms.map((t) => <div key={t.term}><b>{t.term}</b>{t.plain}</div>)}
           </div>
-          <div className="kicker" style={{ marginTop: 18 }}>常见误区</div>
+          <div className="kicker" style={{ marginTop: 18 }}>容易混淆</div>
           <ul className="objectives">{concept.pitfalls.map((o, i) => <li key={i}>{o}</li>)}</ul>
         </section>
         <aside className="lesson-side">
@@ -199,26 +199,26 @@ function LessonView({ lesson }: { lesson: Lesson }) {
 
       <div className="lesson-grid">
         <section>
-          <div className="kicker">先讲清楚这个概念</div>
+          <div className="kicker">正文</div>
           <p className="lesson-body">{p.conceptPlain}</p>
-          <div className="kicker" style={{ marginTop: 18 }}>案例</div>
+          <div className="kicker" style={{ marginTop: 22 }}>案例</div>
           <p className="lesson-body">{p.caseNarrative}</p>
         </section>
-        <aside className="lesson-side">
+        <aside className="lesson-side lesson-margin">
           <div className="kicker">机制</div>
           <ol className="mechanism">
-            {p.mechanism.map((m, i) => <li key={i}><span className="mech-num">{String(i + 1).padStart(2, '0')}</span>{m}</li>)}
+            {p.mechanism.map((m, i) => <li key={i}>{m}</li>)}
           </ol>
           {lesson.facts.length ? (
-            <><div className="kicker" style={{ marginTop: 14 }}>关键数字</div>
+            <><div className="kicker" style={{ marginTop: 16 }}>数字</div>
               <ul className="facts">{lesson.facts.slice(0, 4).map((f, i) => <li key={i}>{f}</li>)}</ul></>
           ) : null}
         </aside>
       </div>
 
-      <div className="lesson-callout">
-        <div><b>教材怎么说</b>{p.textbookSays}</div>
-        <div><b>反方 / 不确定</b>{p.counterpoint}</div>
+      <div className="lesson-notes">
+        <div className="lesson-note"><span className="kicker">教材</span><p>{p.textbookSays}</p></div>
+        <div className="lesson-note"><span className="kicker">反例</span><p>{p.counterpoint}</p></div>
       </div>
       <p className="lesson-takeaway">{p.takeaway}</p>
       <div className="lesson-sources tiny faint">

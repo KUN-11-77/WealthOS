@@ -847,3 +847,10 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .level-card em { display: block; font-style: normal; font-size: 9px; color: var(--muted); }
 .level-card.active { border-color: var(--accent); background: rgba(201,162,39,.06); }
 .level-card:disabled { opacity: .35; cursor: default; }
+
+/* Book-like lesson notes instead of AI callout cards */
+.lesson-margin { border-left: 1px solid var(--line); padding-left: 16px; }
+.lesson-margin .mechanism li { font-size: 13px; line-height: 1.7; margin: 0 0 8px; color: var(--muted); }
+.lesson-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; border-top: 1px solid var(--line); margin: 26px 0 0; padding-top: 16px; }
+.lesson-note p { font-family: var(--serif); font-size: 14.5px; line-height: 1.8; color: var(--ink-soft); margin: 6px 0 0; }
+.lesson-takeaway { font-family: var(--serif); font-size: 17px; line-height: 1.8; margin: 24px 0 8px; color: var(--ink); }

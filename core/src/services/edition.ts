@@ -1,4 +1,5 @@
 import type { Db } from '../infrastructure/db.ts';
+import { notify } from './notify.ts';
 import { newId, log } from '../infrastructure/log.ts';
 import { generateAnalysis, selectTopics } from './briefing.ts';
 import { generateLesson } from './lesson.ts';
@@ -33,6 +34,10 @@ export async function generateEdition(db: Db, slot: Slot, date = new Date().toIS
   }
   const status = analysis.status === 'ok' ? 'published' : 'skipped';
   record(db, date, slot, status, analysis.briefingId ?? null, lessonId, analysis.message);
+  if (status === 'published') {
+    const label = slot === 'morning' ? 'The Ledger · 早报' : slot === 'closing' ? 'The Ledger · 收盘' : 'The Ledger · 周报';
+    notify(label, analysis.title ?? '今日分析已发布');
+  }
   log('info', 'edition.generated', { slot, status, topic: topic.title });
   return { status, slot, briefingId: analysis.briefingId ?? null, lessonId, message: analysis.message };
 }
@@ -53,7 +58,8 @@ export async function ensureEditions(db: Db): Promise<number> {
   }
   if (now.getDay() === 0 && hour >= 18 && !hasEdition(db, date, 'weekly')) {
     const review = getWeeklyReview(db, now);
-    record(db, date, 'weekly', 'published', null, null, `weekly review: ${review.stats.concepts} concepts, ${review.questions.length} questions`);
+    record(db, date, 'weekly', 'published', null, null, `weekly review: ${review.stats.concepts} concepts`);
+    notify('The Ledger · 周报', `本周 ${review.stats.concepts} 个概念已复盘`);
     made += 1;
   }
   return made;

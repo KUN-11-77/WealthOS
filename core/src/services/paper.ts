@@ -25,19 +25,39 @@ export function getPaper(db: Db) {
   const leadSymbol = analysis?.topicRef && /^[A-Z.]{1,6}$/.test(analysis.topicRef) ? analysis.topicRef : null;
   const leadQuote = leadSymbol ? getQuote(db, leadSymbol) : null;
   let leadReturns: Array<{ label: string; value: number }> | null = null;
-  if (leadSymbol && leadQuote?.price) {
-    const bars = getBars(db, leadSymbol, 65);
-    const ret = (n: number) => {
-      if (bars.length < n + 1) return null;
-      const start = bars[bars.length - 1 - n].close;
-      return start ? Number((((leadQuote.price! - start) / start) * 100).toFixed(2)) : null;
-    };
-    leadReturns = [
-      { label: '1D', value: leadQuote.changePct ?? 0 },
-      { label: '5D', value: ret(5) ?? 0 },
-      { label: '20D', value: ret(20) ?? 0 },
-      { label: '60D', value: ret(60) ?? 0 },
-    ].filter((r) => Number.isFinite(r.value));
+  if (leadSymbol) {
+    // Prefer the packet that produced the article, so the bars and the prose agree.
+    const packet = db.prepare("SELECT calculations_json FROM research_packets WHERE topic_ref=? ORDER BY created_at DESC LIMIT 1").get(leadSymbol) as { calculations_json: string } | undefined;
+    if (packet) {
+      try {
+        const calcs = JSON.parse(packet.calculations_json) as Array<{ name: string; value: string }>;
+        const pick = (name: string) => {
+          const hit = calcs.find((c) => c.name === name);
+          const n = hit ? Number.parseFloat(hit.value) : NaN;
+          return Number.isFinite(n) ? n : null;
+        };
+        const mapped: Array<{ label: string; value: number }> = [];
+        for (const [label, name] of [['1D', '1 日收益'], ['5D', '5 日收益'], ['20D', '20 日收益'], ['60D', '60 日收益']] as const) {
+          const v = pick(name);
+          if (v !== null) mapped.push({ label, value: v });
+        }
+        if (mapped.length) leadReturns = mapped;
+      } catch { /* fall through to bars */ }
+    }
+    if (!leadReturns && leadQuote?.price) {
+      const bars = getBars(db, leadSymbol, 65);
+      const ret = (n: number) => {
+        if (bars.length < n + 1) return null;
+        const start = bars[bars.length - 1 - n].close;
+        return start ? Number((((leadQuote.price! - start) / start) * 100).toFixed(2)) : null;
+      };
+      leadReturns = [
+        { label: '1D', value: leadQuote.changePct ?? 0 },
+        { label: '5D', value: ret(5) ?? 0 },
+        { label: '20D', value: ret(20) ?? 0 },
+        { label: '60D', value: ret(60) ?? 0 },
+      ].filter((r) => Number.isFinite(r.value));
+    }
   }
   let leadImage: string | null = null;
   if (leadSymbol) {

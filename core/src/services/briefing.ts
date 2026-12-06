@@ -339,6 +339,17 @@ export type AnalysisPayload = { title: string; dek: string; body: string[]; coun
 
 const AI_TELLS = ['值得注意的是', '总而言之', '综上所述', '在当今', '随着', '无疑', '众所周知', '这标志着', '不可否认'];
 
+function strayPercents(text: string, packet: ReturnType<typeof buildPacket>): string[] {
+  const allowed = new Set<number>();
+  for (const m of JSON.stringify(packet).matchAll(/-?\d+(?:\.\d+)?/g)) allowed.add(Math.abs(Number(m[0])));
+  const list: string[] = [];
+  for (const m of text.matchAll(/(\d+\.\d+)\s*%/g)) {
+    const v = Number(m[1]);
+    if (![...allowed].some((a) => Math.abs(a - Math.abs(v)) < 0.02)) list.push(`${m[1]}%`);
+  }
+  return list;
+}
+
 export function lintAnalysis(text: string): string[] {
   const problems: string[] = [];
   for (const w of AI_TELLS) if (text.includes(w)) problems.push(`banned: ${w}`);
@@ -435,6 +446,8 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   };
   const all = [payload.title, payload.dek, ...payload.body, payload.counterpoint].join('\n');
   const problems = lintAnalysis(all);
+  const stray = strayPercents(all, packet);
+  if (stray.length) problems.push(`unsupported percentages: ${stray.slice(0, 4).join(', ')}`);
   if (!payload.title || payload.body.length < 3) problems.push('body needs >=3 paragraphs');
   if (problems.length) return { status: 'style_rejected', briefingId: null, message: problems.join('; ') };
 
