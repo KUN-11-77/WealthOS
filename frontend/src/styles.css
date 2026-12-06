@@ -861,6 +861,18 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .path-num { font-family: var(--serif); font-size: 12px; color: var(--accent); min-width: 24px; }
 .path-steps b { display: block; font-size: 14px; font-weight: 500; }
 .path-steps em { display: block; font-style: normal; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.lesson-list { gap: 4px; }
+.lesson-article { max-width: 720px; padding: 10px 0 40px; }
+.lesson-article h1 { font-family: var(--serif); font-size: 40px; line-height: 1.15; margin: 10px 0 12px; }
+.lesson-dek { font-family: var(--serif); font-size: 18px; line-height: 1.7; color: var(--muted); margin-bottom: 14px; }
+.lesson-question { border-left: 2px solid var(--accent); padding-left: 14px; font-size: 15px; line-height: 1.7; margin: 18px 0 8px; }
+.lesson-section { display: grid; grid-template-columns: 38px 1fr; column-gap: 12px; border-top: 1px solid var(--line); padding: 20px 0 6px; }
+.lesson-no { grid-column: 1; grid-row: 1; font-family: var(--serif); font-size: 12px; color: var(--accent); padding-top: 6px; }
+.lesson-section h2, .lesson-section p { grid-column: 2; }
+.lesson-section h2 { font-family: var(--serif); font-size: 22px; font-weight: 500; margin: 0 0 8px; }
+.lesson-section p { font-size: 15px; line-height: 1.85; margin: 0 0 10px; }
+.lesson-sources { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+.lesson-sources a { font-size: 12px; color: var(--accent); text-decoration: none; }
 .path-strip { grid-column: 1 / -1; border-bottom: 1px solid var(--line); padding: 0 0 20px; margin-bottom: 4px; }
 .path-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
 .path-card { text-align: left; border: 1px solid var(--line); background: var(--surface); padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }

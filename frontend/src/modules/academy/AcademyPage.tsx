@@ -19,17 +19,22 @@ type Dossier = {
   cases: Array<{ caseId: string; title: string; year: number | null; summary: string }>; sources: string[]; gaps: string[];
   evidenceGrade?: string; evidenceCounts?: { A: number; B: number; C: number };
 };
+type LessonMeta = { id: string; title: string; dek: string; readMinutes: number; conceptIds: string[] };
+type Lesson = LessonMeta & { question: string; sections: Array<{ title: string; body: string[] }>; sources: Array<{ label: string; url: string }> };
 type Path = { id: string; title: string; subtitle: string; goal: string; modules: string[]; conceptCount: number; caseCount: number; concepts: Array<{ concept_id: string; title: string; module_id: string; level: number; chapter: number }>; cases: Array<{ case_id: string; title: string; year: number | null }> };
 
-const TABS = [['knowledge', '知识体系'], ['cases', '案例研究'], ['reading', '阅读']] as const;
+const TABS = [['lesson', '课程'], ['knowledge', '知识体系'], ['cases', '案例研究'], ['reading', '阅读']] as const;
 
 export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const tree = useCommand<{ modules: Module[] }>('curriculum.tree');
   const cases = useCommand<{ items: CaseItem[] }>('academy.cases');
   const books = useCommand<{ items: Book[] }>('kb.books');
+  const lessons = useCommand<{ items: LessonMeta[] }>('primer.lessons');
   const paths = useCommand<{ paths: Path[] }>('academy.paths');
   const initialTab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab');
-  const [tab, setTab] = useState<'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' ? initialTab : 'knowledge');
+  const [tab, setTab] = useState<'lesson' | 'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' || initialTab === 'knowledge' ? initialTab : (initialConcept ? 'knowledge' : 'lesson'));
+  const [lessonId, setLessonId] = useState<string | null>(null);
+  const lesson = useCommand<Lesson>('primer.lesson', { lessonId: lessonId ?? '' }, [lessonId]);
   const [conceptId, setConceptId] = useState<string | null>(initialConcept ?? null);
   const [pathId, setPathId] = useState<string | null>(null);
   const [caseId, setCaseId] = useState<string | null>(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('case'));
@@ -45,6 +50,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const detail = useCommand<null | { title: string; year: number | null; era: string; summary: string; facts: string[]; sources: Array<{ label: string; url: string }>; concepts: Array<{ conceptId: string; title: string; plain: string }>; readings: Array<{ conceptId: string; title: string; excerpts: Array<{ book: string; page: number; text: string; kind: string }> }>; theory: Array<{ conceptId: string; question: string; title: string; textbook: string; chapter: number }>; background?: string | null; processText?: string | null; mechanismText?: string | null; debate?: string | null; impact?: string | null }>('academy.case', { caseId: caseId ?? '' }, [caseId]);
 
   useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
+  useEffect(() => { const first = lessons.data?.items?.[0]?.id; if (!lessonId && first) setLessonId(first); }, [lessons.data, lessonId]);
   const concept = tree.data?.modules.flatMap((m) => m.concepts).find((c) => c.conceptId === conceptId) ?? null;
 
 
@@ -58,6 +64,46 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
           {TABS.map(([k, label]) => <button key={k} className={`chip ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
         </div>
       </header>
+
+      {tab === 'lesson' ? (
+        <div className="academy2-grid">
+          <aside className="academy2-toc lesson-list">
+            <div className="kicker">Pilot Lessons</div>
+            {(lessons.data?.items ?? []).map((l) => (
+              <button key={l.id} className={`toc-item ${lessonId === l.id ? 'active' : ''}`} onClick={() => setLessonId(l.id)}>
+                <span className="toc-name">{l.title}</span>
+                <span className="toc-chapter">{l.readMinutes} 分钟</span>
+              </button>
+            ))}
+          </aside>
+          <main className="academy2-main">
+            {lesson.data ? (
+              <article className="lesson-article">
+                <div className="academy-module">THE PRIMER · PILOT LESSON</div>
+                <h1>{lesson.data.title}</h1>
+                <p className="lesson-dek">{lesson.data.dek}</p>
+                <p className="lesson-question">{lesson.data.question}</p>
+                {lesson.data.sections.map((sec, i) => (
+                  <section key={i} className="lesson-section">
+                    <div className="lesson-no">{String(i + 1).padStart(2, '0')}</div>
+                    <h2>{sec.title}</h2>
+                    {sec.body.map((p, j) => <p key={j}>{p}</p>)}
+                  </section>
+                ))}
+                <div className="lesson-sources">
+                  <div className="kicker">Sources & Further Reading</div>
+                  {lesson.data.sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>)}
+                  <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
+                    {lesson.data.conceptIds.map((id) => (
+                      <button key={id} className="btn ghost sm" onClick={() => { setTab('knowledge'); setConceptId(id); }}>相关概念 · {id.replace('c-', '')} →</button>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            ) : <div className="daily-empty">加载课程…</div>}
+          </main>
+        </div>
+      ) : null}
 
       {tab === 'knowledge' ? (
         <div className="academy2-grid">

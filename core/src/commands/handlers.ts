@@ -60,6 +60,7 @@ import { getWeeklyReview } from '../services/weekly.ts';
 import { buildPacket, decidePacket, editorialQueue, editorialStats, savePacket } from '../services/packet.ts';
 import { notify } from '../services/notify.ts';
 import { getJob, jobStats, listJobs, submitJob } from '../services/jobs.ts';
+import { getLesson as getPrimerLesson, listLessons as listPrimerLessons } from './primer.ts';
 import { conceptReading } from '../services/reading.ts';
 import { copyedit } from '../services/copyedit.ts';
 import { buildClaimLedger, claimCoverage, listClaims } from '../services/claims.ts';
@@ -412,14 +413,19 @@ export const handlers: Record<string, Handler> = {
     const linked = db.prepare(`SELECT b.title AS book, s.page_no AS page, p.text AS text
       FROM kb_concept_sources s JOIN kb_passages p ON p.passage_id=s.passage_id
       JOIN kb_books b ON b.book_id=s.book_id WHERE s.concept_id=? ORDER BY s.page_no`).all(id) as Array<{ book: string; page: number; text: string }>;
-    const linkedDefs = linked.filter((e) => isDefinition(e.text)).map((e) => ({ ...e, kind: '定义' }));
+    const isJunk = (text: string) => {
+      const urls = (text.match(/https?:\/\//g) ?? []).length;
+      return urls > 1 || /(^|\n)\s*(A\d+|\[\d+\]|References|Bibliography)/i.test(text) || (/American Institute of Certified|OpenStax\./i.test(text) && text.length < 1200);
+    };
+    const linkedDefs = linked.filter((e) => isDefinition(e.text) && !isJunk(e.text)).map((e) => ({ ...e, kind: '定义' }));
     const graded = reading.excerpts.map((e) => {
       const toc = /learning outcomes|table of contents|key terms|review questions|chapter \d+\b/i.test(e.text) && e.text.length < 1800;
       const def = isDefinition(e.text);
-      const grade = !hasSources ? 'C' : toc || e.text.length < 160 ? 'C' : def || e.kind === '机制' ? 'A' : (e.kind === '例子' || e.kind === '分歧') ? 'B' : 'C';
-      return { ...e, grade };
+      const junk = isJunk(e.text);
+      const grade = junk || !hasSources ? 'C' : toc || e.text.length < 160 ? 'C' : def || e.kind === '机制' ? 'A' : (e.kind === '例子' || e.kind === '分歧') ? 'B' : 'C';
+      return { ...e, grade, junk };
     });
-    const byKind = (kind: string) => graded.filter((e) => e.kind === kind);
+    const byKind = (kind: string) => graded.filter((e) => e.kind === kind && !e.junk);
     const counts = { A: graded.filter((e) => e.grade === 'A').length, B: graded.filter((e) => e.grade === 'B').length, C: graded.filter((e) => e.grade === 'C').length };
     const evidenceGrade = !hasSources ? 'D' : graded.some((e) => e.grade === 'A') ? 'A' : graded.some((e) => e.grade === 'B') ? 'B' : graded.length ? 'C' : 'D';
     const cases = db.prepare("SELECT case_id,title,year,summary FROM case_studies WHERE concept_ids_json LIKE ? ORDER BY year DESC").all(`%${id}%`) as Array<Record<string, unknown>>;
@@ -444,7 +450,7 @@ export const handlers: Record<string, Handler> = {
       mechanism: byKind('机制'),
       examples: byKind('例子'),
       debates: byKind('分歧'),
-      reading: graded,
+      reading: graded.filter((e) => !e.junk),
       evidenceGrade,
       evidenceCounts: hasSources ? counts : { A: 0, B: 0, C: 0 },
       sourceCount: Number(srcStats.n),
@@ -479,6 +485,15 @@ export const handlers: Record<string, Handler> = {
       WHERE n.understand != '' OR n.unclear != '' OR n.examples != ''
       ORDER BY n.updated_at DESC`).all() as Array<Record<string, unknown>>;
     return { items: rows.map((r) => ({ conceptId: r.concept_id, title: r.title, understand: r.understand, unclear: r.unclear, examples: r.examples, updatedAt: r.updated_at })) };
+  },
+
+
+  'primer.lessons': () => ({ items: listPrimerLessons() }),
+  'primer.lesson': (_db, payload) => {
+    const id = need(payload, 'lessonId');
+    const lesson = getPrimerLesson(id);
+    if (!lesson) throw new CommandFailure('NOT_FOUND', 'lesson not found');
+    return lesson;
   },
 
   'academy.cases': (db) => {
