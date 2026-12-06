@@ -78,7 +78,7 @@ function eventEvidence(db: Db, eventId: string): EvidenceItem[] {
        JOIN sources s ON s.source_id = a.source_id WHERE ea.event_id = ? ORDER BY a.published_at DESC LIMIT 6`,
     )
     .all(eventId) as Array<Record<string, unknown>>;
-  return rows.map((r) => ({
+  const items = rows.map((r) => ({
     sourceId: String(r.article_id),
     title: String(r.title),
     summary: r.summary ? String(r.summary) : null,
@@ -86,6 +86,27 @@ function eventEvidence(db: Db, eventId: string): EvidenceItem[] {
     source: String(r.source),
     publishedAt: r.published_at ? String(r.published_at) : null,
   }));
+  if (items.length < 3) {
+    const ids = items.map((i) => i.sourceId);
+    const related = db.prepare(
+      `SELECT DISTINCT a.article_id, a.title, a.summary, a.url, a.published_at, s.name AS source
+       FROM event_articles ea
+       JOIN article_entities ae1 ON ae1.article_id = ea.article_id AND ae1.entity_type IN ('company','instrument')
+       JOIN article_entities ae2 ON ae2.entity_type = ae1.entity_type AND ae2.entity_id = ae1.entity_id
+       JOIN articles a ON a.article_id = ae2.article_id
+       JOIN sources s ON s.source_id = a.source_id
+       WHERE ea.event_id = ? AND ae2.article_id NOT IN (SELECT article_id FROM event_articles WHERE event_id = ?)
+       ORDER BY a.published_at DESC LIMIT 4`,
+    ).all(eventId, eventId) as Array<Record<string, unknown>>;
+    for (const r of related) {
+      const id = String(r.article_id);
+      if (ids.includes(id)) continue;
+      ids.push(id);
+      items.push({ sourceId: id, title: String(r.title), summary: r.summary ? String(r.summary) : null, url: String(r.url), source: String(r.source), publishedAt: r.published_at ? String(r.published_at) : null });
+      if (items.length >= 4) break;
+    }
+  }
+  return items;
 }
 
 function marketEvidence(db: Db, symbol: string): EvidenceItem[] {
@@ -492,7 +513,7 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   const gen = defaultGenerator(1800);
   if (!gen) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
 
-  const user = JSON.stringify({ topic: topic.title, evidence }, null, 2);
+  const user = JSON.stringify({ topic: topic.title, evidence, market: packet.market, calculations: packet.calculations, facts: packet.facts, counter: packet.counter, unknowns: packet.unknowns, concepts: packet.concepts }, null, 2);
   let out;
   try { out = await gen({ system: ANALYSIS_PROMPT.system, user }); } catch (e) { return { status: 'error', briefingId: null, message: (e as Error).message }; }
   const cost = estimateCost(out.promptTokens, out.completionTokens);
