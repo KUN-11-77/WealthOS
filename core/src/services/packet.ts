@@ -46,8 +46,16 @@ export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
 
   const market: Array<{ label: string; value: string }> = [];
   const calculations: Array<{ name: string; formula: string; value: string }> = [];
-  const sym = /^[A-Z.]{1,6}$/.test(topic.ref) ? topic.ref : null;
-  if (sym && (topic.kind === 'mover' || topic.kind === 'sector')) {
+  let sym = /^[A-Z.]{1,6}$/.test(topic.ref) ? topic.ref : null;
+  if (!sym && topic.kind === 'event') {
+    const ev = db.prepare('SELECT title FROM events WHERE event_id=?').get(topic.ref) as { title: string } | undefined;
+    if (ev) {
+      const companies = db.prepare('SELECT ticker, name FROM companies').all() as Array<{ ticker: string; name: string }>;
+      const hit = companies.find((c) => c.name.length > 3 && ev.title.toLowerCase().includes(c.name.toLowerCase()));
+      if (hit) sym = hit.ticker;
+    }
+  }
+  if (sym) {
     const q = getQuote(db, sym);
     if (q) market.push({ label: `${sym} 最新价`, value: `${q.price} (${q.changePct ?? 0}%)` });
     const r = returns(db, sym);
