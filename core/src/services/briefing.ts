@@ -1,6 +1,7 @@
 import type { Db } from '../infrastructure/db.ts';
 import { newId, log } from '../infrastructure/log.ts';
 import { estimateCost, isConfigured, type Citation, type EvidenceItem, validateCitations, defaultGenerator, addSpendUsd } from '../infrastructure/intelligence.ts';
+import { scoreProse } from './copyedit.ts';
 import { getBars, getQuote, getWatchlist, getMacro } from './market.ts';
 import { evaluateAnalysis, parseAiReview, type AiReview } from './quality.ts';
 import { loadPrompt } from './prompts.ts';
@@ -559,6 +560,8 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (!payload.title || payload.body.length < 3) problems.push('body needs >=3 paragraphs');
   if (problems.length) return { status: 'style_rejected', briefingId: null, message: problems.join('; ') };
 
+  const prose = scoreProse(payload.title, payload.dek, payload.body, payload.counterpoint);
+  if (prose.score < 80) return { status: 'held', briefingId: null, message: `文风 ${prose.score} 分，低于 80：${prose.issues.join('；')}` };
   let quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
   const verdict = reviewPacket(db, packet, quality.checks);
   if (verdict === 'REJECT') return { status: 'rejected', briefingId: null, message: '反方审查拒绝发布' };

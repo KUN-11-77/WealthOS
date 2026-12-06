@@ -22,15 +22,10 @@ const HEDGES = ['可能', '或许', '似乎', '大概率', '有望', '预计'];
 const ADVERBS = ['非常', '显著', '大幅', '极大', '极为', '十分', '尤其', '明显'];
 const ATTRIB = ['表示', '称', '据', '报道', '公告', '披露', '数据显示', 'according to', 'said'];
 
-export function copyedit(db: Db, briefingId?: string): CopyeditReport & { title: string } {
-  const row = (briefingId
-    ? db.prepare('SELECT title, payload_json FROM briefings WHERE briefing_id=?').get(briefingId)
-    : db.prepare("SELECT title, payload_json FROM briefings WHERE status='ok' ORDER BY created_at DESC LIMIT 1").get()) as { title: string; payload_json: string } | undefined;
-  if (!row) return { title: '', score: 0, metrics: { sentences: 0, avgSentence: 0, longSentenceRatio: 0, paragraphs: 0, avgParagraph: 0, attributions: 0, numbers: 0, hedges: 0, adverbs: 0, cliches: [] }, issues: ['no briefing'] };
-  const payload = JSON.parse(row.payload_json) as { title?: string; dek?: string; body?: unknown; counterpoint?: string };
-  const body = Array.isArray(payload.body) ? payload.body.map(String).filter(Boolean) : [];
-  const counterpoint = typeof payload.counterpoint === 'string' ? payload.counterpoint : '';
-  const text = [String(payload.title ?? row.title), String(payload.dek ?? ''), ...body, counterpoint].join('\n');
+export function scoreProse(title: string, dek: string, bodyIn: unknown, counterIn: unknown): CopyeditReport {
+  const body = Array.isArray(bodyIn) ? bodyIn.map(String).filter(Boolean) : [];
+  const counterpoint = typeof counterIn === 'string' ? counterIn : '';
+  const text = [title, dek, ...body, counterpoint].join('\n');
   const sentences = text.split(/[。！？!?]/).map((s) => s.trim()).filter(Boolean);
   const lens = sentences.map((s) => s.length);
   const avgSentence = lens.length ? lens.reduce((a, b) => a + b, 0) / lens.length : 0;
@@ -59,5 +54,14 @@ export function copyedit(db: Db, briefingId?: string): CopyeditReport & { title:
   score -= cliches.length * 5;
   score -= Math.min(10, Math.max(0, metrics.adverbs - 3) * 2);
   score -= Math.min(10, Math.max(0, metrics.hedges - 4));
-  return { title: row.title, score: Math.max(0, score), metrics, issues };
+  return { score: Math.max(0, score), metrics, issues };
+}
+
+export function copyedit(db: Db, briefingId?: string): CopyeditReport & { title: string } {
+  const row = (briefingId
+    ? db.prepare('SELECT title, payload_json FROM briefings WHERE briefing_id=?').get(briefingId)
+    : db.prepare("SELECT title, payload_json FROM briefings WHERE status='ok' ORDER BY created_at DESC LIMIT 1").get()) as { title: string; payload_json: string } | undefined;
+  if (!row) return { title: '', score: 0, metrics: { sentences: 0, avgSentence: 0, longSentenceRatio: 0, paragraphs: 0, avgParagraph: 0, attributions: 0, numbers: 0, hedges: 0, adverbs: 0, cliches: [] }, issues: ['no briefing'] };
+  const payload = JSON.parse(row.payload_json) as { title?: string; dek?: string; body?: unknown; counterpoint?: string };
+  return { title: String(payload.title ?? row.title), ...scoreProse(String(payload.title ?? row.title), String(payload.dek ?? ''), payload.body, payload.counterpoint) };
 }

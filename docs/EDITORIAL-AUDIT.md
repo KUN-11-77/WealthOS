@@ -13,7 +13,7 @@
 | 高严重度一票否决 | `isBlocking` + 发布前 highIssues 检查 | 已实现 |
 | 无备用发布路径 | 数据简报 fallback 已删除；失败返回 `held` | 已实现 |
 | 正文修改后复核 | 节奏编辑在审稿前完成；审稿后不再改正文 | 已实现 |
-| 文风量化 | `copyedit` 100 分制；分析稿 80、简报 70 | 已实现 |
+| 文风量化 | `copyedit` 100 分制；生成时低于 80 直接 held，不进入发布 | 已实现 |
 | 研究/审稿留档 | `research_packets.review_json`、`briefings` | 已实现 |
 | 知识联动 | 日报概念链接到 Academy；教材页码 | 已实现 |
 | 教材原文优先 | 77 概念 dossier；52 个 ≥3 段/≥2 本 | 部分 |
@@ -51,6 +51,6 @@
 
 - `node --test core/tests/*.test.ts`：65 项，65 通过
 - 故障注入 5 项：近值纠正、严重偏差拒绝、high 阻断、教程标题拒绝、伪造引用拒绝
-- 当前达到发布标准：**1 篇**（AMD，文风 94，红队 PASS）
+- 当前达到发布标准：**4 篇**（AMD/WMT/GOOGL/MSFT，平均文风 93，红队 PASS）
 - 黄金样本：1 篇（TSLA，证据链待补）
 - Claim Ledger：已实现；AMD 新稿 30 条 claim，其中 **15 条 verified（50%）**，其余为编辑推论；数字类 claim 已与 packet 交叉核验
