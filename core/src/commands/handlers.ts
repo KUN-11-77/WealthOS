@@ -278,7 +278,7 @@ export const handlers: Record<string, Handler> = {
 
   'briefing.auditTitles': (db) => {
     const rows = db.prepare("SELECT briefing_id, title FROM briefings WHERE status='ok'").all() as Array<{ briefing_id: string; title: string }>;
-    const bad = rows.filter((r) => /新手也能看懂|一文看懂|一文读懂|机制拆解|深度解析|揭秘|你必须知道|彻底搞懂/.test(r.title));
+    const bad = rows.filter((r) => /新手也能看懂|新手如何|如何理解|一文看懂|一文读懂|机制拆解|深度解析|揭秘|你必须知道|彻底搞懂/.test(r.title));
     return { items: bad };
   },
 

@@ -363,7 +363,7 @@ function strayPercents(text: string, packet: ReturnType<typeof buildPacket>): st
 export function lintAnalysis(text: string): string[] {
   const problems: string[] = [];
   for (const w of AI_TELLS) if (text.includes(w)) problems.push(`banned: ${w}`);
-  const CLICKBAIT = /新手也能看懂|一文看懂|一文读懂|机制拆解|深度解析|揭秘|你必须知道|彻底搞懂|看懂这篇就够了/;
+  const CLICKBAIT = /新手也能看懂|新手如何|如何理解|一文看懂|一文读懂|机制拆解|深度解析|揭秘|你必须知道|彻底搞懂|看懂这篇就够了/;
   if (CLICKBAIT.test(text)) problems.push('clickbait phrasing');
   if (/[！!]/.test(text)) problems.push('no exclamation marks');
   return problems;
