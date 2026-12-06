@@ -399,7 +399,7 @@ function tightenProse(text: string): string {
 }
 
 
-function allowedPercents(packet: ReturnType<typeof buildPacket>): number[] {
+export function allowedPercents(packet: ReturnType<typeof buildPacket>): number[] {
   const vals = new Set<number>();
   for (const c of packet.calculations) {
     const n = Number.parseFloat(String(c.value).replace('%', ''));
@@ -409,7 +409,7 @@ function allowedPercents(packet: ReturnType<typeof buildPacket>): number[] {
 }
 
 /** Replace near-miss percentages with the packet's value; report the rest. */
-function normalizePercents(text: string, allowed: number[]): { text: string; bad: string[] } {
+export function normalizePercents(text: string, allowed: number[]): { text: string; bad: string[] } {
   const bad: string[] = [];
   const out = text.replace(/(\d+(?:\.\d+)?)\s*%/g, (whole, raw: string) => {
     const v = Math.abs(Number(raw));
@@ -425,7 +425,7 @@ function normalizePercents(text: string, allowed: number[]): { text: string; bad
 
 type RedTeamGen = (input: { system: string; user: string }) => Promise<{ raw: string; promptTokens: number; completionTokens: number }>;
 
-function isBlocking(review: AiReview | null): boolean {
+export function isBlocking(review: AiReview | null): boolean {
   if (!review) return false;
   return review.verdict === 'REJECT' || review.issues.some((i) => i.severity.toLowerCase() === 'high');
 }
@@ -437,7 +437,8 @@ async function reviewAndRevise(gen: RedTeamGen, payload: AnalysisPayload, packet
 返回严格 JSON：
 {"verdict":"PASS|REVISE|REJECT","issues":[{"location":"","type":"","severity":"high|medium|low","suggestion":""}],"summary":"","revised":{"title":"","dek":"","body":[""],"counterpoint":"","watch":[""]}}
 规则：
-- 事实错误、虚假引用、无法复算的关键数字、无依据的因果判断一律 high。
+- high 仅用于：事实错误、虚假引用、无法复算的关键数字、把推测写成事实、稻草人反方。
+- 已明确标注为“可能/无法判断/缺少数据”的因果假设，以及修辞与风格问题，标 medium。
 - 若 verdict 不是 PASS，必须在 revised 中给出修订全文；只修正问题，不新增事实、数字或来源。
 - 若 PASS，revised 可为 null。`,
       user: JSON.stringify({
@@ -473,35 +474,6 @@ async function reviewAndRevise(gen: RedTeamGen, payload: AnalysisPayload, packet
   }
 }
 
-
-/** Factual fallback when the analytical draft fails review: numbers only, no causal claims. */
-function publishDataBrief(db: Db, topic: BriefingTopic, packet: ReturnType<typeof buildPacket>) {
-  const quote = packet.market[0];
-  const rets = packet.calculations.map((c) => `${c.name} ${c.value}`).join('；');
-  const facts = packet.facts.slice(0, 3).map((f) => `${f.company} ${f.label}：${f.value}${f.unit}（${f.periodEnd}）`);
-  const news = packet.evidence.slice(0, 2).map((e) => `据 ${e.source} 报道：${(e.summary ?? e.title).replace(/\s+/g, ' ').slice(0, 220)}${e.publishedAt ? `（${e.publishedAt.slice(0, 10)}）` : ''}。`);
-  const body = [
-    quote ? `${quote.label} ${quote.value}。` : `${topic.title}。`,
-    ...news,
-    rets ? `可复算的区间收益：${rets}。以上均以最新报价为终点，数据状态为延迟/收盘。` : '该标的缺少可复算的区间收益数据。',
-    facts.length ? `已披露的财务事实：${facts.join('；')}。这些是年度截面数据，与当日价格口径不同。` : '',
-    packet.unknowns.length ? `尚缺：${packet.unknowns.slice(0, 3).join('；')}。因此无法判断当日波动的具体原因。` : '',
-  ].filter(Boolean);
-  const payload: AnalysisPayload = {
-    title: quote ? `${quote.label} ${quote.value}｜数据简报` : `${topic.title}｜数据简报`,
-    dek: '数据简报：只列可核验的价格与财务事实，不推断原因。',
-    body: body.map(tightenProse),
-    counterpoint: tightenProse('这是一份事实清单，不是因果解释。把价格变化归因于某条新闻，需要额外的成交量、公告或分析师数据。'),
-    watch: packet.unknowns.slice(0, 3),
-  };
-  const id = newId('brief');
-  const quality = evaluateAnalysis({ body, counterpoint: payload.counterpoint, watch: payload.watch, citations: [], evidence: packet.evidence });
-  db.prepare(
-    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status, checks_json, quality_score, packet_id, review_state)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(packet.evidence.map((e) => ({ sourceId: e.sourceId, quote: (e.summary ?? e.title).slice(0, 200), url: e.url, source: e.source }))), 'news.brief', 1, 'deterministic', 0, 'ok', JSON.stringify(quality.checks), quality.score, packet.packetId, 'data-brief');
-  return { status: 'ok', briefingId: id, title: payload.title, message: '分析稿未通过审稿，已发布数据简报' };
-}
 
 export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (!isConfigured()) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
@@ -574,7 +546,7 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
         }
       }
     } catch { /* fall through */ }
-    if (badNums.length) return publishDataBrief(db, topic, packet);
+    if (badNums.length) return { status: 'held', briefingId: null, message: '数字核验未通过，未发布' };
   }
   const all = [payload.title, payload.dek, ...payload.body, payload.counterpoint].join('\n');
   const problems = lintAnalysis(all);
@@ -612,7 +584,7 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   const highIssues = (aiReview?.issues ?? []).filter((i) => i.severity.toLowerCase() === 'high');
   if (highIssues.length || aiReview?.verdict === 'REJECT') {
     db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview }), packet.packetId);
-    return publishDataBrief(db, topic, packet);
+    return { status: 'held', briefingId: null, message: '未达到发布标准，未发布' };
   }
 
   const id = newId('brief');

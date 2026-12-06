@@ -47,7 +47,6 @@ export function DailyPage() {
         <h1 className="daily-headline">{a.payload.title}</h1>
         {a.payload.dek ? <p className="daily-dek">{a.payload.dek}</p> : null}
         <div className="daily-byline">WEALTHOS RESEARCH DESK · {timeAgo(a.createdAt)}</div>
-        {a.reviewState === 'data-brief' ? <div className="daily-tier">数据简报 · 只列可核验的价格与财务事实，不做因果推断</div> : null}
         {a.concepts?.length ? (
           <div className="daily-concepts">
             <span className="kicker">本文涉及概念</span>
@@ -74,16 +73,6 @@ export function DailyPage() {
               );
             })}
           </div>
-        ) : null}
-        {a.reviewState === 'revise' && a.review?.issues?.length ? (
-          <details className="daily-reviewnote">
-            <summary>审稿意见：{a.review.issues.filter((i) => i.severity === 'high').length} 项高严重度问题未通过（点击查看）</summary>
-            <ul>
-              {a.review.issues.slice(0, 6).map((i, k) => (
-                <li key={k}><b>{i.type}</b> · {i.severity} — {i.suggestion}</li>
-              ))}
-            </ul>
-          </details>
         ) : null}
         {a.checks?.length ? (
           <div className="daily-checks">
