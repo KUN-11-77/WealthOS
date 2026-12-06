@@ -343,6 +343,34 @@ export const handlers: Record<string, Handler> = {
 
   'briefing.today': (db) => ({ items: todayBriefings(db) }),
 
+
+  'academy.paths': (db) => {
+    const PATHS = [
+      { id: 'economy', title: 'Understanding the Economy', subtitle: '经济如何运行', goal: '理解增长、通胀、利率、货币政策与经济周期', modules: ['m-macro'], cases: ['case-stagflation', 'case-dotcom'] },
+      { id: 'finance', title: 'Accounting & Corporate Finance', subtitle: '企业如何创造价值', goal: '读懂三张表、现金流、资本结构与资本成本', modules: ['m-accounting', 'm-finance'], cases: ['case-apple97', 'case-vw'] },
+      { id: 'markets', title: 'Financial Markets & Investments', subtitle: '市场如何定价', goal: '理解股票、债券、衍生品、风险与流动性', modules: ['m-valuation', 'm-markets'], cases: ['case-svb', 'case-gme', 'case-wti', 'case-ldi'] },
+      { id: 'business', title: 'Business Models & Industry', subtitle: '商业模式与产业', goal: '理解规模经济、网络效应、定价与供应链', modules: ['m-strategy', 'm-marketing', 'm-ops', 'm-tech'], cases: ['case-netflix', 'case-coke', 'case-wti'] },
+      { id: 'strategy', title: 'Business Strategy & Governance', subtitle: '战略与治理', goal: '理解竞争优势、品牌、组织与合规风险', modules: ['m-strategy', 'm-marketing'], cases: ['case-coke', 'case-netflix', 'case-vw'] },
+      { id: 'crises', title: 'Financial Crises & Business History', subtitle: '危机与商业史', goal: '通过历史理解杠杆、泡沫、挤兑与政策反应', modules: ['m-history', 'm-macro', 'm-markets'], cases: ['case-lehman', 'case-svb', 'case-ldi', 'case-dotcom', 'case-gme', 'case-stagflation'] },
+    ];
+    const paths = PATHS.map((p) => {
+      const concepts = db.prepare(`SELECT concept_id,title,module_id FROM curriculum_concepts WHERE module_id IN (${p.modules.map(() => '?').join(',')}) ORDER BY level,chapter,title`).all(...p.modules) as Array<{ concept_id: string; title: string; module_id: string }>;
+      const cases = p.cases.length
+        ? db.prepare(`SELECT case_id,title,year FROM case_studies WHERE case_id IN (${p.cases.map(() => '?').join(',')}) ORDER BY year`).all(...p.cases) as Array<{ case_id: string; title: string; year: number }>
+        : [];
+      return { ...p, concepts, cases, conceptCount: concepts.length, caseCount: cases.length };
+    });
+    return { paths };
+  },
+
+  'academy.concept': (db, payload) => {
+    const id = need(payload, 'conceptId');
+    const concept = db.prepare('SELECT concept_id,title,plain,textbook,textbook_url,chapter,level,objectives_json,terms_json,pitfalls_json,formula FROM curriculum_concepts WHERE concept_id=?').get(id) as Record<string, unknown> | undefined;
+    if (!concept) throw new CommandFailure('NOT_FOUND', 'concept not found');
+    const cases = db.prepare("SELECT case_id,title,year,summary FROM case_studies WHERE concept_ids_json LIKE ? ORDER BY year DESC").all(`%${id}%`) as Array<Record<string, unknown>>;
+    return { conceptId: id, cases: cases.map((c) => ({ caseId: c.case_id, title: c.title, year: c.year, summary: c.summary })) };
+  },
+
   'academy.cases': (db) => {
     const rows = db.prepare('SELECT case_id,title,year,era,summary,concept_ids_json,image_url FROM case_studies ORDER BY year DESC').all() as Array<Record<string, unknown>>;
     return {

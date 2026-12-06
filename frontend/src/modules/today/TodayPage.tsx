@@ -1,6 +1,7 @@
 import { useCommand } from '../../shared/api/useCommand.ts';
 import { FlipClock } from '../../shared/design-system/FlipClock.tsx';
 import { PUBLICATION } from '../../shared/publication.ts';
+import { contentLevelLabel } from '../../shared/content-level.ts';
 import { fmtPct, signClass, timeAgo } from '../../shared/format.ts';
 
 type Analysis = {

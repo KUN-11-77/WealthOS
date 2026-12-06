@@ -364,12 +364,12 @@ export const ANALYSIS_PROMPT = {
   system: `你是一家严肃财经媒体的资深撰稿人，读者是聪明但没有金融专业背景的人。写一篇可以拿进教室讨论的新闻分析。
 硬性要求：
 - 第一句必须是这条新闻里最具体的事实或数字，不要背景铺垫。
-- 正文 4-6 段，纯散文，不用小标题、不用项目符号、不用"首先/其次/最后"。
+- 段落数与篇幅按目标形态执行（见下方 FORM 指令）；纯散文，不用小标题、不用项目符号、不用"首先/其次/最后"。
 - 每一段只做一件事：事实、机制、市场如何定价、反方、接下来看什么。
 - 至少出现一个具体数字或时间点，且只能来自给定证据。
 - 必须有一段明确写出"这可能不是原因/还有别的解释"。
 - 不要形容词堆砌，不要"这标志着""无疑""众所周知"。
-- 结尾落在可观察的指标上，不要喊口号，也不要向读者提问。
+- 结尾落在可观察的指标或判断边界上，不要喊口号，也不要向读者提问。
 - 中文，克制、准确、有画面感。
 - 句子节奏：平均句长 25–35 字，一句只讲一个判断；超过 45 字的句子必须拆开。长短句交替，不要连续三段都是长句。
 - 段落：每段 3–5 句，第一句给事实，第二句给解释，最后一句给边界或反面。
@@ -379,7 +379,7 @@ export const ANALYSIS_PROMPT = {
 - 年度财报数字（EPS、总资产、应收账款等）只写“某财年/截至某日为多少”，不得用“对应当日股价/意味着估值”连接；如必须并列，明确写“两者口径不同，不可直接相除”。
 - 全文最多两个分析性判断；每个判断必须有证据包里的具体来源，找不到来源就删掉，改写“无法判断”。
 - 不要写“市场在重新评估/投资者担忧/资金在流出”这类没有主体的心理归因，除非证据里有分析师或报道原话。
-- 标题只陈述价格与一个已核实的事实，不做解释、不设悬念。
+- 标题要准确、有信息量：事件稿用新闻标题，行情稿只陈述价格与一个已核实的事实；不设悬念、不做教程腔。
 - 引用财务事实必须写字段名与期间，例如“据 SEC XBRL，2025-12-27 期末的流通普通股为…”。不得写“截至某日”，除非证据明确该日期就是财年截止日；不得暗示年度数据可与当日股价直接相乘。
 - 禁止列举“指数调整、期权到期、大宗交易”等未证实机制；只能写“交易层面因素”，并注明未经证实。
 - 引用区间收益必须带起止日期，格式如“5 日（2026-11-27 至 2026-12-04）+6.15%”，日期取自 calculations.inputs；不得只写百分比。
@@ -403,11 +403,47 @@ export const ANALYSIS_PROMPT = {
 - 不要用“这意味着”“说明”把相关性直接升级为因果；改用“可能”“更合理的解释是”，并给出替代解释。
 - 正文中的最新价只能使用 packet.market 里的价格；涨跌幅与区间收益只能使用 packet.calculations 的数值，不得混用其他来源或自行重算。
 - 当日行情文章不要引用年度财报数字；如必须引用，写明“年度截面、非当日信息”，并说明披露时间与数据期间的差别。
-返回严格 JSON：{"title":string,"dek":string,"body":string[],"counterpoint":string,"watch":string[],"citations":[{"sourceId":string,"quote":string}]}
+返回严格 JSON：{"title":string,"dek":string,"body":string[],"counterpoint":string,"watch":string[],"knowledge":{"term":string,"field":string,"plain":string,"conceptId":string}|null,"citations":[{"sourceId":string,"quote":string}]}
 citation.quote 必须逐字来自该来源的标题或摘要。`,
 } as const;
 
-export type AnalysisPayload = { title: string; dek: string; body: string[]; counterpoint: string; watch: string[] };
+export type KnowledgeNote = { term: string; field: string; plain: string; conceptId?: string };
+export type AnalysisPayload = { title: string; dek: string; body: string[]; counterpoint: string; watch: string[]; knowledge?: KnowledgeNote | null };
+
+const FORM_RULES: Record<'news_brief'|'business_explainer'|'deep_dive', string> = {
+  news_brief: `FORM: News Brief（新闻简报）
+- 3–5 段，约 500–800 个中文字；只回答：发生了什么、为什么值得关注、目前还不知道什么。
+- 不强行写机制、不强行写反方、不堆财务数据；没有可靠原因就写没有。
+- 如一个概念是理解事件的关键，在正文中用一两句自然解释，并在 knowledge 里给出该概念；否则 knowledge 为 null。`,
+  business_explainer: `FORM: Business Explainer（商业解读）
+- 5–7 段，约 900–1400 个中文字；必须解释：事件、商业机制、利益相关方、市场如何定价、最强反方、接下来看什么。
+- 至少一段把机制讲清楚：钱如何流动、成本/收入如何变化、谁承担风险。
+- 选择恰好一个对理解本事件最关键的概念，在正文中结合事件解释，并写入 knowledge；不要罗列概念。`,
+  deep_dive: `FORM: Deep Dive（深度专题）
+- 7–9 段，约 1500–2200 个中文字；在 Explainer 基础上增加：背景/历史、产业链或跨公司联系、不同解释、判断边界。
+- 不重复同一判断；每一段都要提供新事实、新机制或新反方。
+- 仍只选一个核心概念写入 knowledge，在正文中自然解释；不要把文章写成教材。`,
+};
+
+function analysisSystem(target: 'news_brief'|'business_explainer'|'deep_dive'): string {
+  return `${ANALYSIS_PROMPT.system}
+
+${FORM_RULES[target]}
+
+KNOWLEDGE 规则：
+- knowledge.term 是概念名；field 是学科（如 会计与财务、公司金融、市场微观结构）；plain 是用当前事件解释该概念的两三句话；conceptId 只在 packet.concepts 里存在时填写，否则省略。
+- 正文必须已经自然解释过这个概念；knowledge 是给读者的补充，不是替代正文解释。
+- 不要为了凑知识卡片而发明概念。`;
+}
+
+function chooseTargetLevel(topic: { kind: string }, packet: ReturnType<typeof buildPacket>): 'news_brief'|'business_explainer'|'deep_dive' {
+  const sources = new Set(packet.evidence.map((e) => e.source).filter(Boolean));
+  const news = packet.evidence.filter((e) => !/^(market|fact|sec|kb):/.test(e.sourceId));
+  if (topic.kind === 'mover' && news.length === 0) return 'news_brief';
+  if (topic.kind === 'mover') return news.length >= 3 && sources.size >= 3 ? 'business_explainer' : 'news_brief';
+  if (news.length >= 4 && sources.size >= 4) return 'deep_dive';
+  return 'business_explainer';
+}
 
 const AI_TELLS = ['值得注意的是', '总而言之', '综上所述', '在当今', '随着', '无疑', '众所周知', '这标志着', '不可否认'];
 
@@ -510,6 +546,7 @@ async function deleteOnlyRepair(gen: RedTeamGen, payload: AnalysisPayload, revie
       body,
       counterpoint: String(raw.counterpoint ?? payload.counterpoint).trim(),
       watch: Array.isArray(raw.watch) ? raw.watch.map(String).slice(0, 4) : payload.watch,
+      knowledge: payload.knowledge ?? null,
     };
   } catch { return null; }
 }
@@ -619,12 +656,13 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
     const news = evidence.filter((e) => !/^(market|fact|sec|kb):/.test(e.sourceId));
     if (!news.length) return { status: 'held', briefingId: null, message: '仅有行情数据，不构成 Lead Story；应进入 Market Intelligence' };
   }
+  const target = chooseTargetLevel(topic, packet);
   const gen = defaultGenerator(1800);
   if (!gen) return { status: 'unconfigured', briefingId: null, message: '未配置 DeepSeek API Key' };
 
-  const user = JSON.stringify({ topic: topic.title, evidence, market: packet.market, calculations: packet.calculations, facts: packet.facts, counter: packet.counter, unknowns: packet.unknowns, concepts: packet.concepts }, null, 2);
+  const user = JSON.stringify({ topic: topic.title, targetLevel: target, evidence, market: packet.market, calculations: packet.calculations, facts: packet.facts, counter: packet.counter, unknowns: packet.unknowns, concepts: packet.concepts }, null, 2);
   let out;
-  try { out = await gen({ system: ANALYSIS_PROMPT.system, user }); } catch (e) { return { status: 'error', briefingId: null, message: (e as Error).message }; }
+  try { out = await gen({ system: analysisSystem(target), user }); } catch (e) { return { status: 'error', briefingId: null, message: (e as Error).message }; }
   const cost = estimateCost(out.promptTokens, out.completionTokens);
   addSpendUsd(db, cost);
 
@@ -646,6 +684,14 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
     body,
     counterpoint: String(raw.counterpoint ?? '').trim(),
     watch: Array.isArray(raw.watch) ? raw.watch.map(String).slice(0, 4) : [],
+    knowledge: (() => {
+      const k = raw.knowledge as Record<string, unknown> | null | undefined;
+      if (!k || typeof k !== 'object') return null;
+      const term = String(k.term ?? '').trim();
+      const plain = String(k.plain ?? '').trim();
+      if (!term || !plain) return null;
+      return { term, field: String(k.field ?? '').trim(), plain, ...(k.conceptId ? { conceptId: String(k.conceptId) } : {}) };
+    })(),
   };
   payload = { ...payload, body: payload.body.map((p) => tightenProse(p)), counterpoint: tightenProse(payload.counterpoint) };
   const allowed = allowedPercents(packet);
@@ -676,6 +722,7 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
             body: rbody,
             counterpoint: String(rj.counterpoint ?? payload.counterpoint).trim(),
             watch: Array.isArray(rj.watch) ? rj.watch.map(String).slice(0, 4) : payload.watch,
+            knowledge: payload.knowledge ?? null,
           };
           payload = { ...payload, body: payload.body.map(tightenProse), counterpoint: tightenProse(payload.counterpoint) };
           badNums.length = 0;
@@ -757,7 +804,7 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   }
 
   const hasNews = packet.evidence.some((e) => !/^(market|fact|sec|kb):/.test(e.sourceId));
-  const level = decideLevel({ topicKind: topic.kind, packet, reviewVerdict: aiReview?.verdict ?? null, proseScore: prose.score, readabilityScore: readability.score, hasNews, bodyParagraphs: payload.body.length });
+  const level = decideLevel({ topicKind: topic.kind, targetLevel: target, packet, reviewVerdict: aiReview?.verdict ?? null, proseScore: prose.score, readabilityScore: readability.score, hasNews, bodyParagraphs: payload.body.length });
   if (level.level === 'hold') {
     finishRun(db, runId, 'hold', level.reasons);
     return { status: 'held', briefingId: null, message: level.reasons.join('；') };

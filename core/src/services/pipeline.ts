@@ -29,6 +29,7 @@ export function researchGate(packet: ResearchPacket): { ok: boolean; reasons: st
 
 export function decideLevel(input: {
   topicKind: string;
+  targetLevel: 'news_brief' | 'business_explainer' | 'deep_dive';
   packet: ResearchPacket;
   reviewVerdict: string | null;
   proseScore: number;
@@ -36,19 +37,21 @@ export function decideLevel(input: {
   hasNews: boolean;
   bodyParagraphs: number;
 }): { level: ContentLevel; reasons: string[] } {
-  const { packet, reviewVerdict, proseScore, readabilityScore, hasNews, bodyParagraphs } = input;
+  const { packet, targetLevel, reviewVerdict, proseScore, readabilityScore, hasNews, bodyParagraphs } = input;
   const gate = researchGate(packet);
   if (!gate.ok) return { level: 'hold', reasons: gate.reasons };
   if (!hasNews) return { level: 'market_pulse', reasons: ['只有行情与数据，没有可核验的新闻事件'] };
+  const rank: Record<string, number> = { news_brief: 1, business_explainer: 2, deep_dive: 3 };
+  const cap = (level: ContentLevel, reason: string): { level: ContentLevel; reasons: string[] } => (rank[level] > rank[targetLevel] ? { level: targetLevel, reasons: [`受目标形态 ${targetLevel} 限制`, reason] } : { level, reasons: [reason] });
   if (reviewVerdict !== 'PASS') return { level: 'hold', reasons: [`审稿未通过：${reviewVerdict ?? 'unknown'}`] };
   if (proseScore < 80) return { level: 'hold', reasons: [`文风 ${proseScore} < 80`] };
   if (readabilityScore < 80) return { level: 'news_brief', reasons: [`可读性 ${readabilityScore} < 80，降为 News Brief`] };
   const independent = new Set(packet.evidence.map((e) => e.source).filter(Boolean)).size;
   if (bodyParagraphs >= 6 && proseScore >= 88 && readabilityScore >= 85 && independent >= 3) {
-    return { level: 'deep_dive', reasons: ['一手材料 + ≥3 来源 + 审稿 PASS + 可读性 ≥85'] };
+    return cap('deep_dive', '一手材料 + ≥3 来源 + 审稿 PASS + 可读性 ≥85');
   }
   if (bodyParagraphs >= 4 && readabilityScore >= 80) {
-    return { level: 'business_explainer', reasons: ['一手材料 + 审稿 PASS + 可读性 ≥80，解释机制但不足以做 Deep Dive'] };
+    return cap('business_explainer', '一手材料 + 审稿 PASS + 可读性 ≥80，解释机制但不足以做 Deep Dive');
   }
-  return { level: 'news_brief', reasons: ['事实可靠，但篇幅/深度只能作为 News Brief'] };
+  return cap('news_brief', '事实可靠，但篇幅/深度只能作为 News Brief');
 }

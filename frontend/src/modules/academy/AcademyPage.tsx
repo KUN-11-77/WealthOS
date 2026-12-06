@@ -10,6 +10,7 @@ type Concept = {
 type Module = { moduleId: string; title: string; subtitle: string; concepts: Concept[] };
 type CaseItem = { caseId: string; title: string; year: number | null; era: string; summary?: string | null; concepts?: Array<{ title: string }> };
 type Book = { book_id: string; title: string; license: string; module_id: string | null; source_url?: string; pages?: number };
+type Path = { id: string; title: string; subtitle: string; goal: string; conceptCount: number; caseCount: number; concepts: Array<{ concept_id: string; title: string }>; cases: Array<{ case_id: string; title: string }> };
 
 const TABS = [['knowledge', '知识体系'], ['cases', '案例研究'], ['reading', '阅读']] as const;
 
@@ -17,10 +18,12 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const tree = useCommand<{ modules: Module[] }>('curriculum.tree');
   const cases = useCommand<{ items: CaseItem[] }>('academy.cases');
   const books = useCommand<{ items: Book[] }>('kb.books');
+  const paths = useCommand<{ paths: Path[] }>('academy.paths');
   const initialTab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab');
   const [tab, setTab] = useState<'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' ? initialTab : 'knowledge');
   const [conceptId, setConceptId] = useState<string | null>(initialConcept ?? null);
   const [caseId, setCaseId] = useState<string | null>(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('case'));
+  const related = useCommand<{ cases: Array<{ caseId: string; title: string; year: number | null }> }>('academy.concept', { conceptId: conceptId ?? '' }, [conceptId]);
   const detail = useCommand<null | { title: string; year: number | null; era: string; summary: string; facts: string[]; sources: Array<{ label: string; url: string }>; concepts: Array<{ conceptId: string; title: string; plain: string }>; readings: Array<{ conceptId: string; title: string; excerpts: Array<{ book: string; page: number; text: string; kind: string }> }>; background?: string | null; processText?: string | null; mechanismText?: string | null; debate?: string | null; impact?: string | null }>('academy.case', { caseId: caseId ?? '' }, [caseId]);
 
   useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
@@ -40,6 +43,19 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
 
       {tab === 'knowledge' ? (
         <div className="academy2-grid">
+          <section className="path-strip">
+            <div className="kicker">Learning Paths · 系统学习路径</div>
+            <div className="path-grid">
+              {(paths.data?.paths ?? []).map((p) => (
+                <button key={p.id} className="path-card" onClick={() => { const first = p.concepts[0]?.concept_id; if (first) setConceptId(first); }}>
+                  <b>{p.title}</b>
+                  <span>{p.subtitle}</span>
+                  <em>{p.goal}</em>
+                  <small>{p.conceptCount} 概念 · {p.caseCount} 案例</small>
+                </button>
+              ))}
+            </div>
+          </section>
           <aside className="academy2-toc">
             <div className="level-strip">
               {[1, 2, 3, 4, 5].map((lv) => {
@@ -89,6 +105,14 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                     <div className="terms">{concept.terms.map((t) => <div key={t.term}><b>{t.term}</b>{t.plain}</div>)}</div>
                     <div className="kicker" style={{ marginTop: 18 }}>容易混淆</div>
                     <ul className="objectives">{concept.pitfalls.map((o, i) => <li key={i}>{o}</li>)}</ul>
+                    {related.data?.cases?.length ? (
+                      <>
+                        <div className="kicker" style={{ marginTop: 18 }}>相关案例</div>
+                        <ul className="objectives">
+                          {related.data.cases.map((c) => <li key={c.caseId}><a href={`#/academy?tab=cases&case=${c.caseId}`}>{c.title}</a>{c.year ? ` · ${c.year}` : ''}</li>)}
+                        </ul>
+                      </>
+                    ) : null}
                   </section>
                   <aside className="lesson-side">
                     {concept.formula ? <><div className="kicker">公式</div><div className="formula">{concept.formula}</div></> : null}

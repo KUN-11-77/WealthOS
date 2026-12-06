@@ -3,6 +3,7 @@ import { useCommand } from '../../shared/api/useCommand.ts';
 import { AnnotatedChart } from '../learn/AnnotatedChart.tsx';
 import { timeAgo } from '../../shared/format.ts';
 import { PUBLICATION } from '../../shared/publication.ts';
+import { contentLevelLabel } from '../../shared/content-level.ts';
 
 type Paper = {
   date: string;
@@ -12,7 +13,7 @@ type Paper = {
     contentLevel?: string | null;
     levelReason?: string | null;
     title: string; topicKind: string; topicRef: string | null; createdAt: string;
-    payload: { title: string; dek?: string; body?: string[]; counterpoint?: string; watch?: string[] };
+    payload: { title: string; dek?: string; body?: string[]; counterpoint?: string; watch?: string[]; knowledge?: { term: string; field?: string; plain: string; conceptId?: string } | null };
     citations: Array<{ source: string; url: string }>;
     qualityScore?: number | null;
     checks?: Array<{ key: string; label: string; passed: boolean; detail?: string }>;
@@ -99,6 +100,14 @@ export function DailyPage() {
           ))}
         </div>
         <div id="counter" />
+        {a.payload.knowledge ? (
+          <div className="daily-knowledge">
+            <b>{a.payload.knowledge.field || 'Knowledge Note'}</b>
+            <div className="daily-knowledge-term">{a.payload.knowledge.term}</div>
+            <p>{a.payload.knowledge.plain}</p>
+            {a.payload.knowledge.conceptId ? <a href={`#/academy?concept=${a.payload.knowledge.conceptId}`}>在 The Primer 继续学习 →</a> : null}
+          </div>
+        ) : null}
         {a.payload.counterpoint ? <blockquote className="daily-quote"><b>反方观点</b>{a.payload.counterpoint}</blockquote> : null}
         {a.payload.watch?.length ? (
           <div className="daily-watch"><b>接下来看什么</b><ol>{a.payload.watch.map((w, i) => <li key={i}>{w}</li>)}</ol></div>
