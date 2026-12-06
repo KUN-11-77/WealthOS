@@ -358,7 +358,7 @@ export const handlers: Record<string, Handler> = {
 
   'academy.case': (db, payload) => {
     const id = need(payload, 'caseId');
-    const r = db.prepare('SELECT case_id,title,year,era,summary,facts_json,sources_json,concept_ids_json,image_url FROM case_studies WHERE case_id=?').get(id) as Record<string, unknown> | undefined;
+    const r = db.prepare('SELECT case_id,title,year,era,summary,facts_json,sources_json,concept_ids_json,image_url,background,process,mechanism,debate,impact FROM case_studies WHERE case_id=?').get(id) as Record<string, unknown> | undefined;
     if (!r) throw new CommandFailure('NOT_FOUND', 'case not found');
     const ids = JSON.parse(String(r.concept_ids_json || '[]')) as string[];
     const concepts = ids.length
@@ -368,6 +368,7 @@ export const handlers: Record<string, Handler> = {
     return {
       caseId: r.case_id, title: r.title, year: r.year, era: r.era, summary: r.summary,
       facts: JSON.parse(String(r.facts_json || '[]')), sources: JSON.parse(String(r.sources_json || '[]')),
+      background: r.background ?? null, processText: r.process ?? null, mechanismText: r.mechanism ?? null, debate: r.debate ?? null, impact: r.impact ?? null,
       concepts: concepts.map((c) => ({ conceptId: c.concept_id, title: c.title, plain: c.plain })), readings,
     };
   },

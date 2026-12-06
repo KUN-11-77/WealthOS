@@ -21,7 +21,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const [tab, setTab] = useState<'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' ? initialTab : 'knowledge');
   const [conceptId, setConceptId] = useState<string | null>(initialConcept ?? null);
   const [caseId, setCaseId] = useState<string | null>(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('case'));
-  const detail = useCommand<null | { title: string; year: number | null; era: string; summary: string; facts: string[]; sources: Array<{ label: string; url: string }>; concepts: Array<{ conceptId: string; title: string; plain: string }>; readings: Array<{ conceptId: string; title: string; excerpts: Array<{ book: string; page: number; text: string; kind: string }> }> }>('academy.case', { caseId: caseId ?? '' }, [caseId]);
+  const detail = useCommand<null | { title: string; year: number | null; era: string; summary: string; facts: string[]; sources: Array<{ label: string; url: string }>; concepts: Array<{ conceptId: string; title: string; plain: string }>; readings: Array<{ conceptId: string; title: string; excerpts: Array<{ book: string; page: number; text: string; kind: string }> }>; background?: string | null; processText?: string | null; mechanismText?: string | null; debate?: string | null; impact?: string | null }>('academy.case', { caseId: caseId ?? '' }, [caseId]);
 
   useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
   const concept = tree.data?.modules.flatMap((m) => m.concepts).find((c) => c.conceptId === conceptId) ?? null;
@@ -110,10 +110,15 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
             <div className="academy-module">{detail.data.era}{detail.data.year ? ` · ${detail.data.year}` : ''}</div>
             <h1>{detail.data.title}</h1>
             <p className="academy2-lead">{detail.data.summary}</p>
+            {detail.data.background ? <><div className="kicker">研究背景</div><p className="academy2-body">{detail.data.background}</p></> : null}
+            {detail.data.processText ? <><div className="kicker" style={{ marginTop: 16 }}>发生过程</div><p className="academy2-body">{detail.data.processText}</p></> : null}
             <div className="kicker">已核实事实</div>
             <ul className="objectives">{detail.data.facts.map((f, i) => <li key={i}>{f}</li>)}</ul>
             <div className="kicker" style={{ marginTop: 18 }}>机制与概念</div>
             <div className="terms">{detail.data.concepts.map((c) => <div key={c.conceptId}><b>{c.title}</b>{c.plain}</div>)}</div>
+            {detail.data.mechanismText ? <><div className="kicker" style={{ marginTop: 16 }}>机制</div><p className="academy2-body">{detail.data.mechanismText}</p></> : null}
+            {detail.data.debate ? <><div className="kicker" style={{ marginTop: 16 }}>不同解释</div><p className="academy2-body">{detail.data.debate}</p></> : null}
+            {detail.data.impact ? <><div className="kicker" style={{ marginTop: 16 }}>影响</div><p className="academy2-body">{detail.data.impact}</p></> : null}
             {detail.data.readings.map((r) => r.excerpts[0] ? (
               <blockquote key={r.conceptId}>
                 <div className="reading-kind">{r.title}</div>
