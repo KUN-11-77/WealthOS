@@ -39,13 +39,12 @@ function finishJob(db: Db, jobId: string, status: 'ok' | 'error', items: number,
   );
 }
 
-function touchSource(db: Db, sourceId: string, status: 'ok' | 'error', error?: string): void {
-  db.prepare('UPDATE sources SET last_fetch_at = ?, last_status = ?, last_error = ? WHERE source_id = ?').run(
-    nowIso(),
-    status,
-    error ?? null,
-    sourceId,
-  );
+export function touchSource(db: Db, sourceId: string, status: 'ok' | 'error', error?: string): void {
+  const row = db.prepare('SELECT error_streak FROM sources WHERE source_id=?').get(sourceId) as { error_streak?: number } | undefined;
+  const streak = status === 'ok' ? 0 : Number(row?.error_streak ?? 0) + 1;
+  const retryAt = status === 'ok' ? null : new Date(Date.now() + Math.min(3600, 30 * 2 ** Math.min(streak, 7)) * 1000).toISOString();
+  db.prepare('UPDATE sources SET last_fetch_at=?, last_status=?, last_error=?, error_streak=?, next_retry_at=? WHERE source_id=?')
+    .run(nowIso(), status, error ?? null, streak, retryAt, sourceId);
 }
 
 export function insertArticle(

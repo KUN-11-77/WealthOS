@@ -29,16 +29,17 @@ export function schedulerState(): SchedulerState {
   return { ...state };
 }
 
-type SourceRow = { source_id: string; kind: string; refresh_secs: number; last_fetch_at: string | null };
+type SourceRow = { source_id: string; kind: string; refresh_secs: number; last_fetch_at: string | null; next_retry_at: string | null };
 
 export function computeDueKinds(db: Db, now = Date.now()): SyncKind[] {
   const sources = db
-    .prepare("SELECT source_id, kind, refresh_secs, last_fetch_at FROM sources WHERE enabled = 1")
+    .prepare("SELECT source_id, kind, refresh_secs, last_fetch_at, next_retry_at FROM sources WHERE enabled = 1")
     .all() as SourceRow[];
   const due = new Set<SyncKind>();
   for (const s of sources) {
     const last = s.last_fetch_at ? Date.parse(s.last_fetch_at) : 0;
-    if (!last || now - last >= s.refresh_secs * 1000) {
+    const backoff = s.next_retry_at ? Date.parse(s.next_retry_at) : 0;
+    if ((!last || now - last >= s.refresh_secs * 1000) && (!backoff || backoff <= now)) {
       if (s.kind === 'rss') due.add('news');
       else if (s.kind === 'quote') due.add('quotes');
       else if (s.kind === 'macro') due.add('macro');

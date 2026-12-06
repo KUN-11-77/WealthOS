@@ -1,0 +1,2 @@
+ALTER TABLE sources ADD COLUMN error_streak INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE sources ADD COLUMN next_retry_at TEXT;

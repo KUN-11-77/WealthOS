@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { openDb } from '../src/infrastructure/db.ts';
 import { claimNext, finishJob, getJob, reclaimStale, submitJob } from '../src/services/jobs.ts';
 import { reclaimStaleRuns } from '../src/services/pipeline.ts';
+import { touchSource } from '../src/infrastructure/sync.ts';
 
 function freshDb() {
   const dir = mkdtempSync(join(tmpdir(), 'wealthos-jobs-'));
@@ -69,5 +70,22 @@ test('pipeline: stale started runs are abandoned', () => {
     assert.equal(reclaimStaleRuns(db), 1);
     const r = db.prepare("SELECT status FROM pipeline_runs WHERE run_id='r-old'").get() as { status: string };
     assert.equal(r.status, 'abandoned');
+  } finally { cleanup(); }
+});
+
+test('sources: failures back off and success resets', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    touchSource(db, 's-cnbc', 'error', 'timeout');
+    const first = db.prepare("SELECT error_streak,next_retry_at FROM sources WHERE source_id='s-cnbc'").get() as { error_streak: number; next_retry_at: string };
+    assert.equal(first.error_streak, 1);
+    assert.ok(first.next_retry_at);
+    touchSource(db, 's-cnbc', 'error', 'timeout');
+    const second = db.prepare("SELECT error_streak FROM sources WHERE source_id='s-cnbc'").get() as { error_streak: number };
+    assert.equal(second.error_streak, 2);
+    touchSource(db, 's-cnbc', 'ok');
+    const reset = db.prepare("SELECT error_streak,next_retry_at FROM sources WHERE source_id='s-cnbc'").get() as { error_streak: number; next_retry_at: string | null };
+    assert.equal(reset.error_streak, 0);
+    assert.equal(reset.next_retry_at, null);
   } finally { cleanup(); }
 });

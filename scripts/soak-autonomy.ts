@@ -23,11 +23,21 @@ async function sample() {
       published: d.pipeline?.published ?? null, spendUsd: d.spendUsd ?? null,
     };
     samples.push(row);
+    writeProgress();
     console.log(JSON.stringify(row));
   } catch (error) {
     samples.push({ ts, health: false, error: (error as Error).message });
     console.log(JSON.stringify({ ts, health: false, error: (error as Error).message }));
   }
+}
+
+function writeProgress() {
+  try {
+    const dir = 'data/soak';
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(`${dir}/progress.jsonl`, samples.map((s) => JSON.stringify(s)).join('\n'));
+    writeFileSync(`${dir}/progress.md`, `# Soak progress\n\n${samples.length} samples · last ${new Date().toISOString()}\n\n${samples.map((s) => `- ${s.ts} health=${s.health} stuck=${s.stuck} dead=${s.dead} stale=${s.staleSources} runs=${s.runningRuns} published=${s.published}`).join('\n')}\n`);
+  } catch { /* ignore progress write errors */ }
 }
 
 const rounds = Math.ceil((minutes * 60_000) / intervalMs);

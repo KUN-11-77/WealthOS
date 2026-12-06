@@ -94,7 +94,7 @@ export function App() {
           <div className="brand-logo"><BrandMark size={28} /></div>
           <div className="brand-text">
             <div className="brand-name">WealthOS</div>
-            <div className="brand-sub">Personal Wealth Operating System</div>
+            <div className="brand-sub">An Intelligent Business & Knowledge Platform</div>
           </div>
         </div>
 
