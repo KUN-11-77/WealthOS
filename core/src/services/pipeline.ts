@@ -10,6 +10,13 @@ export function startRun(db: Db, topic: { kind: string; ref: string }) {
   return id;
 }
 
+export function reclaimStaleRuns(db: Db, minutes = 60): number {
+  const cutoff = new Date(Date.now() - minutes * 60_000).toISOString();
+  const r = db.prepare("UPDATE pipeline_runs SET status='abandoned', finished_at=?, reasons_json=? WHERE status='started' AND created_at < ?")
+    .run(new Date().toISOString(), JSON.stringify(['pipeline heartbeat expired']), cutoff);
+  return Number(r.changes ?? 0);
+}
+
 export function finishRun(db: Db, runId: string, level: ContentLevel, reasons: string[], status = 'finished') {
   db.prepare('UPDATE pipeline_runs SET status=?, level=?, reasons_json=?, finished_at=? WHERE run_id=?')
     .run(status, level, JSON.stringify(reasons), new Date().toISOString(), runId);

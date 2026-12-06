@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../src/infrastructure/db.ts';
 import { claimNext, finishJob, getJob, reclaimStale, submitJob } from '../src/services/jobs.ts';
+import { reclaimStaleRuns } from '../src/services/pipeline.ts';
 
 function freshDb() {
   const dir = mkdtempSync(join(tmpdir(), 'wealthos-jobs-'));
@@ -58,5 +59,15 @@ test('jobs: stale running job is requeued, idempotency dedupes', () => {
     assert.equal(reclaimStale(db), 1);
     const job = getJob(db, a.jobId);
     assert.equal(job?.status, 'queued');
+  } finally { cleanup(); }
+});
+
+test('pipeline: stale started runs are abandoned', () => {
+  const { db, cleanup } = freshDb();
+  try {
+    db.prepare("INSERT INTO pipeline_runs (run_id,topic_kind,topic_ref,status,created_at) VALUES ('r-old','event','x','started','2020-01-01T00:00:00.000Z')").run();
+    assert.equal(reclaimStaleRuns(db), 1);
+    const r = db.prepare("SELECT status FROM pipeline_runs WHERE run_id='r-old'").get() as { status: string };
+    assert.equal(r.status, 'abandoned');
   } finally { cleanup(); }
 });

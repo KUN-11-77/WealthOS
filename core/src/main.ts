@@ -4,6 +4,7 @@ import { log } from './infrastructure/log.ts';
 import { markStaleJobs, runSync } from './infrastructure/sync.ts';
 import { startScheduler } from './infrastructure/scheduler.ts';
 import { ensureAnalysisCadence, ensureDailyBriefings } from './services/briefing.ts';
+import { reclaimStaleRuns } from './services/pipeline.ts';
 import { ensureLessonCadence } from './services/lesson.ts';
 import { ensureEditions } from './services/edition.ts';
 import { claimNext, finishJob, reclaimStale } from './services/jobs.ts';
@@ -15,6 +16,8 @@ const host = '127.0.0.1';
 const db = openDb();
 const stale = markStaleJobs(db, 5);
 if (stale) log('warn', 'sync.stale_jobs_marked', { count: stale });
+const runs = reclaimStaleRuns(db);
+if (runs) log('warn', 'pipeline.stale_runs_marked', { count: runs });
 const server = createCoreServer(db);
 
 server.listen(port, host, () => {
@@ -33,7 +36,14 @@ server.listen(port, host, () => {
     setTimeout(tick, 60_000).unref();
     setInterval(tick, 15 * 60_000).unref();
   }
-  const reclaim = () => { const n = reclaimStale(db); if (n) log('warn', 'jobs.reclaimed', { count: n }); };
+  const reclaim = () => {
+    const n = reclaimStale(db);
+    if (n) log('warn', 'jobs.reclaimed', { count: n });
+    const s = markStaleJobs(db, 10);
+    if (s) log('warn', 'sync.stale_jobs_marked', { count: s });
+    const r = reclaimStaleRuns(db);
+    if (r) log('warn', 'pipeline.stale_runs_marked', { count: r });
+  };
   reclaim();
   setInterval(reclaim, 60_000).unref();
   let jobBusy = false;
