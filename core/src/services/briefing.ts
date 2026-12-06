@@ -2,6 +2,8 @@ import type { Db } from '../infrastructure/db.ts';
 import { newId, log } from '../infrastructure/log.ts';
 import { estimateCost, isConfigured, type Citation, type EvidenceItem, validateCitations, defaultGenerator, addSpendUsd } from '../infrastructure/intelligence.ts';
 import { scoreProse } from './copyedit.ts';
+import { scoreReadability } from './readability.ts';
+import { decideLevel, finishRun, researchGate, startRun } from './pipeline.ts';
 import { getBars, getQuote, getWatchlist, getMacro } from './market.ts';
 import { evaluateAnalysis, parseAiReview, type AiReview } from './quality.ts';
 import { loadPrompt } from './prompts.ts';
@@ -328,6 +330,8 @@ export function listBriefings(db: Db, limit = 20) {
     review: r.review_json ? (JSON.parse(String(r.review_json)) as Array<{ location: string; type: string; severity: string; suggestion: string }> | unknown) : null,
     checks: r.checks_json ? (JSON.parse(String(r.checks_json)) as Array<{ key: string; label: string; passed: boolean; detail?: string }>) : [],
     qualityScore: r.quality_score === null || r.quality_score === undefined ? null : Number(r.quality_score),
+    contentLevel: r.content_level ? String(r.content_level) : null,
+    levelReason: r.level_reason ? String(r.level_reason) : null,
     concepts: r.concepts_json ? (JSON.parse(String(r.concepts_json)) as Array<{ conceptId: string; title: string; reason: string }>) : [],
   }));
 }
@@ -601,8 +605,14 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
       }
     } catch { /* best effort; packet still works without filings */ }
   }
+  const runId = startRun(db, topic);
   const packet = buildPacket(db, topic);
   savePacket(db, packet);
+  const research = researchGate(packet);
+  if (!research.ok) {
+    finishRun(db, runId, 'hold', research.reasons);
+    return { status: 'held', briefingId: null, message: `研究未完成：${research.reasons.join('；')}` };
+  }
   const evidence = packet.evidence;
   if (evidence.length < (topic.kind === 'event' ? 1 : 2)) return { status: 'insufficient', briefingId: null, message: '证据不足' };
   if (topic.kind === 'mover') {
@@ -682,7 +692,7 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   const forms = new Set([...all.matchAll(FORM_RE)].map((m) => m[1].toUpperCase()));
   const packetForms = new Set([...JSON.stringify(packet.evidence).toUpperCase().matchAll(FORM_RE)].map((m) => m[1].toUpperCase()));
   const missingForms = [...forms].filter((f) => !packetForms.has(f));
-  if (missingForms.length) return { status: 'held', briefingId: null, message: `正文提到证据包中不存在的申报：${missingForms.join('、')}` };
+  if (missingForms.length) { finishRun(db, runId, 'hold', ['提到未采集的申报']); return { status: 'held', briefingId: null, message: `正文提到证据包中不存在的申报：${missingForms.join('、')}` }; }
 
   // A phrase that only appears in a headline may not be presented as a direct quote.
   const quotes = [...all.matchAll(/[“"]([^”"]{6,120})[”"]/g)].map((m) => m[1]).filter((q) => /[A-Za-z]/.test(q));
@@ -701,7 +711,11 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (problems.length) return { status: 'style_rejected', briefingId: null, message: problems.join('; ') };
 
   const prose = scoreProse(payload.title, payload.dek, payload.body, payload.counterpoint);
-  if (prose.score < 80) return { status: 'held', briefingId: null, message: `文风 ${prose.score} 分，低于 80：${prose.issues.join('；')}` };
+  if (prose.score < 80) {
+    finishRun(db, runId, 'hold', [`文风 ${prose.score} < 80`]);
+    return { status: 'held', briefingId: null, message: `文风 ${prose.score} 分，低于 80：${prose.issues.join('；')}` };
+  }
+  const readability = scoreReadability(payload);
   let quality = evaluateAnalysis({ body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch, citations: valid, evidence });
   const verdict = reviewPacket(db, packet, quality.checks);
   if (verdict === 'REJECT') return { status: 'rejected', briefingId: null, message: '反方审查拒绝发布' };
@@ -738,14 +752,23 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   const second = secondGen ? await secondAudit(secondGen, payload, packet) : null;
   if (second && (second.verdict === 'REJECT' || second.issues.some((i) => i.severity.toLowerCase() === 'high'))) {
     db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview, second }), packet.packetId);
+    finishRun(db, runId, 'hold', ['二审发现高严重度问题']);
     return { status: 'held', briefingId: null, message: '第二位审稿人发现高严重度问题' };
+  }
+
+  const hasNews = packet.evidence.some((e) => !/^(market|fact|sec|kb):/.test(e.sourceId));
+  const level = decideLevel({ topicKind: topic.kind, packet, reviewVerdict: aiReview?.verdict ?? null, proseScore: prose.score, readabilityScore: readability.score, hasNews, bodyParagraphs: payload.body.length });
+  if (level.level === 'hold') {
+    finishRun(db, runId, 'hold', level.reasons);
+    return { status: 'held', briefingId: null, message: level.reasons.join('；') };
   }
 
   const id = newId('brief');
   db.prepare(
-    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status, checks_json, quality_score, packet_id)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), ANALYSIS_PROMPT.id, ANALYSIS_PROMPT.version, 'deepseek-chat', cost, 'ok', JSON.stringify(quality.checks), quality.score, packet.packetId);
+    `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status, checks_json, quality_score, packet_id, content_level, level_reason, gate_results)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+  ).run(id, topic.kind, topic.ref, payload.title, JSON.stringify(payload), JSON.stringify(valid), ANALYSIS_PROMPT.id, ANALYSIS_PROMPT.version, 'deepseek-chat', cost, 'ok', JSON.stringify(quality.checks), quality.score, packet.packetId, level.level, level.reasons.join('；'), JSON.stringify({ research: research.reasons, prose: prose.score, readability: readability.score, review: aiReview?.verdict ?? null }));
+  finishRun(db, runId, level.level, level.reasons);
   db.prepare('UPDATE briefings SET review_state=?, review_json=? WHERE briefing_id=?').run(
     aiReview ? (highIssues.length ? 'revise' : 'pass') : 'unreviewed',
     aiReview ? JSON.stringify(aiReview) : null,

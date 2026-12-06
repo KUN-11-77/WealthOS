@@ -5,6 +5,8 @@ import { fmtPct, signClass, timeAgo } from '../../shared/format.ts';
 
 type Analysis = {
   briefingId: string;
+  contentLevel?: string | null;
+  levelReason?: string | null;
   title: string; topicKind: string; topicRef: string | null; createdAt: string;
   payload: { title: string; dek?: string; body?: string[]; counterpoint?: string; watch?: string[] };
   citations: Array<{ source: string; url: string }>;
@@ -81,7 +83,7 @@ export function TodayPage() {
 
       {a ? (
         <section className="front-lead" onClick={() => navigate('#/daily')} role="button" tabIndex={0}>
-          <div className="front-kicker">{a.topicKind === 'mover' ? `公司 · ${a.topicRef}` : '头版 · 市场与商业'}</div>
+          <div className="front-kicker">{a.contentLevel ? `${a.contentLevel.toUpperCase()} · ` : ''}{a.topicKind === 'mover' ? `公司 · ${a.topicRef}` : '头版 · 市场与商业'}</div>
           <h2 className="front-headline">{a.payload.title}</h2>
           {a.payload.dek ? <p className="front-dek">{a.payload.dek}</p> : null}
           {paper.data?.leadReturns?.length ? (

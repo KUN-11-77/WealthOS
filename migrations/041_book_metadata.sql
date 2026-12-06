@@ -1,0 +1,9 @@
+ALTER TABLE kb_books ADD COLUMN author TEXT;
+ALTER TABLE kb_books ADD COLUMN publisher TEXT;
+ALTER TABLE kb_books ADD COLUMN published_year INTEGER;
+ALTER TABLE kb_books ADD COLUMN doi TEXT;
+ALTER TABLE kb_books ADD COLUMN isbn TEXT;
+ALTER TABLE kb_books ADD COLUMN license_url TEXT;
+ALTER TABLE kb_books ADD COLUMN checksum TEXT;
+ALTER TABLE kb_books ADD COLUMN downloaded_at TEXT;
+ALTER TABLE kb_books ADD COLUMN commercial_use INTEGER;

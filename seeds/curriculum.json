@@ -1523,6 +1523,126 @@
       "formula": "实际利率 ≈ 名义利率 − 通胀率",
       "en": "inflation expectations",
       "level": 2
+    },
+    {
+      "id": "c-noarbitrage",
+      "module": "m-markets",
+      "title": "无套利定价",
+      "plain": "若两种资产未来现金流相同，它们今天的价格必须相同；否则可通过买入低估、卖出高估锁定无风险利润。",
+      "textbook": "Lorig《An Introduction to Financial Derivatives》· 无套利与定价",
+      "url": "https://arxiv.org/abs/2611.01355",
+      "chapter": 2,
+      "objectives": [
+        "理解复制组合",
+        "识别套利机会与定价边界"
+      ],
+      "terms": [
+        {
+          "term": "复制组合",
+          "plain": "用其他资产组合复制同一现金流"
+        },
+        {
+          "term": "无风险利润",
+          "plain": "零投入、无风险的确定收益"
+        }
+      ],
+      "pitfalls": [
+        "忽略交易成本与卖空限制",
+        "把模型价格当成真实价格"
+      ],
+      "formula": "V_0 = 复制组合的当前成本",
+      "en": "no arbitrage",
+      "level": 4
+    },
+    {
+      "id": "c-putcall",
+      "module": "m-markets",
+      "title": "看涨看跌平价",
+      "plain": "同一行权价、同一到期日的欧式看涨与看跌期权，其价格差等于标的远期价格与行权价现值之差。",
+      "textbook": "Lorig《An Introduction to Financial Derivatives》· 期权平价",
+      "url": "https://arxiv.org/abs/2611.01355",
+      "chapter": 3,
+      "objectives": [
+        "推导看涨看跌平价",
+        "识别平价偏离的摩擦"
+      ],
+      "terms": [
+        {
+          "term": "欧式期权",
+          "plain": "只能在到期日行权"
+        },
+        {
+          "term": "行权价现值",
+          "plain": "行权价按无风险利率折现"
+        }
+      ],
+      "pitfalls": [
+        "对美式期权直接套用",
+        "忽略分红与融资成本"
+      ],
+      "formula": "C - P = S_0 - K e^{-rT}",
+      "en": "put call parity",
+      "level": 4
+    },
+    {
+      "id": "c-greeks",
+      "module": "m-markets",
+      "title": "期权希腊字母",
+      "plain": "Delta、Gamma、Vega、Theta、Rho 描述期权价格对标的、波动率、时间与利率的敏感度。",
+      "textbook": "Lorig《An Introduction to Financial Derivatives》· Greeks",
+      "url": "https://arxiv.org/abs/2611.01355",
+      "chapter": 6,
+      "objectives": [
+        "理解各希腊字母的经济含义",
+        "用希腊字母管理对冲"
+      ],
+      "terms": [
+        {
+          "term": "Delta",
+          "plain": "标的价格变动一单位时的期权价格变化"
+        },
+        {
+          "term": "Vega",
+          "plain": "波动率变动一单位时的期权价格变化"
+        }
+      ],
+      "pitfalls": [
+        "把 Delta 当恒定值",
+        "忽略 Gamma 在高波动时的变化"
+      ],
+      "formula": "Δ = ∂V/∂S, Γ = ∂²V/∂S²",
+      "en": "option greeks",
+      "level": 4
+    },
+    {
+      "id": "c-blackscholes",
+      "module": "m-markets",
+      "title": "Black-Scholes 定价",
+      "plain": "在无套利、连续交易、波动率恒定等假设下，欧式期权价格由标的、行权价、到期时间、无风险利率与波动率决定。",
+      "textbook": "Lorig《An Introduction to Financial Derivatives》· Black-Scholes",
+      "url": "https://arxiv.org/abs/2611.01355",
+      "chapter": 5,
+      "objectives": [
+        "理解模型假设",
+        "识别假设失效时的偏差"
+      ],
+      "terms": [
+        {
+          "term": "隐含波动率",
+          "plain": "由市场价格反推的波动率"
+        },
+        {
+          "term": "风险中性定价",
+          "plain": "在风险中性测度下按无风险利率折现"
+        }
+      ],
+      "pitfalls": [
+        "把模型价格当市场真理",
+        "忽略尾部风险与波动率微笑"
+      ],
+      "formula": "C = S_0 N(d_1) - K e^{-rT} N(d_2)",
+      "en": "Black Scholes",
+      "level": 4
     }
   ],
   "cases": [

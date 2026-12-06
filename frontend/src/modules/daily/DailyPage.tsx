@@ -9,6 +9,8 @@ type Paper = {
   leadImage?: string | null;
   leadReturns?: Array<{ label: string; value: number }> | null;
   analysis: null | {
+    contentLevel?: string | null;
+    levelReason?: string | null;
     title: string; topicKind: string; topicRef: string | null; createdAt: string;
     payload: { title: string; dek?: string; body?: string[]; counterpoint?: string; watch?: string[] };
     citations: Array<{ source: string; url: string }>;
@@ -46,7 +48,7 @@ export function DailyPage() {
 
       <article className="daily-article" id="lead">
         <div className="daily-masthead">{PUBLICATION.name} · {PUBLICATION.nameZh}</div>
-        <div className="daily-kicker">{a.topicKind === 'mover' ? `COMPANY · ${a.topicRef}` : 'FRONT PAGE · MARKETS'}</div>
+        <div className="daily-kicker">{a.contentLevel ? `${a.contentLevel.toUpperCase()} · ` : ''}{a.topicKind === 'mover' ? `COMPANY · ${a.topicRef}` : 'FRONT PAGE · MARKETS'}</div>
         <h1 className="daily-headline">{a.payload.title}</h1>
         {a.payload.dek ? <p className="daily-dek">{a.payload.dek}</p> : null}
         <div className="daily-byline">WEALTHOS RESEARCH DESK · {timeAgo(a.createdAt)}</div>

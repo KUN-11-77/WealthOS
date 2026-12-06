@@ -23,6 +23,7 @@ BOOK_MODULES = {
     'pdf-moneyandbanking': 'm-macro',
     'pdf-strategicmanagement2e': 'm-strategy',
     'pdf-introductiontofinancialanalysis': 'm-accounting',
+    'pdf-lorigfinancialderivatives': 'm-markets',
     'pdf-kaplanintroeconometrics': 'm-ops',
     'pdf-usingpythonforeconometrics': 'm-ops',
     'pdf-fama-ch1': 'm-finance', 'pdf-fama-ch2': 'm-finance', 'pdf-fama-ch3': 'm-finance',
