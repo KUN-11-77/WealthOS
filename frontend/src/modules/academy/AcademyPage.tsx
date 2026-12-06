@@ -39,6 +39,11 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const [tab, setTab] = useState<'lesson' | 'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' || initialTab === 'knowledge' ? initialTab : (initialConcept ? 'knowledge' : 'lesson'));
   const [lessonId, setLessonId] = useState<string | null>(initialLessonId);
   const lesson = useCommand<Lesson>('primer.lesson', { lessonId: lessonId ?? '' }, [lessonId]);
+  const lessonNote = useCommand<{ understand: string; unclear: string; examples: string; updatedAt: string | null }>('primer.note', { lessonId: lessonId ?? '' }, [lessonId]);
+  const [lu, setLu] = useState('');
+  const [ln, setLn] = useState('');
+  const [le, setLe] = useState('');
+  const [lsaved, setLsaved] = useState('');
   const [conceptId, setConceptId] = useState<string | null>(initialConcept ?? null);
   const [pathId, setPathId] = useState<string | null>(null);
   const [caseId, setCaseId] = useState<string | null>(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('case'));
@@ -56,6 +61,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
   useEffect(() => { const first = lessons.data?.items?.[0]?.id; if (!lessonId && first) setLessonId(first); }, [lessons.data, lessonId]);
   useEffect(() => { setReadLessons(new Set((progress.data?.items ?? []).filter((p) => p.status === 'read').map((p) => p.lessonId))); }, [progress.data]);
+  useEffect(() => { setLu(lessonNote.data?.understand ?? ''); setLn(lessonNote.data?.unclear ?? ''); setLe(lessonNote.data?.examples ?? ''); setLsaved(''); }, [lessonNote.data?.updatedAt, lessonId]);
   const concept = tree.data?.modules.flatMap((m) => m.concepts).find((c) => c.conceptId === conceptId) ?? null;
 
 
@@ -107,6 +113,18 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                     {sec.body.map((p, j) => <p key={j}>{p}</p>)}
                   </section>
                 ))}
+                <section className="lesson-reflection">
+                  <div className="kicker">我的理解</div>
+                  <div className="note-grid">
+                    <label>我现在如何理解这篇<textarea value={lu} onChange={(e) => setLu(e.target.value)} placeholder="用自己的话解释核心机制。" /></label>
+                    <label>它能解释什么现实问题<textarea value={le} onChange={(e) => setLe(e.target.value)} placeholder="公司、行业或新闻。" /></label>
+                    <label>我还不明白什么<textarea value={ln} onChange={(e) => setLn(e.target.value)} placeholder="留下问题，下次回来验证。" /></label>
+                  </div>
+                  <div className="row" style={{ gap: 10, alignItems: 'center', marginTop: 8 }}>
+                    <button className="btn sm" onClick={async () => { await cmd('primer.note.save', { lessonId: lesson.data?.id, understand: lu, unclear: ln, examples: le }); setLsaved('已保存'); }}>保存我的理解</button>
+                    {lsaved ? <span className="tiny muted">{lsaved}</span> : null}
+                  </div>
+                </section>
                 <div className="lesson-actions">
                   <button className="btn sm" onClick={async () => { await cmd('primer.progress.save', { lessonId: lesson.data?.id, status: 'read' }); setReadLessons((prev) => new Set(prev).add(lesson.data?.id ?? '')); }}>{readLessons.has(lesson.data.id) ? '✓ 已读' : '标记为已读'}</button>
                   <a className="btn ghost sm" href="#/academy?tab=knowledge">进入知识体系</a>

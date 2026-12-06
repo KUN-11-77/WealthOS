@@ -491,6 +491,21 @@ export const handlers: Record<string, Handler> = {
 
 
 
+
+  'primer.note': (db, payload) => {
+    const id = need(payload, 'lessonId');
+    const r = db.prepare('SELECT understand,unclear,examples,updated_at FROM primer_notes WHERE lesson_id=?').get(id) as Record<string, unknown> | undefined;
+    return { lessonId: id, understand: r?.understand ?? '', unclear: r?.unclear ?? '', examples: r?.examples ?? '', updatedAt: r?.updated_at ?? null };
+  },
+  'primer.note.save': (db, payload) => {
+    const id = need(payload, 'lessonId');
+    const str = (k: string) => typeof payload[k] === 'string' ? String(payload[k]).slice(0, 4000) : '';
+    db.prepare(`INSERT INTO primer_notes (lesson_id,understand,unclear,examples,updated_at) VALUES (?,?,?,?,?)
+      ON CONFLICT(lesson_id) DO UPDATE SET understand=excluded.understand, unclear=excluded.unclear, examples=excluded.examples, updated_at=excluded.updated_at`)
+      .run(id, str('understand'), str('unclear'), str('examples'), new Date().toISOString());
+    return { lessonId: id, saved: true };
+  },
+
   'primer.progress': (db) => {
     const rows = db.prepare('SELECT lesson_id,status,updated_at FROM primer_progress ORDER BY updated_at DESC').all() as Array<Record<string, unknown>>;
     return { items: rows.map((r) => ({ lessonId: r.lesson_id, status: r.status, updatedAt: r.updated_at })) };
