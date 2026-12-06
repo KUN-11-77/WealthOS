@@ -149,15 +149,22 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
             return (
               <section key={mid} className="reading-shelf">
                 <h3 className="front-section">{label}</h3>
-                {items.map((b) => (
-                  <div key={b.book_id} className="lib-row">
-                    <span>{b.title}</span>
-                    <span className="tiny faint">
-                      {b.license}
-                      {b.source_url ? <> · <a href={b.source_url} target="_blank" rel="noreferrer">打开教材 ↗</a></> : null}
-                    </span>
-                  </div>
-                ))}
+                {(() => {
+                  const groups = new Map<string, Book[]>();
+                  for (const b of items) {
+                    const base = b.title.replace(/\s*第\s*\d+\s*章\s*$/, '').trim();
+                    groups.set(base, [...(groups.get(base) ?? []), b]);
+                  }
+                  return [...groups.entries()].map(([base, bs]) => (
+                    <div key={base} className="lib-row">
+                      <span>{base}{bs.length > 1 ? `（${bs.length} 章）` : ''}</span>
+                      <span className="tiny faint">
+                        {bs[0].license}
+                        {bs[0].source_url ? <> · <a href={bs[0].source_url} target="_blank" rel="noreferrer">打开教材 ↗</a></> : null}
+                      </span>
+                    </div>
+                  ));
+                })()}
               </section>
             );
           })}
