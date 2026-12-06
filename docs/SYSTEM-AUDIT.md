@@ -8,7 +8,7 @@ WealthOS 已经是一个可运行、可发布、可阅读、可学习的**本地
 
 最关键的三条事实：
 
-1. **事件聚类是 1:1 的**：41 个事件、41 条 event_articles、0 个多文章事件。现在的“相关报道”靠关键词补丁，不是真正事件聚类。
+1. **事件聚类是 1:1 的**：事件曾为 41:41:0；本轮加入实体+token 聚类与官方源后为 41 个事件、2 个多文章事件，仍未达到“同事件 2–3 家独立来源”的目标。
 2. **ResearchPacket 的 facts 是文章标题**，不是财务事实；15,324 条 XBRL 事实没有进入写作上下文。
 3. **事实核查仍由同一个模型完成**；Claim Ledger 只有 43 条，覆盖不足。
 
@@ -30,8 +30,8 @@ WealthOS 已经是一个可运行、可发布、可阅读、可学习的**本地
 
 ### 已有
 
-- 28 个数据源：23 RSS、3 行情、1 宏观、1 SEC EDGAR
-- 486 篇文章、416 篇有摘要
+- 30 个数据源：25 RSS、3 行情、1 宏观、1 SEC EDGAR（含 NVIDIA/Apple 官方 newsroom）
+- 526 篇文章（新增官方源 40 篇）
 - 22 家公司、15,324 条财务事实、440 份 SEC 申报记录
 - WSJ Markets / WSJ US Business、CNBC、MarketWatch、Fortune、Federal Reserve、ECB、BIS、EIA、TechCrunch、Ars Technica
 
@@ -39,9 +39,9 @@ WealthOS 已经是一个可运行、可发布、可阅读、可学习的**本地
 
 | 问题 | 证据 | 影响 |
 | --- | --- | --- |
-| 事件 1:1 文章 | 41 events / 41 event_articles / 0 multi | 没有真正的多来源事件包 |
-| 无 FT/Bloomberg/Reuters | 源列表 | 国际商业报道覆盖不足 |
-| 一手文件未进 packet | SEC filings 440 条，但写作上下文只有文章摘要 | 无法做财报级分析 |
+| 事件聚类不足 | 41 events，仅 2 个多文章事件 | 多来源事件包仍稀少 |
+| 无 FT/Bloomberg/Reuters | 源列表（其 RSS 被墙/403） | 国际商业报道覆盖不足 |
+| 一手文件已部分进入 packet | 公司事件会带 SEC 申报与 XBRL 事实 | 仍未做逐条 claim 映射 |
 | 财务事实未进 facts | 15,324 条 XBRL 事实；packet.facts = evidence.title | “事实”字段名不副实 |
 | 媒体转载未去重 | 无 canonical/source-cluster 逻辑 | 转载可能被当独立来源 |
 

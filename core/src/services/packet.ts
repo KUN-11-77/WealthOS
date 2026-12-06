@@ -51,7 +51,8 @@ export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
     const ev = db.prepare('SELECT title FROM events WHERE event_id=?').get(topic.ref) as { title: string } | undefined;
     if (ev) {
       const companies = db.prepare('SELECT ticker, name FROM companies').all() as Array<{ ticker: string; name: string }>;
-      const hit = companies.find((c) => c.name.length > 3 && ev.title.toLowerCase().includes(c.name.toLowerCase()));
+      const t = ev.title.toLowerCase();
+      const hit = companies.find((c) => t.includes(c.ticker.toLowerCase()) || (c.name.length > 3 && t.includes(c.name.split(' ')[0].toLowerCase())));
       if (hit) sym = hit.ticker;
     }
   }
@@ -83,6 +84,22 @@ export function buildPacket(db: Db, topic: BriefingTopic): ResearchPacket {
   if (!concepts.length) {
     for (const c of getSyllabus(db).newConcepts.slice(0, 2)) {
       concepts.push({ conceptId: c.conceptId, title: c.title, reason: '按课程顺序匹配' });
+    }
+  }
+
+  if (sym) {
+    const co = db.prepare('SELECT company_id FROM companies WHERE ticker=?').get(sym) as { company_id: string } | undefined;
+    if (co) {
+      const filings = db.prepare("SELECT form_type, filed_at, url, description FROM filings WHERE company_id=? AND form_type IN ('10-Q','10-K','8-K','NT 10-Q') ORDER BY filed_at DESC LIMIT 3").all(co.company_id) as Array<{ form_type: string; filed_at: string; url: string; description: string | null }>;
+      for (const f of filings) {
+        evidence.push({ sourceId: `sec:${f.form_type}:${f.filed_at}`, title: `${f.form_type} · ${f.filed_at}`, summary: f.description ?? f.form_type, url: f.url, source: 'SEC EDGAR', publishedAt: f.filed_at });
+      }
+      const wanted = ['Revenues','RevenueFromContractWithCustomerExcludingAssessedTax','CostOfRevenue','GrossProfit','NetCashProvidedByUsedInOperatingActivities','AccountsReceivableNetCurrent','Assets'];
+      const ff = db.prepare(`SELECT label, value, unit, period_end, form FROM financial_facts WHERE company_id=? AND concept IN (${wanted.map(() => '?').join(',')}) ORDER BY period_end DESC LIMIT 8`).all(co.company_id, ...wanted.map((w) => `us-gaap:${w}`)) as Array<{ label: string; value: number; unit: string; period_end: string; form: string }>;
+      for (const f of ff) {
+        const v = f.unit === 'USD' ? `${(f.value / 1e9).toFixed(2)}B USD` : `${f.value} ${f.unit}`;
+        facts.push({ sourceId: `fact:${f.label}:${f.period_end}`, statement: `${f.label}：${v}（${f.period_end}，${f.form}）`, source: 'SEC XBRL', publishedAt: f.period_end });
+      }
     }
   }
 

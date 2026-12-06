@@ -29,6 +29,15 @@ export function jaccard(a: Set<string>, b: Set<string>): number {
   return intersection / (a.size + b.size - intersection);
 }
 
+export function entityTokens(title: string): Set<string> {
+  const out = new Set<string>();
+  for (const word of title.split(/\s+/)) {
+    const clean = word.replace(/[^A-Za-z0-9]/g, '');
+    if (clean.length > 3 && /^[A-Z]/.test(clean) && !STOP.has(clean.toLowerCase())) out.add(clean.toLowerCase());
+  }
+  return out;
+}
+
 export function isMaterial(title: string): boolean {
   const lower = title.toLowerCase();
   return MATERIAL_TERMS.some((term) => lower.includes(term));
@@ -50,25 +59,32 @@ export function clusterArticles(
 ): Cluster[] {
   const threshold = opts.threshold ?? 0.34;
   const windowMs = (opts.windowHours ?? 48) * 3600_000;
-  const clusters: Array<Cluster & { tokens: Set<string>; sources: Set<string> }> = [];
+  const clusters: Array<Cluster & { tokens: Set<string>; sources: Set<string>; entities: Set<string> }> = [];
   const sorted = [...items].sort(
     (a, b) => Date.parse(b.publishedAt ?? '1970-01-01') - Date.parse(a.publishedAt ?? '1970-01-01'),
   );
 
   for (const item of sorted) {
     const tokens = titleTokens(item.title);
+    const entities = entityTokens(item.title);
     const at = Date.parse(item.publishedAt ?? '1970-01-01');
     let placed = false;
     for (const cluster of clusters) {
       if (Math.abs(at - Date.parse(cluster.occurredAt)) > windowMs) continue;
       const similarity = jaccard(tokens, cluster.tokens);
+      let shared = 0;
+      for (const t of tokens) if (cluster.tokens.has(t)) shared += 1;
+      let sharedEntities = 0;
+      for (const e of entities) if (cluster.entities.has(e)) sharedEntities += 1;
       const sameSource = Boolean(item.source) && cluster.sources.size === 1 && cluster.sources.has(item.source!);
       // Same outlet publishing two different interviews ("The Banker" vs "The Asian Banker")
       // is not one event; within one source only near-identical headlines may merge.
       const needed = sameSource ? Math.max(threshold, 0.99) : threshold;
-      if (similarity >= needed) {
+      const entityMatch = !sameSource && sharedEntities >= 1 && shared >= 2 && similarity >= 0.15;
+      if (similarity >= needed || entityMatch) {
         cluster.articleIds.push(item.articleId);
         for (const t of tokens) cluster.tokens.add(t);
+        for (const e of entities) cluster.entities.add(e);
         if (item.source) cluster.sources.add(item.source);
         placed = true;
         break;
@@ -83,6 +99,7 @@ export function clusterArticles(
         occurredAt: item.publishedAt ?? new Date(at).toISOString(),
         articleIds: [item.articleId],
         tokens,
+        entities,
         sources: new Set(item.source ? [item.source] : []),
       });
     }

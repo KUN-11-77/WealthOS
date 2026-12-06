@@ -204,7 +204,7 @@ export function rebuildEvents(db: Db): number {
 
   const clusters = clusterArticles(
     rows.map((r) => ({ articleId: r.article_id, title: r.title, publishedAt: r.published_at, source: r.source })),
-    { threshold: 0.5, windowHours: 72, includeSingletons: true },
+    { threshold: 0.34, windowHours: 72, includeSingletons: true },
   );
 
   let created = 0;
