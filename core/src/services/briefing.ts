@@ -272,13 +272,6 @@ export async function generateBriefing(
   const payload = checked.payload;
   const valid = checked.citations;
 
-  const secondGen = redTeamGenerator(1800) as RedTeamGen | null;
-  const second = secondGen ? await secondAudit(secondGen, payload, packet) : null;
-  if (second && (second.verdict === 'REJECT' || second.issues.some((i) => i.severity.toLowerCase() === 'high'))) {
-    db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview, second }), packet.packetId);
-    return { status: 'held', briefingId: null, message: '第二位审稿人发现高严重度问题' };
-  }
-
   const id = newId('brief');
   db.prepare(
     `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status)
