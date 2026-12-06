@@ -62,6 +62,7 @@ import { notify } from '../services/notify.ts';
 import { getJob, jobStats, listJobs, submitJob } from '../services/jobs.ts';
 import { getLesson as getPrimerLesson, listLessons as listPrimerLessons } from './primer.ts';
 import { getSignalSample, listSignalSamples } from './signals.ts';
+import { exportBusinessVault } from '../services/obsidian.ts';
 import { conceptReading } from '../services/reading.ts';
 import { copyedit } from '../services/copyedit.ts';
 import { buildClaimLedger, claimCoverage, listClaims } from '../services/claims.ts';
@@ -528,6 +529,9 @@ export const handlers: Record<string, Handler> = {
     if (!sample) throw new CommandFailure('NOT_FOUND', 'sample not found');
     return sample;
   },
+
+
+  'primer.exportVault': (db) => exportBusinessVault(db, undefined, { force: true }),
 
   'primer.lessons': () => ({ items: listPrimerLessons() }),
   'primer.lesson': (_db, payload) => {
