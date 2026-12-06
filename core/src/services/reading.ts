@@ -6,6 +6,7 @@ type Excerpt = { book: string; bookId: string; page: number; text: string; cue: 
 const CUES = [
   'is defined as', 'refers to', 'is called', 'means that', 'recognizes revenue', 'revenue is recognized',
   'revenue recognition', 'in other words', 'for example', 'the principle', 'under accrual', 'we record',
+  'borrow the stock', 'borrowing shares', 'buy them back', 'buy back the shares', 'lend shares', 'short seller',
 ];
 
 function paragraphs(text: string): string[] {

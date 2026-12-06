@@ -1003,7 +1003,7 @@
       "id": "c-short",
       "module": "m-markets",
       "title": "做空",
-      "en": "short selling",
+      "en": "short sale",
       "plain": "借券卖出再买回；亏损理论上无上限，轧空会放大波动。",
       "chapter": 4,
       "textbook": "OpenStax",
