@@ -1,7 +1,7 @@
 import type { Db } from '../infrastructure/db.ts';
 
 
-type Excerpt = { book: string; bookId: string; page: number; text: string; cue: string };
+type Excerpt = { book: string; bookId: string; page: number; text: string; cue: string; kind: '定义' | '机制' | '例子' | '分歧' };
 
 const CUES = [
   'is defined as', 'refers to', 'is called', 'means that', 'recognizes revenue', 'revenue is recognized',
@@ -20,6 +20,14 @@ function paragraphs(text: string): string[] {
     .filter((p) => p.length >= 180 && p.length <= 1800);
 }
 
+function classify(text: string, cue: string): Excerpt['kind'] {
+  const t = `${cue} ${text}`.toLowerCase();
+  if (/is defined as|refers to|is called|means that|principle|is the|are the/.test(t)) return '定义';
+  if (/for example|for instance|e\.g\.|such as|case of/.test(t)) return '例子';
+  if (/however|although|but |limitation|caveat|critic/.test(t)) return '分歧';
+  return '机制';
+}
+
 function scoreParagraph(p: string, terms: string[]): { score: number; cue: string } {
   const low = p.toLowerCase();
   let hits = 0;
@@ -29,7 +37,8 @@ function scoreParagraph(p: string, terms: string[]): { score: number; cue: strin
   for (const c of CUES) if (low.includes(c)) { cue = c; break; }
   const letters = (p.match(/[A-Za-z]/g) ?? []).length;
   const ratio = letters / p.length;
-  const toc = /table of contents|review questions|chapter \d|\.{5,}/i.test(p);
+  const toc = /table of contents|review questions|chapter \d|problem set|\.{5,}|\b\d{3}\b.*\b\d{3}\b/i.test(p);
+  if (toc) return { score: -10, cue: '' };
   const score = hits * 3 + (cue ? 2 : 0) + (ratio > 0.6 ? 1 : 0) - (toc ? 5 : 0);
   return { score, cue };
 }
@@ -77,7 +86,7 @@ export function conceptReading(db: Db, conceptId: string, limit = 4): { concept:
       found = true;
       const cur = best.get(page.book_id);
       if (!cur || score > cur.score) {
-        best.set(page.book_id, { book: page.title, bookId: page.book_id, page: page.page_no, text: para, cue, score });
+        best.set(page.book_id, { book: page.title, bookId: page.book_id, page: page.page_no, text: para, cue, kind: classify(para, cue), score });
       }
     }
     if (found) continue;
@@ -96,8 +105,9 @@ export function conceptReading(db: Db, conceptId: string, limit = 4): { concept:
     const first = win.indexOf('. ');
     if (first > 0 && first < 120) win = win.slice(first + 2);
     if (win.length < 160) continue;
+    if (/table of contents|review questions|chapter \d|problem set|\b\d{3}\b.*\b\d{3}\b/i.test(win)) continue;
     const cur = best.get(page.book_id);
-    if (!cur) best.set(page.book_id, { book: page.title, bookId: page.book_id, page: page.page_no, text: win, cue: 'context', score: 1 });
+    if (!cur) best.set(page.book_id, { book: page.title, bookId: page.book_id, page: page.page_no, text: win, cue: 'context', kind: classify(win, ''), score: 1 });
   }
   const excerpts = [...best.values()]
     .sort((a, b) => b.score - a.score)

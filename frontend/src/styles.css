@@ -859,3 +859,5 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .reading { margin: 20px 0 8px; border-top: 1px solid var(--line); padding-top: 14px; }
 .reading blockquote { font-family: var(--serif); font-size: 15px; line-height: 1.85; color: var(--ink-soft); margin: 10px 0 0; padding-left: 16px; border-left: 2px solid var(--line-strong); }
 .reading cite { display: block; font-family: var(--sans); font-style: normal; font-size: 10px; letter-spacing: .08em; color: var(--faint); margin-top: 6px; }
+
+.reading-kind { font-family: var(--sans); font-size: 9px; letter-spacing: .16em; color: var(--accent); margin-top: 14px; }

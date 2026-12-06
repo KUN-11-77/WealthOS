@@ -130,7 +130,7 @@ export function LearnPage({ initialId, initialMode, initialConcept }: { initialI
 
 function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept; moduleTitle: string; onTeach: () => void; busy: boolean }) {
   const prog = useCommand<{ status: string; last_studied: string } | null>('progress.get', { conceptId: concept.conceptId }, [concept.conceptId]);
-  const reading = useCommand<{ concept: string; excerpts: Array<{ book: string; page: number; text: string; cue: string }> }>('kb.reading', { conceptId: concept.conceptId, limit: 3 }, [concept.conceptId]);
+  const reading = useCommand<{ concept: string; excerpts: Array<{ book: string; page: number; text: string; cue: string; kind: string }> }>('kb.reading', { conceptId: concept.conceptId, limit: 3 }, [concept.conceptId]);
   const mark = async (status: 'studied' | 'mastered') => {
     await cmd('progress.mark', { conceptId: concept.conceptId, status });
     prog.reload();
@@ -162,12 +162,21 @@ function ConceptView({ concept, moduleTitle, onTeach, busy }: { concept: Concept
       {reading.data?.excerpts?.length ? (
         <section className="reading">
           <div className="kicker">精读 · 教材原文</div>
-          {reading.data.excerpts.map((e, i) => (
-            <blockquote key={i}>
-              {e.text.slice(0, 620)}{e.text.length > 620 ? '…' : ''}
-              <cite>{e.book} · 第 {e.page} 页</cite>
-            </blockquote>
-          ))}
+          {(['定义', '机制', '例子', '分歧'] as const).map((kind) => {
+            const items = reading.data!.excerpts.filter((e) => e.kind === kind);
+            if (!items.length) return null;
+            return (
+              <div key={kind} className="reading-group">
+                <div className="reading-kind">{kind}</div>
+                {items.map((e, i) => (
+                  <blockquote key={i}>
+                    {e.text.slice(0, 560)}{e.text.length > 560 ? '…' : ''}
+                    <cite>{e.book} · 第 {e.page} 页</cite>
+                  </blockquote>
+                ))}
+              </div>
+            );
+          })}
         </section>
       ) : null}
 
