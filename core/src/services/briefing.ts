@@ -272,6 +272,13 @@ export async function generateBriefing(
   const payload = checked.payload;
   const valid = checked.citations;
 
+  const secondGen = redTeamGenerator(1800) as RedTeamGen | null;
+  const second = secondGen ? await secondAudit(secondGen, payload, packet) : null;
+  if (second && (second.verdict === 'REJECT' || second.issues.some((i) => i.severity.toLowerCase() === 'high'))) {
+    db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview, second }), packet.packetId);
+    return { status: 'held', briefingId: null, message: '第二位审稿人发现高严重度问题' };
+  }
+
   const id = newId('brief');
   db.prepare(
     `INSERT INTO briefings (briefing_id, topic_kind, topic_ref, title, payload_json, citations_json, prompt_id, prompt_version, model, cost_usd, status)
@@ -507,6 +514,20 @@ async function deleteOnlyRepair(gen: RedTeamGen, payload: AnalysisPayload, revie
   } catch { return null; }
 }
 
+
+async function secondAudit(gen: RedTeamGen, payload: AnalysisPayload, packet: ReturnType<typeof buildPacket>): Promise<AiReview | null> {
+  try {
+    const out = await gen({
+      system: `你是第二位独立审稿人，没有看过第一位审稿人的意见。
+只判断：文中每个事实/数字/归属能否由 packet 直接支持；是否有把推测写成事实；标题是否超出证据。
+high 仅用于：数值错误、引用不存在或与来源相反、把未发生写成事实、稻草人反方。
+返回 JSON：{"verdict":"PASS|REVISE|REJECT","issues":[{"location":"","type":"","severity":"high|medium|low","suggestion":""}],"summary":""}`,
+      user: JSON.stringify({ article: { title: payload.title, dek: payload.dek, body: payload.body, counterpoint: payload.counterpoint, watch: payload.watch }, evidence: packet.evidence, market: packet.market, calculations: packet.calculations, facts: packet.facts }, null, 2),
+    });
+    return parseAiReview(out.raw);
+  } catch { return null; }
+}
+
 type RedTeamGen = (input: { system: string; user: string }) => Promise<{ raw: string; promptTokens: number; completionTokens: number }>;
 
 export function isBlocking(review: AiReview | null): boolean {
@@ -671,6 +692,13 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
   if (highIssues.length || aiReview?.verdict === 'REJECT') {
     db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview }), packet.packetId);
     return { status: 'held', briefingId: null, message: '未达到发布标准，未发布' };
+  }
+
+  const secondGen = redTeamGenerator(1800) as RedTeamGen | null;
+  const second = secondGen ? await secondAudit(secondGen, payload, packet) : null;
+  if (second && (second.verdict === 'REJECT' || second.issues.some((i) => i.severity.toLowerCase() === 'high'))) {
+    db.prepare('UPDATE research_packets SET review_json=? WHERE packet_id=?').run(JSON.stringify({ checks: quality.checks, ai: aiReview, second }), packet.packetId);
+    return { status: 'held', briefingId: null, message: '第二位审稿人发现高严重度问题' };
   }
 
   const id = newId('brief');
