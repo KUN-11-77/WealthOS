@@ -13,7 +13,7 @@ type Dossier = {
 };
 type Brief = {
   returns: { d1: number | null; d5: number | null; d20: number | null; d60: number | null };
-  peers: Array<{ symbol: string; name: string; changePct: number | null; rel20?: number | null }>;
+  peers: Array<{ symbol: string; name: string; r5: number | null; r20: number | null }>;
   signals: Array<{ id: string; title: string; finding: string; direction: string; evidence: Array<{ label: string }> }>;
   caveats: string[];
 };
@@ -84,10 +84,10 @@ export function DossierPage({ symbol }: { symbol: string }) {
             <h3 className="front-section">PEERS · 同业</h3>
             <table className="dossier-table"><tbody>
               {(b.data?.peers ?? []).slice(0, 6).map((p) => (
-                <tr key={p.symbol}><td>{p.symbol}</td><td className={`num ${signClass(p.rel20 ?? p.changePct)}`}>{fmtPct(p.rel20 ?? p.changePct)}</td></tr>
+                <tr key={p.symbol}><td>{p.symbol}</td><td className={`num ${signClass(p.r20)}`}>{fmtPct(p.r20)}</td></tr>
               ))}
             </tbody></table>
-            <div className="front-note">相对同业的 20 日超额收益</div>
+            <div className="front-note">同业 20 日收益，用于对照本标的</div>
           </section>
 
           <section>
