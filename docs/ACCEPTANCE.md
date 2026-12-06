@@ -1,10 +1,10 @@
 # WealthOS 验收检查（自动生成）
 
-时间：2026-12-06T06:53:16.430Z
+时间：2026-12-06T06:54:00.080Z
 
-- ✅ local service healthy — {"status":"ok","uptime":241.857977291}
+- ✅ local service healthy — {"status":"ok","uptime":285.508009958}
 - ✅ market data available — 3
-- ✅ app version matches package — 7.7.0 / 7.7.0
+- ✅ app version matches package — 7.8.0 / 7.8.0
 - ✅ no unapproved publication — 0 unapproved, 0 published
 - ✅ concepts >= 80 — 92
 - ✅ cases 11 and all researched — 11/11

@@ -126,7 +126,21 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                   </div>
                 </section>
                 <div className="lesson-actions">
-                  <button className="btn sm" onClick={async () => { await cmd('primer.progress.save', { lessonId: lesson.data?.id, status: 'read' }); setReadLessons((prev) => new Set(prev).add(lesson.data?.id ?? '')); }}>{readLessons.has(lesson.data.id) ? '✓ 已读' : '标记为已读'}</button>
+                  {(() => {
+                    const items = lessons.data?.items ?? [];
+                    const idx = items.findIndex((l) => l.id === lesson.data?.id);
+                    const prev = idx > 0 ? items[idx - 1] : null;
+                    const next = idx >= 0 && idx < items.length - 1 ? items[idx + 1] : null;
+                    return (
+                      <>
+                        {prev ? <button className="btn ghost sm" onClick={() => setLessonId(prev.id)}>← {prev.title}</button> : <span />}
+                        {next ? <button className="btn ghost sm" onClick={() => setLessonId(next.id)}>{next.title} →</button> : <span />}
+                      </>
+                    );
+                  })()}
+                </div>
+                <div className="lesson-actions">
+                  <button className="btn sm"  onClick={async () => { await cmd('primer.progress.save', { lessonId: lesson.data?.id, status: 'read' }); setReadLessons((prev) => new Set(prev).add(lesson.data?.id ?? '')); }}>{readLessons.has(lesson.data.id) ? '✓ 已读' : '标记为已读'}</button>
                   <a className="btn ghost sm" href="#/academy?tab=knowledge">进入知识体系</a>
                 </div>
                 <div className="lesson-sources">
