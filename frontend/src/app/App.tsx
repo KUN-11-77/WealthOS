@@ -54,7 +54,9 @@ export function App() {
   const [theme, setTheme] = useState<string>(() => {
     const fromUrl = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('theme');
     if (fromUrl === 'dark' || fromUrl === 'light') return fromUrl;
-    return localStorage.getItem('wealthos.theme') ?? 'light';
+    const saved = localStorage.getItem('wealthos.theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   });
 
   const known = ['today', 'paper', 'news', 'learn', 'markets', 'research', 'knowledge', 'settings'];
