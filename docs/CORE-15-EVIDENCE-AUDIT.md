@@ -166,3 +166,15 @@
 四个最核心的财务概念里，三个找到了可回溯原文；ROIC 没有。
 
 下一步如果要补 ROIC，需要新教材或明确授权的资料；不能用 ROI、ROE 的定义替代。
+
+## 第二批修复：通胀、WACC、规模效应
+
+| 概念 | 新增原文 | 位置 | 修复后 |
+| --- | --- | --- | --- |
+| 通胀与预期 | “Inflation is a sustained increase in the overall level of prices…” | Principles of Economics 3e **p.465** | 2 段 / 2 本 |
+| WACC | “The average of a firm’s debt and equity costs of capital, weighted by…” | Principles of Finance **p.511** | 2 段 / 1 本 |
+| 规模效应 | “Economies of scale refers to the situation where…cost per unit goes down.” | Principles of Economics 3e **p.190** | 2 段 / 2 本 |
+
+三个概念都从 C 级单段来源提升为有明确定义的来源；WACC 仍只有一本书，覆盖广度不足。
+
+15 个核心中只剩 **ROIC** 完全没有来源；零来源概念总数保持 18（ROIC 早已计入）。

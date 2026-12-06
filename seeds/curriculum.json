@@ -793,7 +793,7 @@
       "id": "c-wacc",
       "module": "m-finance",
       "title": "加权平均资本成本",
-      "en": "cost of capital",
+      "en": "weighted average cost of capital",
       "plain": "股权与债务成本的加权；它是估值的折现率，也是增长的门槛。",
       "chapter": 4,
       "textbook": "OpenStax",
@@ -1521,7 +1521,7 @@
         "用名义利率判断政策松紧"
       ],
       "formula": "实际利率 ≈ 名义利率 − 通胀率",
-      "en": "inflation expectations",
+      "en": "inflation",
       "level": 2
     },
     {
