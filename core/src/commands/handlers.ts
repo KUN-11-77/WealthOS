@@ -409,7 +409,8 @@ export const handlers: Record<string, Handler> = {
 
 
   'academy.note': (db, payload) => {
-    const id = need(payload, 'conceptId');
+    const id = typeof payload.conceptId === 'string' && payload.conceptId ? payload.conceptId : '';
+    if (!id) return { conceptId: '', understand: '', unclear: '', examples: '', updatedAt: null };
     const r = db.prepare('SELECT understand,unclear,examples,updated_at FROM concept_notes WHERE concept_id=?').get(id) as Record<string, unknown> | undefined;
     return { conceptId: id, understand: r?.understand ?? '', unclear: r?.unclear ?? '', examples: r?.examples ?? '', updatedAt: r?.updated_at ?? null };
   },
@@ -421,6 +422,15 @@ export const handlers: Record<string, Handler> = {
       ON CONFLICT(concept_id) DO UPDATE SET understand=excluded.understand, unclear=excluded.unclear, examples=excluded.examples, updated_at=excluded.updated_at`)
       .run(id, str('understand'), str('unclear'), str('examples'), new Date().toISOString());
     return { conceptId: id, saved: true };
+  },
+
+
+  'academy.notes.list': (db) => {
+    const rows = db.prepare(`SELECT n.concept_id, n.understand, n.unclear, n.examples, n.updated_at, c.title
+      FROM concept_notes n JOIN curriculum_concepts c ON c.concept_id=n.concept_id
+      WHERE n.understand != '' OR n.unclear != '' OR n.examples != ''
+      ORDER BY n.updated_at DESC`).all() as Array<Record<string, unknown>>;
+    return { items: rows.map((r) => ({ conceptId: r.concept_id, title: r.title, understand: r.understand, unclear: r.unclear, examples: r.examples, updatedAt: r.updated_at })) };
   },
 
   'academy.cases': (db) => {

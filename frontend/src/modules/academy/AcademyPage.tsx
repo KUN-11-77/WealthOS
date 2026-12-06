@@ -34,6 +34,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const related = useCommand<{ cases: Array<{ caseId: string; title: string; year: number | null }> }>('academy.concept', { conceptId: conceptId ?? '' }, [conceptId]);
   const dossier = useCommand<Dossier>('academy.dossier', { conceptId: conceptId ?? '' }, [conceptId]);
   const note = useCommand<{ understand: string; unclear: string; examples: string; updatedAt: string | null }>('academy.note', { conceptId: conceptId ?? '' }, [conceptId]);
+  const allNotes = useCommand<{ items: Array<{ conceptId: string; title: string; understand: string; updatedAt: string }> }>('academy.notes.list');
   const [understand, setUnderstand] = useState('');
   const [unclear, setUnclear] = useState('');
   const [examples, setExamples] = useState('');
@@ -71,6 +72,20 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
               ))}
             </div>
           </section>
+          {allNotes.data?.items?.length ? (
+            <section className="my-notes">
+              <div className="kicker">My Understanding · 我的理解</div>
+              <div className="my-note-list">
+                {allNotes.data.items.slice(0, 6).map((n) => (
+                  <button key={n.conceptId} className="my-note-row" onClick={() => setConceptId(n.conceptId)}>
+                    <b>{n.title}</b>
+                    <span>{n.understand.slice(0, 80)}{n.understand.length > 80 ? '…' : ''}</span>
+                    <em>{n.updatedAt.slice(0, 10)}</em>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
           <aside className="academy2-toc">
             <div className="level-strip">
               {[1, 2, 3, 4, 5].map((lv) => {

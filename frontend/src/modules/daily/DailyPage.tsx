@@ -31,6 +31,8 @@ export function DailyPage() {
   const { data: single } = useCommand<{ analysis: Paper['analysis'] } | null>('briefing.get', { briefingId: id ?? '' }, [id]);
   const data: Paper | null = id && single?.analysis ? { date: new Date().toISOString().slice(0, 10), analysis: single.analysis, concept: null, chartLesson: null } : paper;
   const a = data?.analysis;
+  const note = useCommand<{ understand: string; updatedAt: string | null }>('academy.note', { conceptId: a?.payload?.knowledge?.conceptId ?? '' }, [a?.payload?.knowledge?.conceptId]);
+  const savedNote = note.data?.understand?.trim();
   const d = data ? new Date(data.date + 'T00:00:00') : new Date();
   const chartSymbol = a?.topicKind === 'mover' && a.topicRef ? a.topicRef : null;
   const chartAnnotations = data?.chartLesson?.chart && data.chartLesson.chart.symbol === chartSymbol ? data.chartLesson.chart.annotations : [];
@@ -106,6 +108,13 @@ export function DailyPage() {
             <div className="daily-knowledge-term">{a.payload.knowledge.term}</div>
             <p>{a.payload.knowledge.plain}</p>
             {a.payload.knowledge.conceptId ? <a href={`#/academy?concept=${a.payload.knowledge.conceptId}`}>在 The Primer 继续学习 →</a> : null}
+          </div>
+        ) : null}
+        {savedNote ? (
+          <div className="daily-recall">
+            <b>你写过的理解 · {note.data?.updatedAt?.slice(0, 10) ?? ''}</b>
+            <p>{savedNote}</p>
+            {a.payload.knowledge?.conceptId ? <a href={`#/academy?concept=${a.payload.knowledge.conceptId}`}>回看这个概念 →</a> : null}
           </div>
         ) : null}
         {a.payload.counterpoint ? <blockquote className="daily-quote"><b>反方观点</b>{a.payload.counterpoint}</blockquote> : null}
