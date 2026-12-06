@@ -88,7 +88,7 @@ function eventEvidence(db: Db, eventId: string): EvidenceItem[] {
   }));
   if (items.length < 3) {
     const ids = items.map((i) => i.sourceId);
-    const event = db.prepare('SELECT title FROM events WHERE event_id=?').get(eventId) as { title: string } | undefined;
+    const event = db.prepare('SELECT title, occurred_at FROM events WHERE event_id=?').get(eventId) as { title: string; occurred_at: string } | undefined;
     const stop = new Set(['the','and','for','with','after','over','reportedly','annualized','revenue','hovers','says','reports']);
     const token = event ? event.title.replace(/[’']s/g, '').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 3 && !stop.has(w.toLowerCase()))[0] : '';
     if (token) {
@@ -96,8 +96,9 @@ function eventEvidence(db: Db, eventId: string): EvidenceItem[] {
         `SELECT a.article_id, a.title, a.summary, a.url, a.published_at, s.name AS source
          FROM articles a JOIN sources s ON s.source_id = a.source_id
          WHERE (a.title LIKE ? OR a.summary LIKE ?) AND a.article_id NOT IN (SELECT article_id FROM event_articles WHERE event_id = ?)
+           AND a.published_at BETWEEN date(?, '-7 days') AND date(?, '+7 days')
          ORDER BY a.published_at DESC LIMIT 3`,
-      ).all(`%${token}%`, `%${token}%`, eventId) as Array<Record<string, unknown>>;
+      ).all(`%${token}%`, `%${token}%`, eventId, event?.occurred_at ?? '', event?.occurred_at ?? '') as Array<Record<string, unknown>>;
       for (const r of related) {
         const id = String(r.article_id);
         if (ids.includes(id)) continue;
