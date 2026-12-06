@@ -119,13 +119,11 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
             {detail.data.mechanismText ? <><div className="kicker" style={{ marginTop: 16 }}>机制</div><p className="academy2-body">{detail.data.mechanismText}</p></> : null}
             {detail.data.debate ? <><div className="kicker" style={{ marginTop: 16 }}>不同解释</div><p className="academy2-body">{detail.data.debate}</p></> : null}
             {detail.data.impact ? <><div className="kicker" style={{ marginTop: 16 }}>影响</div><p className="academy2-body">{detail.data.impact}</p></> : null}
-            {detail.data.readings.map((r) => r.excerpts[0] ? (
-              <blockquote key={r.conceptId}>
-                <div className="reading-kind">{r.title}</div>
-                {r.excerpts[0].text.slice(0, 520)}…
-                <cite>{r.excerpts[0].book} · 第 {r.excerpts[0].page} 页</cite>
-              </blockquote>
-            ) : null)}
+            <div className="row wrap tiny" style={{ gap: 8, marginTop: 14 }}>
+              {detail.data.concepts.map((c) => (
+                <button key={c.conceptId} className="btn ghost sm" onClick={() => { setTab('knowledge'); setConceptId(c.conceptId); }}>{c.title} · 读教材 →</button>
+              ))}
+            </div>
             <div className="kicker" style={{ marginTop: 18 }}>来源</div>
             <div className="tiny faint">{detail.data.sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label} </a>)}</div>
           </article>
