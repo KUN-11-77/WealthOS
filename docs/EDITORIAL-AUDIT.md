@@ -51,6 +51,6 @@
 
 - `node --test core/tests/*.test.ts`：65 项，65 通过
 - 故障注入 5 项：近值纠正、严重偏差拒绝、high 阻断、教程标题拒绝、伪造引用拒绝
-- 当前达到发布标准：**4 篇**（AMD/WMT/GOOGL/MSFT，平均文风 93，红队 PASS）
-- 黄金样本：1 篇（TSLA，证据链待补）
+- 当前达到发布标准：**7 篇**（含 OpenAI 两篇事件稿、JPM），平均文风 92，全部 PASS
+- 黄金样本：1 篇人工（TSLA）；自动标记 **5 篇 golden_candidate**（≥90 分），仍需人工校准
 - Claim Ledger：已实现；AMD 新稿 30 条 claim，其中 **15 条 verified（50%）**，其余为编辑推论；数字类 claim 已与 packet 交叉核验
