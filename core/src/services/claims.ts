@@ -5,11 +5,17 @@ type ClaimType = 'verified_fact' | 'company_statement' | 'third_party' | 'analys
 
 /** Build a claim ledger for a briefing from its citations and prose. Internal only. */
 export function buildClaimLedger(db: Db, briefingId: string) {
-  const row = db.prepare('SELECT title, payload_json, citations_json FROM briefings WHERE briefing_id=?').get(briefingId) as { title: string; payload_json: string; citations_json: string } | undefined;
+  const row = db.prepare('SELECT title, payload_json, citations_json, packet_id FROM briefings WHERE briefing_id=?').get(briefingId) as { title: string; payload_json: string; citations_json: string; packet_id: string | null } | undefined;
   if (!row) return { briefingId, claims: 0 };
   const payload = JSON.parse(row.payload_json) as { title?: string; body?: unknown };
   const citations = JSON.parse(row.citations_json || '[]') as Array<{ quote?: string; url?: string; source?: string }>;
   const body = Array.isArray(payload.body) ? payload.body.map(String) : [];
+  let packetText = '';
+  if (row.packet_id) {
+    const p = db.prepare('SELECT market_json, calculations_json, facts_json FROM research_packets WHERE packet_id=?').get(row.packet_id) as { market_json: string; calculations_json: string; facts_json: string } | undefined;
+    packetText = p ? `${p.market_json} ${p.calculations_json} ${p.facts_json}` : '';
+  }
+  const packetNumbers = new Set([...packetText.matchAll(/\d+(?:\.\d+)?/g)].map((m) => m[0]));
   db.prepare('DELETE FROM claims WHERE briefing_id=?').run(briefingId);
   const insert = db.prepare('INSERT INTO claims (claim_id,briefing_id,text,claim_type,source_label,source_url,location,status) VALUES (?,?,?,?,?,?,?,?)');
   let n = 0;
@@ -36,8 +42,11 @@ export function buildClaimLedger(db: Db, briefingId: string) {
       else if (/据.{2,12}(报道|披露|公告|显示)/.test(raw)) type = 'third_party';
       else if (/预计|有望|将会|可能/.test(raw)) type = 'forecast';
       else if (/认为|判断|说明|意味着/.test(raw)) type = 'editorial_inference';
-      const status = cit ? 'verified' : 'unverified';
-      insert.run(newId('clm'), briefingId, raw, type, cit?.source ?? null, cit?.url ?? null, `body.${pi + 1}.${si + 1}`, status);
+      const nums = [...raw.matchAll(/\d+(?:\.\d+)?/g)].map((m) => m[0]);
+      const packetVerified = nums.length > 0 && nums.every((n) => packetNumbers.has(n));
+      if (packetVerified && !cit) { type = 'verified_fact'; }
+      const status = cit || packetVerified ? 'verified' : 'unverified';
+      insert.run(newId('clm'), briefingId, raw, type, cit?.source ?? (packetVerified ? 'WealthOS packet' : null), cit?.url ?? null, `body.${pi + 1}.${si + 1}`, status);
       n += 1;
     }
   }
