@@ -373,7 +373,7 @@ export const handlers: Record<string, Handler> = {
       { id: 'crises', title: 'Financial Crises & Business History', subtitle: '危机与商业史', goal: '通过历史理解杠杆、泡沫、挤兑与政策反应', modules: ['m-history', 'm-macro', 'm-markets'], cases: ['case-lehman', 'case-svb', 'case-ldi', 'case-dotcom', 'case-gme', 'case-stagflation'] },
     ];
     const paths = PATHS.map((p) => {
-      const concepts = db.prepare(`SELECT concept_id,title,module_id FROM curriculum_concepts WHERE module_id IN (${p.modules.map(() => '?').join(',')}) ORDER BY level,chapter,title`).all(...p.modules) as Array<{ concept_id: string; title: string; module_id: string }>;
+      const concepts = db.prepare(`SELECT concept_id,title,module_id,level,chapter FROM curriculum_concepts WHERE module_id IN (${p.modules.map(() => '?').join(',')}) ORDER BY level,chapter,title`).all(...p.modules) as Array<{ concept_id: string; title: string; module_id: string }>;
       const cases = p.cases.length
         ? db.prepare(`SELECT case_id,title,year FROM case_studies WHERE case_id IN (${p.cases.map(() => '?').join(',')}) ORDER BY year`).all(...p.cases) as Array<{ case_id: string; title: string; year: number }>
         : [];

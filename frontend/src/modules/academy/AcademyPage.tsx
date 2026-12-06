@@ -19,7 +19,7 @@ type Dossier = {
   cases: Array<{ caseId: string; title: string; year: number | null; summary: string }>; sources: string[]; gaps: string[];
   evidenceGrade?: string; evidenceCounts?: { A: number; B: number; C: number };
 };
-type Path = { id: string; title: string; subtitle: string; goal: string; conceptCount: number; caseCount: number; concepts: Array<{ concept_id: string; title: string }>; cases: Array<{ case_id: string; title: string }> };
+type Path = { id: string; title: string; subtitle: string; goal: string; modules: string[]; conceptCount: number; caseCount: number; concepts: Array<{ concept_id: string; title: string; module_id: string; level: number; chapter: number }>; cases: Array<{ case_id: string; title: string; year: number | null }> };
 
 const TABS = [['knowledge', '知识体系'], ['cases', '案例研究'], ['reading', '阅读']] as const;
 
@@ -31,6 +31,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const initialTab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab');
   const [tab, setTab] = useState<'knowledge' | 'cases' | 'reading'>(initialTab === 'cases' || initialTab === 'reading' ? initialTab : 'knowledge');
   const [conceptId, setConceptId] = useState<string | null>(initialConcept ?? null);
+  const [pathId, setPathId] = useState<string | null>(null);
   const [caseId, setCaseId] = useState<string | null>(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('case'));
   const related = useCommand<{ cases: Array<{ caseId: string; title: string; year: number | null }> }>('academy.concept', { conceptId: conceptId ?? '' }, [conceptId]);
   const dossier = useCommand<Dossier>('academy.dossier', { conceptId: conceptId ?? '' }, [conceptId]);
@@ -64,7 +65,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
             <div className="kicker">Learning Paths · 系统学习路径</div>
             <div className="path-grid">
               {(paths.data?.paths ?? []).map((p) => (
-                <button key={p.id} className="path-card" onClick={() => { const first = p.concepts[0]?.concept_id; if (first) setConceptId(first); }}>
+                <button key={p.id} className="path-card" onClick={() => setPathId(p.id)}>
                   <b>{p.title}</b>
                   <span>{p.subtitle}</span>
                   <em>{p.goal}</em>
@@ -111,7 +112,38 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
           </aside>
 
           <main className="academy2-main">
-            {concept ? (
+            {pathId ? (() => {
+              const path = paths.data?.paths.find((p) => p.id === pathId);
+              if (!path) return null;
+              const moduleTitle = (id: string) => tree.data?.modules.find((m) => m.moduleId === id)?.title ?? id;
+              return (
+                <article className="academy2-article path-detail">
+                  <button className="btn ghost sm" onClick={() => setPathId(null)}>← 返回学习路径</button>
+                  <div className="academy-module">Learning Path</div>
+                  <h1>{path.title}</h1>
+                  <p className="academy2-lead">{path.subtitle} · {path.goal}</p>
+                  <div className="kicker">按顺序学习</div>
+                  <ol className="path-steps">
+                    {path.concepts.map((c, i) => (
+                      <li key={c.concept_id}>
+                        <button onClick={() => { setPathId(null); setConceptId(c.concept_id); }}>
+                          <span className="path-num">{String(i + 1).padStart(2, '0')}</span>
+                          <span><b>{c.title}</b><em>{moduleTitle(c.module_id)} · L{c.level} · 第 {c.chapter} 章</em></span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                  {path.cases.length ? (
+                    <>
+                      <div className="kicker" style={{ marginTop: 20 }}>用案例验证</div>
+                      <ul className="objectives">
+                        {path.cases.map((c) => <li key={c.case_id}><a href={`#/academy?tab=cases&case=${c.case_id}`}>{c.title}</a>{c.year ? ` · ${c.year}` : ''}</li>)}
+                      </ul>
+                    </>
+                  ) : null}
+                </article>
+              );
+            })() : concept ? (
               <article className="academy2-article">
                 <div className="academy-module">L{concept.level} · 第 {concept.chapter} 章</div>
                 <h1>{concept.title}</h1>
