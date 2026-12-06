@@ -345,6 +345,13 @@ export const handlers: Record<string, Handler> = {
 
   'briefing.list': (db, payload) => ({ items: listBriefings(db, typeof payload.limit === 'number' ? payload.limit : 20) }),
 
+  'briefing.get': (db, payload) => {
+    const id = need(payload, 'briefingId');
+    const b = listBriefings(db, 200).find((x) => x.briefingId === id);
+    if (!b) throw new CommandFailure('NOT_FOUND', 'briefing not found');
+    return { analysis: b };
+  },
+
   'briefing.generate': async (db, payload) => {
     const limit = typeof payload.limit === 'number' ? Math.min(Math.max(payload.limit, 1), 3) : 2;
     const topics = selectTopics(db, limit);

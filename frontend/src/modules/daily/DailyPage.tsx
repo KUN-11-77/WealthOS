@@ -23,7 +23,10 @@ type Paper = {
 };
 
 export function DailyPage() {
-  const { data } = useCommand<Paper>('paper.today');
+  const id = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('id');
+  const { data: paper } = useCommand<Paper>('paper.today');
+  const { data: single } = useCommand<{ analysis: Paper['analysis'] } | null>('briefing.get', { briefingId: id ?? '' }, [id]);
+  const data: Paper | null = id && single?.analysis ? { date: new Date().toISOString().slice(0, 10), analysis: single.analysis, concept: null, chartLesson: null } : paper;
   const a = data?.analysis;
   const d = data ? new Date(data.date + 'T00:00:00') : new Date();
   const chartSymbol = a?.topicKind === 'mover' && a.topicRef ? a.topicRef : null;

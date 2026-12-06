@@ -4,6 +4,7 @@ import { PUBLICATION } from '../../shared/publication.ts';
 import { fmtPct, signClass, timeAgo } from '../../shared/format.ts';
 
 type Analysis = {
+  briefingId: string;
   title: string; topicKind: string; topicRef: string | null; createdAt: string;
   payload: { title: string; dek?: string; body?: string[]; counterpoint?: string; watch?: string[] };
   citations: Array<{ source: string; url: string }>;
@@ -33,6 +34,7 @@ export function TodayPage() {
   const paper = useCommand<Paper>('paper.today');
   const digest = useCommand<Digest>('today.digest');
   const editions = useCommand<{ items: Array<{ slot: string; status: string; created_at: string }> }>('edition.today');
+  const archive = useCommand<{ items: Array<{ briefingId: string; title: string; topicRef: string | null; topicKind: string; createdAt: string }> }>('briefing.list', { limit: 6 });
   const syllabus = useCommand<{ newConcepts: Array<{ conceptId: string; title: string; chapter: number }>; review: Array<{ conceptId: string; title: string; due: string }>; progress: { taught: number; total: number } }>('syllabus.today');
   const today = new Date();
   const dateLine = today.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
@@ -109,6 +111,19 @@ export function TodayPage() {
       ) : (
         <p className="front-empty">今日暂无达到发布标准的文章。宁可少一篇，也不降低核实与编辑标准。</p>
       )}
+
+      {archive.data?.items?.length ? (
+        <section className="front-more">
+          <h3 className="front-section">MORE ANALYSIS · 更多分析</h3>
+          {archive.data.items.filter((b) => b.briefingId !== a?.briefingId).slice(0, 4).map((b) => (
+            <button key={b.briefingId} className="front-more-item" onClick={() => navigate(`#/paper?id=${b.briefingId}`)}>
+              <span>{b.topicKind === 'event' ? '事件' : (b.topicRef ?? '市场')}</span>
+              <b>{b.title}</b>
+              <em>{timeAgo(b.createdAt)}</em>
+            </button>
+          ))}
+        </section>
+      ) : null}
 
       <div className="front-rule" />
 

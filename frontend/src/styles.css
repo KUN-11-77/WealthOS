@@ -867,3 +867,9 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .concept-link:hover { color: var(--accent); border-color: var(--accent); }
 
 .daily-tier { display: inline-block; font-family: var(--sans); font-size: 9.5px; letter-spacing: .08em; color: var(--muted); border: 1px solid var(--line); padding: 2px 6px; margin: 4px 0 8px; }
+
+.front-more { margin: 22px 0 6px; }
+.front-more-item { display: grid; grid-template-columns: 70px 1fr 70px; gap: 10px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 8px 0; cursor: pointer; font-family: var(--serif); }
+.front-more-item span { font-family: var(--sans); font-size: 9px; letter-spacing: .1em; color: var(--accent); }
+.front-more-item b { font-weight: 500; font-size: 15px; color: var(--ink); }
+.front-more-item em { font-style: normal; font-family: var(--sans); font-size: 9px; color: var(--faint); text-align: right; }
