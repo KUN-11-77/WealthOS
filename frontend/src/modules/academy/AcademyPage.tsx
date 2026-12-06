@@ -20,7 +20,7 @@ type Dossier = {
   evidenceGrade?: string; evidenceCounts?: { A: number; B: number; C: number };
 };
 type LessonMeta = { id: string; title: string; dek: string; readMinutes: number; conceptIds: string[]; order?: number; track?: string };
-type Lesson = LessonMeta & { caseIds?: string[]; question: string; sections: Array<{ title: string; body: string[] }>; sources: Array<{ label: string; url: string }> };
+type Lesson = LessonMeta & { caseIds?: string[]; objectives?: string[]; prerequisites?: string[]; question: string; sections: Array<{ title: string; body: string[] }>; sources: Array<{ label: string; url: string }> };
 type Path = { id: string; title: string; subtitle: string; goal: string; modules: string[]; conceptCount: number; caseCount: number; lessonCount?: number; lessons?: LessonMeta[]; concepts: Array<{ concept_id: string; title: string; module_id: string; level: number; chapter: number }>; cases: Array<{ case_id: string; title: string; year: number | null }> };
 
 const TABS = [['lesson', '课程'], ['knowledge', '知识体系'], ['cases', '案例研究'], ['reading', '阅读']] as const;
@@ -91,7 +91,7 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
             <section className="continue-bar done"><b>✓ 十篇课程已读完</b><span>可以回到知识体系，或重读任意一篇。</span></section>
           )}
           <aside className="academy2-toc lesson-list">
-            <div className="kicker">Pilot Lessons</div>
+            <div className="kicker">Core Lessons</div>
             {(lessons.data?.items ?? []).map((l) => (
               <button key={l.id} className={`toc-item ${lessonId === l.id ? 'active' : ''}`} onClick={() => setLessonId(l.id)}>
                 <span className="toc-name">{readLessons.has(l.id) ? '✓ ' : ''}{l.title}</span>
@@ -102,10 +102,16 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
           <main className="academy2-main">
             {lesson.data ? (
               <article className="lesson-article">
-                <div className="academy-module">THE PRIMER · PILOT LESSON</div>
+                <div className="academy-module">THE PRIMER · CORE LESSON</div>
                 <h1>{lesson.data.title}</h1>
                 <p className="lesson-dek">{lesson.data.dek}</p>
                 <p className="lesson-question">{lesson.data.question}</p>
+                {lesson.data.objectives?.length ? (
+                  <div className="lesson-goals">
+                    <div><b>学完你应该能</b>{lesson.data.objectives.map((o) => <span key={o}>{o}</span>)}</div>
+                    {lesson.data.prerequisites?.length ? <div><b>前置知识</b>{lesson.data.prerequisites.map((o) => <span key={o}>{o}</span>)}</div> : null}
+                  </div>
+                ) : null}
                 {lesson.data.sections.map((sec, i) => (
                   <section key={i} className="lesson-section">
                     <div className="lesson-no">{String(i + 1).padStart(2, '0')}</div>
