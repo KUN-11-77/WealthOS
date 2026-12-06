@@ -130,10 +130,12 @@ function eventEvidence(db: Db, eventId: string): EvidenceItem[] {
 function marketEvidence(db: Db, symbol: string): EvidenceItem[] {
   const quote = getQuote(db, symbol);
   const bars = getBars(db, symbol, 60);
+  // Use the quote price as P_t so evidence and packet calculations agree.
+  const lastPrice = quote?.price ?? bars[bars.length - 1]?.close ?? null;
   const ret = (days: number) => {
-    if (bars.length < 2) return null;
+    if (bars.length < 2 || lastPrice === null) return null;
     const start = bars[Math.max(0, bars.length - 1 - days)].close;
-    return start ? Number((((bars[bars.length - 1].close - start) / start) * 100).toFixed(2)) : null;
+    return start ? Number((((lastPrice - start) / start) * 100).toFixed(2)) : null;
   };
   const company = getCompanyBySymbol(db, symbol);
   const items: EvidenceItem[] = [];
