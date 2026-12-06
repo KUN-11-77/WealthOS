@@ -894,3 +894,6 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .academy2-tagline { font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--muted); margin: 0 0 12px; }
 
 .academy2-body { font-family: var(--serif); font-size: 15.5px; line-height: 1.85; color: var(--ink-soft); max-width: 760px; margin: 4px 0 0; }
+
+.reading-shelf { margin-bottom: 18px; }
+.reading-shelf .front-section { margin-bottom: 4px; }

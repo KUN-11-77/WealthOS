@@ -9,7 +9,7 @@ type Concept = {
 };
 type Module = { moduleId: string; title: string; subtitle: string; concepts: Concept[] };
 type CaseItem = { caseId: string; title: string; year: number | null; era: string; summary?: string | null; concepts?: Array<{ title: string }> };
-type Book = { book_id: string; title: string; license: string; module_id: string | null; pages?: number };
+type Book = { book_id: string; title: string; license: string; module_id: string | null; source_url?: string; pages?: number };
 
 const TABS = [['knowledge', '知识体系'], ['cases', '案例研究'], ['reading', '阅读']] as const;
 
@@ -143,12 +143,24 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
 
       {tab === 'reading' ? (
         <div className="academy2-list">
-          {(books.data?.items ?? []).map((b) => (
-            <div key={b.book_id} className="lib-row">
-              <span>{b.title}</span>
-              <span className="tiny faint">{b.license}{b.pages ? ` · ${b.pages} 页` : ''}</span>
-            </div>
-          ))}
+          {[['m-accounting','会计与财报'],['m-finance','公司金融与估值'],['m-macro','宏观与利率'],['m-markets','市场与投资'],['m-strategy','战略与商业模式'],['m-ops','运营与供应链'],['m-tech','产业与技术'],['m-history','商业史']].map(([mid, label]) => {
+            const items = (books.data?.items ?? []).filter((b) => b.module_id === mid);
+            if (!items.length) return null;
+            return (
+              <section key={mid} className="reading-shelf">
+                <h3 className="front-section">{label}</h3>
+                {items.map((b) => (
+                  <div key={b.book_id} className="lib-row">
+                    <span>{b.title}</span>
+                    <span className="tiny faint">
+                      {b.license}
+                      {b.source_url ? <> · <a href={b.source_url} target="_blank" rel="noreferrer">打开教材 ↗</a></> : null}
+                    </span>
+                  </div>
+                ))}
+              </section>
+            );
+          })}
         </div>
       ) : null}
     </div>
