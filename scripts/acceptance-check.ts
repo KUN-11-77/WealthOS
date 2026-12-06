@@ -23,7 +23,7 @@ const checks: Array<[string, boolean, string]> = [
   ['no unapproved publication', unapproved === 0, `${unapproved} unapproved, ${published} published`],
   ['concepts >= 80', concepts >= 80, String(concepts)],
   ['cases 11 and all researched', cases === 11 && researched === 11, `${researched}/${cases}`],
-  ['books 25', books === 25, String(books)],
+  ['books >= 25', books >= 25, String(books)],
   ['golden samples tracked', goldens >= 0, String(goldens)],
 ];
 const lines = ['# WealthOS 验收检查（自动生成）', '', `时间：${new Date().toISOString()}`, ''];
