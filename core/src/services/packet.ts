@@ -1,4 +1,5 @@
 import type { Db } from '../infrastructure/db.ts';
+import { copyedit } from './copyedit.ts';
 import { newId } from '../infrastructure/log.ts';
 import type { EvidenceItem } from '../infrastructure/intelligence.ts';
 import { evidenceForTopic, type BriefingTopic } from './briefing.ts';
@@ -147,6 +148,7 @@ export function editorialQueue(db: Db, limit = 10) {
       packetId: r.packet_id, title, topicKind: r.topic_kind, topicRef: r.topic_ref,
       status: r.status, verdict: review?.ai?.verdict ?? r.verdict, decision: r.editorial_decision,
       briefingId: r.briefing_id, qualityScore: r.quality_score,
+      copyeditScore: r.briefing_id ? copyedit(db, String(r.briefing_id)).score : null,
       issues: review?.ai?.issues ?? [], createdAt: r.created_at,
     });
   }

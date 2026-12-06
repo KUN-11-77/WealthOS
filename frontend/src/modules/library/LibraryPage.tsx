@@ -27,7 +27,7 @@ export function LibraryPage() {
     const t = setInterval(() => jobs.reload(), 5000);
     return () => clearInterval(t);
   }, [jobs.data]);
-  const queue = useCommand<{ items: Array<{ packetId: string; title: string; verdict: string | null; decision: string | null; qualityScore: number | null; issues: Array<{ severity: string; type: string }>; briefingId: string | null }> }>('editorial.queue', { limit: 8 });
+  const queue = useCommand<{ items: Array<{ packetId: string; title: string; verdict: string | null; decision: string | null; qualityScore: number | null; copyeditScore?: number | null; issues: Array<{ severity: string; type: string }>; briefingId: string | null }> }>('editorial.queue', { limit: 8 });
   const weekly = useCommand<{ weekStart: string; weekEnd: string; concepts: Array<{ conceptId: string; title: string; status: string | null; lessonTitle: string | null }>; questions: string[]; stats: { concepts: number; mastered: number; studied: number; lessons: number }; nextWeek: string[] }>('weekly.review');
   const modules = useCommand<{ modules: Array<{ moduleId: string; title: string }> }>('curriculum.tree');
   const moduleName = new Map((modules.data?.modules ?? []).map((m) => [m.moduleId, m.title]));
@@ -118,7 +118,7 @@ export function LibraryPage() {
             {queue.data.items.map((q) => (
               <div key={q.packetId} className="queue-row">
                 <div className="queue-main">
-                  <span className="tiny faint">{q.verdict ?? '—'} · 质量 {q.qualityScore ?? '—'} · {q.issues.filter((i) => i.severity === 'high').length} 项高严重度</span>
+                  <span className="tiny faint">{q.verdict ?? '—'} · 质量 {q.qualityScore ?? '—'} · 文风 {q.copyeditScore ?? '—'} · {q.issues.filter((i) => i.severity === 'high').length} 项高严重度</span>
                   <div>{q.title}</div>
                 </div>
                 <div className="queue-actions">

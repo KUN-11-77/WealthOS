@@ -15,6 +15,7 @@ type Paper = {
     qualityScore?: number | null;
     checks?: Array<{ key: string; label: string; passed: boolean; detail?: string }>;
     reviewState?: string | null;
+    concepts?: Array<{ conceptId: string; title: string; reason: string }>;
     review?: { verdict?: string; issues?: Array<{ type: string; severity: string; suggestion: string }> } | null;
   };
   concept: null | { title: string; plain: string; terms: Array<{ term: string; plain: string }> };
@@ -46,6 +47,16 @@ export function DailyPage() {
         <h1 className="daily-headline">{a.payload.title}</h1>
         {a.payload.dek ? <p className="daily-dek">{a.payload.dek}</p> : null}
         <div className="daily-byline">WEALTHOS RESEARCH DESK · {timeAgo(a.createdAt)}</div>
+        {a.concepts?.length ? (
+          <div className="daily-concepts">
+            <span className="kicker">本文涉及概念</span>
+            {a.concepts.map((c) => (
+              <button key={c.conceptId} className="concept-link" onClick={() => { window.location.hash = `#/learn?mode=textbook&concept=${c.conceptId}`; }}>
+                {c.title}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {data?.leadImage ? <img className="daily-lead-img" src={data.leadImage} alt="" loading="lazy" /> : null}
         {data?.leadReturns?.length ? (
           <div className="front-returns" style={{ margin: '12px 0 18px' }}>

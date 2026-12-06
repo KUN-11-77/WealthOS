@@ -271,7 +271,7 @@ export function validateBriefingOutput(raw: string, evidence: EvidenceItem[], fa
 }
 
 export function listBriefings(db: Db, limit = 20) {
-  const rows = db.prepare("SELECT * FROM briefings WHERE status='ok' ORDER BY created_at DESC LIMIT ?").all(limit) as Array<Record<string, unknown>>;
+  const rows = db.prepare("SELECT b.*, p.concepts_json FROM briefings b LEFT JOIN research_packets p ON p.packet_id = b.packet_id WHERE b.status='ok' ORDER BY b.created_at DESC LIMIT ?").all(limit) as Array<Record<string, unknown>>;
   return rows.map((r) => ({
     briefingId: String(r.briefing_id),
     topicKind: String(r.topic_kind),
@@ -286,6 +286,7 @@ export function listBriefings(db: Db, limit = 20) {
     review: r.review_json ? (JSON.parse(String(r.review_json)) as Array<{ location: string; type: string; severity: string; suggestion: string }> | unknown) : null,
     checks: r.checks_json ? (JSON.parse(String(r.checks_json)) as Array<{ key: string; label: string; passed: boolean; detail?: string }>) : [],
     qualityScore: r.quality_score === null || r.quality_score === undefined ? null : Number(r.quality_score),
+    concepts: r.concepts_json ? (JSON.parse(String(r.concepts_json)) as Array<{ conceptId: string; title: string; reason: string }>) : [],
   }));
 }
 

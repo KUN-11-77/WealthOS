@@ -857,7 +857,11 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 
 /* Textbook excerpts on the concept page */
 .reading { margin: 20px 0 8px; border-top: 1px solid var(--line); padding-top: 14px; }
-.reading blockquote { font-family: var(--serif); font-size: 15px; line-height: 1.85; color: var(--ink-soft); margin: 10px 0 0; padding-left: 16px; border-left: 2px solid var(--line-strong); }
+.reading blockquote { font-family: var(--serif); font-size: 15.5px; line-height: 1.95; max-width: 760px; color: var(--ink-soft); margin: 10px 0 0; padding-left: 16px; border-left: 2px solid var(--line-strong); }
 .reading cite { display: block; font-family: var(--sans); font-style: normal; font-size: 10px; letter-spacing: .08em; color: var(--faint); margin-top: 6px; }
 
-.reading-kind { font-family: var(--sans); font-size: 9px; letter-spacing: .16em; color: var(--accent); margin-top: 14px; }
+.reading-kind { font-family: var(--sans); font-size: 9px; letter-spacing: .2em; color: var(--faint); margin-top: 18px; text-transform: uppercase; }
+
+.daily-concepts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 8px 0 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.concept-link { background: none; border: 0; border-bottom: 1px solid var(--line-strong); padding: 0 0 1px; font-family: var(--serif); font-size: 13px; color: var(--ink); cursor: pointer; }
+.concept-link:hover { color: var(--accent); border-color: var(--accent); }
