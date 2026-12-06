@@ -44,7 +44,7 @@ scripts/bundle-macos.sh                 # 产出 dist/WealthOS.app（ad-hoc 签�
 open dist/WealthOS.app
 ```
 
-当前发布物是自包含 `.app`/`.dmg`：启动脚本拉起内置 Node 服务并打开浏览器（不是原生 Tauri 窗口）；Windows 包未提供。
+当前发布物是自包含 `.app`/`.dmg`：启动脚本拉起内置 Node 服务并打开浏览器（不是原生 Tauri 窗口）；macOS 包未提供。
 
 其他命令：
 
@@ -89,10 +89,10 @@ core/tests/      纯本地测试（临时 SQLite，不访问网络）
 
 ## 与蓝图的取舍（ADR）
 
-- **桌面壳**：Tauri 2 壳保留在 `apps/desktop` 作为实验；当前发布物是自包含 `.app`/`.dmg`（内置 Node + core + 前端，Bash 启动器打开浏览器），ad-hoc 签名、未公证、无 Windows 包。
+- **桌面壳**：Tauri 2 壳保留在 `apps/desktop` 作为实验；当前发布物是自包含 `.app`/`.dmg`（内置 Node + core + 前端，Bash 启动器打开浏览器），ad-hoc 签名、未公证、无 macOS 包。
 - **图表**：使用 TradingView Lightweight Charts（Apache-2.0），不再自绘 SVG；见 ADR-005。
 - **AI**：已接入任务型智能层（单篇摘要、多来源对比），但必须通过逐字引用校验，证据不足即拒答；不提供“无引用的生成”。见 `docs/adr/ADR-004-intelligence-engine.md`。
-- **Windows**：仅在 macOS 验证；CI 有 macOS `cargo check`，但没有 Windows 运行测试。
+- **macOS**：仅在 macOS 验证；CI 有 macOS `cargo check`，但没有 macOS 运行测试。
 
 ## 安装（macOS，ad-hoc 签名）
 

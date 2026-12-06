@@ -1,6 +1,6 @@
 {
   "name": "wealthos",
-  "version": "2.44.0",
+  "version": "2.45.0",
   "private": true,
   "description": "WealthOS — local-first personal business & investment intelligence workstation",
   "type": "module",
