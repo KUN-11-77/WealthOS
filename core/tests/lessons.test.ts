@@ -33,6 +33,8 @@ test('lessons: concept links exist and ids are unique', () => {
       assert.ok(!seen.has(l.id), `duplicate lesson ${l.id}`);
       seen.add(l.id);
       for (const c of l.conceptIds ?? []) assert.ok(ids.has(c), `${l.id} links missing concept ${c}`);
+      const cases = new Set((db.prepare('SELECT case_id FROM case_studies').all() as Array<{ case_id: string }>).map((r) => r.case_id));
+      for (const c of l.caseIds ?? []) assert.ok(cases.has(c), `${l.id} links missing case ${c}`);
     }
   } finally {
     db.close();

@@ -611,6 +611,7 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .lesson-reflection { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
 .lesson-actions { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 22px; }
 .lesson-actions a.btn, .lesson-actions button.btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-cases { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; }
 .lesson-sources { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 8px; }
 @media (max-width: 900px) { .learn-layout { grid-template-columns: 1fr; } .learn-rail { position: static; } .lesson-grid { grid-template-columns: 1fr; } .lesson-callout { grid-template-columns: 1fr; } }
 
@@ -888,6 +889,7 @@ table.data td.right, table.data th.right { text-align: right; font-variant-numer
 .lesson-reflection { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
 .lesson-actions { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 22px; }
 .lesson-actions a.btn, .lesson-actions button.btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-cases { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; }
 .lesson-sources { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
 .lesson-sources a { font-size: 12px; color: var(--accent); text-decoration: none; }
 .path-strip { grid-column: 1 / -1; border-bottom: 1px solid var(--line); padding: 0 0 20px; margin-bottom: 4px; }

@@ -20,7 +20,7 @@ type Dossier = {
   evidenceGrade?: string; evidenceCounts?: { A: number; B: number; C: number };
 };
 type LessonMeta = { id: string; title: string; dek: string; readMinutes: number; conceptIds: string[]; order?: number; track?: string };
-type Lesson = LessonMeta & { question: string; sections: Array<{ title: string; body: string[] }>; sources: Array<{ label: string; url: string }> };
+type Lesson = LessonMeta & { caseIds?: string[]; question: string; sections: Array<{ title: string; body: string[] }>; sources: Array<{ label: string; url: string }> };
 type Path = { id: string; title: string; subtitle: string; goal: string; modules: string[]; conceptCount: number; caseCount: number; lessonCount?: number; lessons?: LessonMeta[]; concepts: Array<{ concept_id: string; title: string; module_id: string; level: number; chapter: number }>; cases: Array<{ case_id: string; title: string; year: number | null }> };
 
 const TABS = [['lesson', '课程'], ['knowledge', '知识体系'], ['cases', '案例研究'], ['reading', '阅读']] as const;
@@ -143,6 +143,14 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                   <button className="btn sm"  onClick={async () => { await cmd('primer.progress.save', { lessonId: lesson.data?.id, status: 'read' }); setReadLessons((prev) => new Set(prev).add(lesson.data?.id ?? '')); }}>{readLessons.has(lesson.data.id) ? '✓ 已读' : '标记为已读'}</button>
                   <a className="btn ghost sm" href="#/academy?tab=knowledge">进入知识体系</a>
                 </div>
+                {lesson.data.caseIds?.length ? (
+                  <section className="lesson-cases">
+                    <div className="kicker">相关案例</div>
+                    <ul className="objectives">
+                      {lesson.data.caseIds.map((id) => <li key={id}><a href={`#/academy?tab=cases&case=${id}`}>{id.replace('case-', '').toUpperCase()}</a></li>)}
+                    </ul>
+                  </section>
+                ) : null}
                 <div className="lesson-sources">
                   <div className="kicker">Sources & Further Reading</div>
                   {lesson.data.sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>)}
