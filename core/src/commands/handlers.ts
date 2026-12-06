@@ -178,6 +178,20 @@ export const handlers: Record<string, Handler> = {
     return generateEdition(db, slot);
   },
 
+  'briefing.pruneLowQuality': (db, payload) => {
+    const min = typeof payload.min === 'number' ? payload.min : 80;
+    const rows = db.prepare("SELECT briefing_id, title FROM briefings WHERE status='ok'").all() as Array<{ briefing_id: string; title: string }>;
+    const hidden: string[] = [];
+    for (const r of rows) {
+      if (copyedit(db, r.briefing_id).score < min) {
+        db.prepare("UPDATE briefings SET status='hidden' WHERE briefing_id=?").run(r.briefing_id);
+        hidden.push(r.title);
+      }
+    }
+    audit(db, 'briefing.pruneLowQuality', 'briefing', null, { min, hidden: hidden.length });
+    return { hidden: hidden.length, min, items: hidden };
+  },
+
   'analysis.copyedit': (db, payload) => copyedit(db, typeof payload.briefingId === 'string' ? payload.briefingId : undefined),
 
   'kb.reading': (db, payload) => conceptReading(db, need(payload, 'conceptId'), typeof payload.limit === 'number' ? payload.limit : 4),

@@ -476,17 +476,17 @@ async function reviewAndRevise(gen: RedTeamGen, payload: AnalysisPayload, packet
 
 /** Factual fallback when the analytical draft fails review: numbers only, no causal claims. */
 function publishDataBrief(db: Db, topic: BriefingTopic, packet: ReturnType<typeof buildPacket>) {
-  const quote = packet.market.find((m) => m.kind === 'quote');
+  const quote = packet.market[0];
   const rets = packet.calculations.map((c) => `${c.name} ${c.value}`).join('；');
   const facts = packet.facts.slice(0, 3).map((f) => `${f.company} ${f.label}：${f.value}${f.unit}（${f.periodEnd}）`);
   const body = [
-    quote ? `${topic.title}。${quote.text}` : `${topic.title}。`,
+    quote ? `${quote.label} ${quote.value}。` : `${topic.title}。`,
     rets ? `可复算的区间收益：${rets}。以上均以最新报价为终点，数据状态为延迟/收盘。` : '该标的缺少可复算的区间收益数据。',
     facts.length ? `已披露的财务事实：${facts.join('；')}。这些是年度截面数据，与当日价格口径不同。` : '',
     packet.unknowns.length ? `尚缺：${packet.unknowns.slice(0, 3).join('；')}。因此无法判断当日波动的具体原因。` : '',
   ].filter(Boolean);
   const payload: AnalysisPayload = {
-    title: `${topic.title}｜数据简报`,
+    title: quote ? `${quote.label} ${quote.value}｜数据简报` : `${topic.title}｜数据简报`,
     dek: '数据简报：只列可核验的价格与财务事实，不推断原因。',
     body,
     counterpoint: '这是一份事实清单，不是因果解释；把价格变化归因于某条新闻需要额外的成交量、公告或分析师数据。',
