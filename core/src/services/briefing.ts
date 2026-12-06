@@ -382,6 +382,9 @@ export const ANALYSIS_PROMPT = {
 - 日期使用 evidence.publishedAt 的原值（可注明 UTC）；不得改写为相邻日期。
 - 标题与导语只能复述 evidence 中明确出现的表述，不得升级措辞（例如把“收入疲弱”写成“未达内部目标”）。
 - 不得提及 evidence 未出现的 IPO、内部目标、融资、估值、裁员人数等具体事项。
+- evidence.title 是媒体标题，不是当事人的原话；不得把标题短语加引号归给个人。转述标题时写“据 TechCrunch 标题”，不要写“某某称”。
+- 转述标题不得加强语气：aren’t merging yet 只能写成“尚未合并”，不能写成“尚未接近达成协议”。
+- 正文不得出现 packet、calculations、market、evidence 等内部字段名；改写成“现有证据未包含当日价格或区间数据”。
 - 标题不要用“新手也能看懂 / 一文看懂 / 机制拆解 / 深度解析 / 揭秘”这类教程腔或点击诱饵表述；直接说发生了什么、幅度多大、关键变量是什么。
 - 禁止自行计算比率（PE、利润率、ROIC 等）；只能引用给定数字，或写成“粗略估算”并同时给出分子、分母与各自期间。
 - 跨期比较（如用年度 EPS 对比当日股价）必须写明两个日期与口径，否则不要写。
@@ -431,7 +434,7 @@ function tightenSentence(sentence: string): string {
       if (idx > 12 && idx < s.length - 12) {
         const left = s.slice(0, idx);
         const right = s.slice(idx + 1);
-        if (/(披露|报道|表示|称|公告|数据显示)$/.test(left)) continue;
+        if (/(披露|报道|表示|称|公告|数据显示|标题|摘要)$/.test(left)) continue;
         if (/^(据|根据|按照|数据显示)/.test(right.trim())) continue;
         best = idx; break;
       }
