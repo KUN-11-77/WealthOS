@@ -407,6 +407,22 @@ export const handlers: Record<string, Handler> = {
     };
   },
 
+
+  'academy.note': (db, payload) => {
+    const id = need(payload, 'conceptId');
+    const r = db.prepare('SELECT understand,unclear,examples,updated_at FROM concept_notes WHERE concept_id=?').get(id) as Record<string, unknown> | undefined;
+    return { conceptId: id, understand: r?.understand ?? '', unclear: r?.unclear ?? '', examples: r?.examples ?? '', updatedAt: r?.updated_at ?? null };
+  },
+
+  'academy.note.save': (db, payload) => {
+    const id = need(payload, 'conceptId');
+    const str = (k: string) => typeof payload[k] === 'string' ? String(payload[k]).slice(0, 4000) : '';
+    db.prepare(`INSERT INTO concept_notes (concept_id,understand,unclear,examples,updated_at) VALUES (?,?,?,?,?)
+      ON CONFLICT(concept_id) DO UPDATE SET understand=excluded.understand, unclear=excluded.unclear, examples=excluded.examples, updated_at=excluded.updated_at`)
+      .run(id, str('understand'), str('unclear'), str('examples'), new Date().toISOString());
+    return { conceptId: id, saved: true };
+  },
+
   'academy.cases': (db) => {
     const rows = db.prepare('SELECT case_id,title,year,era,summary,concept_ids_json,image_url FROM case_studies ORDER BY year DESC').all() as Array<Record<string, unknown>>;
     return {

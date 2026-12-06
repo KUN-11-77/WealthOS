@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCommand } from '../../shared/api/useCommand.ts';
 import { ACADEMY } from '../../shared/publication.ts';
+import { cmd } from '../../shared/api/client.ts';
 
 type Concept = {
   conceptId: string; title: string; plain: string; textbook: string; textbookUrl: string | null;
@@ -32,6 +33,12 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
   const [caseId, setCaseId] = useState<string | null>(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('case'));
   const related = useCommand<{ cases: Array<{ caseId: string; title: string; year: number | null }> }>('academy.concept', { conceptId: conceptId ?? '' }, [conceptId]);
   const dossier = useCommand<Dossier>('academy.dossier', { conceptId: conceptId ?? '' }, [conceptId]);
+  const note = useCommand<{ understand: string; unclear: string; examples: string; updatedAt: string | null }>('academy.note', { conceptId: conceptId ?? '' }, [conceptId]);
+  const [understand, setUnderstand] = useState('');
+  const [unclear, setUnclear] = useState('');
+  const [examples, setExamples] = useState('');
+  const [saved, setSaved] = useState('');
+  useEffect(() => { setUnderstand(note.data?.understand ?? ''); setUnclear(note.data?.unclear ?? ''); setExamples(note.data?.examples ?? ''); setSaved(''); }, [note.data?.updatedAt, conceptId]);
   const detail = useCommand<null | { title: string; year: number | null; era: string; summary: string; facts: string[]; sources: Array<{ label: string; url: string }>; concepts: Array<{ conceptId: string; title: string; plain: string }>; readings: Array<{ conceptId: string; title: string; excerpts: Array<{ book: string; page: number; text: string; kind: string }> }>; theory: Array<{ conceptId: string; question: string; title: string; textbook: string; chapter: number }>; background?: string | null; processText?: string | null; mechanismText?: string | null; debate?: string | null; impact?: string | null }>('academy.case', { caseId: caseId ?? '' }, [caseId]);
 
   useEffect(() => { if (!conceptId && tree.data?.modules.length) setConceptId(tree.data.modules[0].concepts[0]?.conceptId ?? null); }, [tree.data, conceptId]);
@@ -167,6 +174,19 @@ export function AcademyPage({ initialConcept }: { initialConcept?: string }) {
                   ) : <p className="muted small">尚未找到可引用的教材原文。</p>}
                   <p className="tiny muted">{concept.textbook}</p>
                   {concept.textbookUrl ? <a className="btn ghost sm" href={concept.textbookUrl} target="_blank" rel="noreferrer">打开教材</a> : null}
+                </section>
+
+                <section className="dossier-section">
+                  <div className="kicker">10 · 我的理解</div>
+                  <div className="note-grid">
+                    <label>我现在如何理解它<textarea value={understand} onChange={(e) => setUnderstand(e.target.value)} placeholder="用你自己的话，不用术语堆砌。" /></label>
+                    <label>它能解释哪些现实问题<textarea value={examples} onChange={(e) => setExamples(e.target.value)} placeholder="例如某家公司、某次危机或某条新闻。" /></label>
+                    <label>我还不太明白什么<textarea value={unclear} onChange={(e) => setUnclear(e.target.value)} placeholder="把问题留下来，下次读教材或遇到新闻时再验证。" /></label>
+                  </div>
+                  <div className="row" style={{ gap: 10, alignItems: 'center', marginTop: 10 }}>
+                    <button className="btn sm" onClick={async () => { await cmd('academy.note.save', { conceptId: conceptId ?? '', understand, unclear, examples }); setSaved('已保存'); }}>保存我的理解</button>
+                    {saved ? <span className="tiny muted">{saved}</span> : null}
+                  </div>
                 </section>
               </article>
             ) : <div className="daily-empty">加载中…</div>}
