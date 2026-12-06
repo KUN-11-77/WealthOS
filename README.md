@@ -103,7 +103,7 @@ core/tests/      纯本地测试（临时 SQLite，不访问网络）
 
 ## WealthOS 2.0（方向冻结）
 
-日报刊名：**The Ledger · 账本日报**（产品仍称 WealthOS）。
+日报刊名：**The Margin · 边际日报**（产品仍称 WealthOS）。
 
 产品升级为 **智能商业日报 + 个人商业知识学院**：新闻是入口，知识是核心，理解是最终交付。导航收敛为「今日 / 商业日报 / 知识学院 / 研究档案 / 我的图书馆」，视觉改为 Editorial Design（禁用卡片式 Dashboard），字体应用内嵌入（Financier + 思源宋体 + IBM Plex）。
 
