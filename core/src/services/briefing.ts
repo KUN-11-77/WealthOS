@@ -325,6 +325,10 @@ export const ANALYSIS_PROMPT = {
 - 不要形容词堆砌，不要"这标志着""无疑""众所周知"。
 - 结尾落在可观察的指标上，不要喊口号，也不要向读者提问。
 - 中文，克制、准确、有画面感。
+- 句子节奏：平均句长 25–35 字，一句只讲一个判断；超过 45 字的句子必须拆开。长短句交替，不要连续三段都是长句。
+- 段落：每段 3–5 句，第一句给事实，第二句给解释，最后一句给边界或反面。
+- 每篇最多用两次“可能/或许/似乎/有望”；能确定就直说，不能确定就说明缺什么数据。
+- 归属要具体：用“据 CNBC 报道”“公司在 10-Q 中披露”“Nasdaq 报价显示”，不要只写“有消息称”。
 - 标题不要用“新手也能看懂 / 一文看懂 / 机制拆解 / 深度解析 / 揭秘”这类教程腔或点击诱饵表述；直接说发生了什么、幅度多大、关键变量是什么。
 - 禁止自行计算比率（PE、利润率、ROIC 等）；只能引用给定数字，或写成“粗略估算”并同时给出分子、分母与各自期间。
 - 跨期比较（如用年度 EPS 对比当日股价）必须写明两个日期与口径，否则不要写。
@@ -360,6 +364,28 @@ export function lintAnalysis(text: string): string[] {
   return problems;
 }
 
+
+
+/** Deterministic rhythm edit: split over-long Chinese sentences at clause marks. */
+function tightenSentence(sentence: string): string {
+  let s = sentence;
+  for (let guard = 0; guard < 4 && s.length > 46; guard += 1) {
+    const mid = s.length / 2;
+    let best = -1;
+    for (const mark of ['，', '；']) {
+      let idx = s.indexOf(mark, Math.max(0, Math.floor(mid - 18)));
+      if (idx < 0) idx = s.lastIndexOf(mark, Math.floor(mid + 18));
+      if (idx > 12 && idx < s.length - 12) { best = idx; break; }
+    }
+    if (best < 0) break;
+    s = `${s.slice(0, best)}。${s.slice(best + 1)}`;
+  }
+  return s;
+}
+
+function tightenProse(text: string): string {
+  return text.split(/(?<=[。！？])/).map((sent) => tightenSentence(sent)).join('');
+}
 
 type RedTeamGen = (input: { system: string; user: string }) => Promise<{ raw: string; promptTokens: number; completionTokens: number }>;
 
@@ -445,6 +471,7 @@ export async function generateAnalysis(db: Db, topic: BriefingTopic) {
     counterpoint: String(raw.counterpoint ?? '').trim(),
     watch: Array.isArray(raw.watch) ? raw.watch.map(String).slice(0, 4) : [],
   };
+  payload = { ...payload, body: payload.body.map((p) => tightenProse(p)), counterpoint: tightenProse(payload.counterpoint) };
   const all = [payload.title, payload.dek, ...payload.body, payload.counterpoint].join('\n');
   const problems = lintAnalysis(all);
   const stray = strayPercents(all, packet);
